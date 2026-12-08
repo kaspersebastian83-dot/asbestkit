@@ -184,6 +184,7 @@ details.card summary{cursor:pointer;font-weight:600}
 #tab-gb .linie{border-top:1px solid var(--ink);padding-top:3px;margin-top:34px;font-size:.85em;color:var(--mute)}
 #gbhinweis:empty{display:none}
 .nurdruck{display:none}
+.druckwert{display:none}
 @media print{
   @page{size:A4;margin:14mm}
   body{background:#fff;color:#000;font-size:10.5pt}
@@ -195,6 +196,9 @@ details.card summary{cursor:pointer;font-weight:600}
   #tab-gb .gef{break-inside:avoid;border-color:#999}
   #tab-gb .gef.aus{display:none}
   #tab-gb ::placeholder{color:transparent}
+  #tab-gb textarea{field-sizing:content}
+  #tab-gb .kopf input{display:none}
+  #tab-gb .druckwert{display:block;color:#000;font-size:10.5pt;border-bottom:1px solid #999;min-height:1.4em;white-space:pre-wrap;overflow-wrap:anywhere}
   #tab-gb input[type=text],#tab-gb input[type=date],#tab-gb textarea{border:0;border-bottom:1px solid #999;border-radius:0;padding:2px 0;background:none;resize:none;overflow:hidden}
 }
 </style>
@@ -215,12 +219,12 @@ details.card summary{cursor:pointer;font-weight:600}
   <div class="card">
     <h3>1. Objekt und Tätigkeit</h3>
     <div class="kopf">
-      <label>Projekt-Nr.<input type="text" data-gb="projekt"></label>
-      <label>Objekt und Adresse<input type="text" data-gb="objekt"></label>
-      <label>Baubeginn / Baujahr<input type="text" data-gb="baujahr" placeholder="z. B. 1972"></label>
-      <label>Datum der Probenahme<input type="text" data-gb="datum" placeholder="TT.MM.JJJJ"></label>
-      <label>Probenehmer<input type="text" data-gb="probenehmer"></label>
-      <label>Erstellt von<input type="text" data-gb="ersteller"></label>
+      <label>Projekt-Nr.<input type="text" data-gb="projekt"><span class="druckwert" data-druck="projekt"></span></label>
+      <label>Objekt und Adresse<input type="text" data-gb="objekt"><span class="druckwert" data-druck="objekt"></span></label>
+      <label>Baubeginn / Baujahr<input type="text" data-gb="baujahr" placeholder="z. B. 1972"><span class="druckwert" data-druck="baujahr"></span></label>
+      <label>Datum der Probenahme<input type="text" data-gb="datum" placeholder="TT.MM.JJJJ"><span class="druckwert" data-druck="datum"></span></label>
+      <label>Probenehmer<input type="text" data-gb="probenehmer"><span class="druckwert" data-druck="probenehmer"></span></label>
+      <label>Erstellt von<input type="text" data-gb="ersteller"><span class="druckwert" data-druck="ersteller"></span></label>
     </div>
     <p style="margin:12px 0 4px;font-weight:600">Anlass</p>
     <label class="chk"><input type="radio" name="gbanlass" value="brand" data-gb="anlass"> Asbest nach Brandereignis</label>
@@ -620,7 +624,9 @@ function zeige(){
   });
   stand();
 }
+function druckwerte(){F.querySelectorAll("[data-druck]").forEach(function(sp){sp.textContent=D[sp.dataset.druck]||""})}
 function stand(){
+  druckwerte();
   F.querySelectorAll(".gef").forEach(function(g){g.classList.toggle("aus",!D[g.dataset.gef])});
   var h=[];
   if(!D.anlass)h.push("Anlass wählen");
