@@ -35,10 +35,11 @@ header .wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header><div class="wrap">
-  <div class="brand"><b>AsbestKit</b><span class="mute">Schulung Probenplanung Asbest und Schadstoffe · Version 1.1.0</span></div>
+  <div class="brand"><b>AsbestKit</b><span class="mute">Schulung Probenplanung Asbest und Schadstoffe · Version 1.3.0</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-faelle" aria-controls="tab-faelle" data-tab="faelle" aria-selected="true">Fallszenarien</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
+    <button role="tab" id="tabbtn-gb" aria-controls="tab-gb" data-tab="gb" aria-selected="false">Gefährdungsbeurteilung</button>
     <button role="tab" id="tabbtn-merkblatt" aria-controls="tab-merkblatt" data-tab="merkblatt" aria-selected="false">Merkblatt</button>
   </div>
 </div></header>
@@ -137,6 +138,132 @@ th{color:var(--mute);font-weight:600}
   </div>
 </section>
 
+<!-- Gefährdungsbeurteilung -->
+<style>
+#tab-gb h3{margin-top:.2em}
+#tab-gb .kopf{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+#tab-gb .kopf label,#tab-gb .zeile label.f{display:grid;gap:3px;font-size:.88em;color:var(--mute)}
+#tab-gb input[type=text],#tab-gb input[type=date],#tab-gb textarea{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:7px;background:var(--card);width:100%}
+#tab-gb textarea{min-height:54px;resize:vertical}
+#tab-gb .chk{display:flex;gap:8px;align-items:flex-start;margin:5px 0}
+#tab-gb .chk input{margin-top:4px}
+#tab-gb .gef{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+#tab-gb .gef.aus{opacity:.55}
+#tab-gb .gef .chk{font-weight:600}
+#tab-gb .recht{font-size:.92em}
+#tab-gb .recht li{margin:.2em 0}
+#tab-gb .leiste{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#tab-gb .unterschrift{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:10px}
+#tab-gb .linie{border-top:1px solid var(--ink);padding-top:3px;margin-top:34px;font-size:.85em;color:var(--mute)}
+#gbhinweis:empty{display:none}
+.nurdruck{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff;color:#000;font-size:10.5pt}
+  header,.tabs,#tab-gb .leiste,#tab-gb .nichtdruck,#gbhinweis{display:none!important}
+  .nurdruck{display:block}
+  .wrap{max-width:none;padding:0}
+  #tab-gb .card{border:0;padding:0;margin:0 0 10px;background:none;color:#000}
+  #tab-gb .mute{color:#444}
+  #tab-gb .gef{break-inside:avoid;border-color:#999}
+  #tab-gb .gef.aus{display:none}
+  #tab-gb ::placeholder{color:transparent}
+  #tab-gb input[type=text],#tab-gb input[type=date],#tab-gb textarea{border:0;border-bottom:1px solid #999;border-radius:0;padding:2px 0;background:none;resize:none;overflow:hidden}
+}
+</style>
+<section id="tab-gb" role="tabpanel" aria-labelledby="tabbtn-gb" hidden>
+  <div class="card nichtdruck">
+    <h2>Gefährdungsbeurteilung Probenahme</h2>
+    <p>Vorlage für die Gefährdungsbeurteilung vor der Probenahme an asbestverdächtigen Materialien. Die Büro-Grundvorlage ist vorausgefüllt. Ergänze je Objekt die Kopfdaten, hake an, was zutrifft, und passe die Maßnahmen an. Danach drucken oder als PDF speichern und unterschreiben.</p>
+    <div class="leiste">
+      <button class="btn" id="gbdruck">Drucken / als PDF speichern</button>
+      <button class="btn ghost" id="gbneu">Neue Beurteilung</button>
+      <span class="mute">Der Entwurf bleibt nur in diesem Browser gespeichert.</span>
+    </div>
+    <div id="gbhinweis" class="fb warn" style="margin-top:10px"></div>
+  </div>
+
+  <div class="nurdruck"><h2 style="margin:0">Gefährdungsbeurteilung: Probenahme an asbestverdächtigen Materialien</h2><p class="mute" style="margin:2px 0 10px">Erstellt mit AsbestKit · Büro-Grundvorlage mit objektbezogener Ergänzung</p></div>
+
+  <div class="card">
+    <h3>1. Objekt und Tätigkeit</h3>
+    <div class="kopf">
+      <label>Projekt-Nr.<input type="text" data-gb="projekt"></label>
+      <label>Objekt und Adresse<input type="text" data-gb="objekt"></label>
+      <label>Baubeginn / Baujahr<input type="text" data-gb="baujahr" placeholder="z. B. 1972"></label>
+      <label>Datum der Probenahme<input type="text" data-gb="datum" placeholder="TT.MM.JJJJ"></label>
+      <label>Probenehmer<input type="text" data-gb="probenehmer"></label>
+      <label>Erstellt von<input type="text" data-gb="ersteller"></label>
+    </div>
+    <p style="margin:12px 0 4px;font-weight:600">Anlass</p>
+    <label class="chk"><input type="radio" name="gbanlass" value="brand" data-gb="anlass"> Asbest nach Brandereignis</label>
+    <label class="chk"><input type="radio" name="gbanlass" value="kataster" data-gb="anlass"> Schadstoffkataster / Erkundung vor Baumaßnahme oder Abbruch</label>
+    <label class="chk"><input type="radio" name="gbanlass" value="sonst" data-gb="anlass"> Sonstige Erkundung</label>
+    <p style="margin:12px 0 4px;font-weight:600">Geplante Tätigkeiten</p>
+    <div id="gbtaetig"></div>
+    <label class="chk"><input type="checkbox" data-gb="veranlasser"> Informationen des Veranlassers zur Bau- und Nutzungsgeschichte eingeholt (§ 5a GefStoffV), vorhandene Befunde gesichtet</label>
+  </div>
+
+  <div class="card">
+    <h3>2. Gefährdungen und Schutzmaßnahmen</h3>
+    <p class="mute nichtdruck">Haken = trifft zu. Nicht zutreffende Gefährdungen erscheinen nicht im Ausdruck. Die Maßnahmen sind Büro-Standard und können je Objekt geändert werden.</p>
+    <div id="gbgef"></div>
+  </div>
+
+  <div class="card">
+    <h3>3. Einstufung nach TRGS 519</h3>
+    <p class="mute">Zuordnung zum Risikobereich vor Aufnahme der Tätigkeit (§ 11a GefStoffV) anhand der erwarteten Faserkonzentration.</p>
+    <label class="chk"><input type="radio" name="gbrisiko" value="niedrig" data-gb="risiko"> Niedriges Risiko: unter der Akzeptanzkonzentration von 10.000 Fasern/m³</label>
+    <label class="chk"><input type="radio" name="gbrisiko" value="mittel" data-gb="risiko"> Mittleres Risiko: zwischen 10.000 und 100.000 Fasern/m³</label>
+    <label class="chk"><input type="radio" name="gbrisiko" value="hoch" data-gb="risiko"> Hohes Risiko: über der Toleranzkonzentration von 100.000 Fasern/m³</label>
+    <label class="f" style="display:grid;gap:3px;margin-top:8px;font-size:.88em;color:var(--mute)">Begründung, z. B. anerkanntes emissionsarmes Verfahren nach DGUV Information 201-012, Messergebnisse oder Erfahrungswerte vergleichbarer Probenahmen
+      <textarea data-gb="risikogrund"></textarea></label>
+  </div>
+
+  <div class="card">
+    <h3>4. Persönliche Schutzausrüstung</h3>
+    <div id="gbpsa"></div>
+  </div>
+
+  <div class="card">
+    <h3>5. Organisation, Qualifikation, Vorsorge</h3>
+    <div id="gborg"></div>
+  </div>
+
+  <div class="card">
+    <h3>6. Proben, Abfall, Reinigung</h3>
+    <div id="gbabf"></div>
+  </div>
+
+  <div class="card">
+    <h3>7. Ergänzungen zum Objekt</h3>
+    <textarea data-gb="ergaenzung" placeholder="Besonderheiten vor Ort, z. B. Zugang, Absperrung, Ansprechpartner, Notfallnummern"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>8. Wirksamkeit und Unterschriften</h3>
+    <label class="f" style="display:grid;gap:3px;font-size:.88em;color:var(--mute)">Wirksamkeitskontrolle nach der Probenahme (Datum, Ergebnis, nötige Anpassungen)
+      <textarea data-gb="wirksam"></textarea></label>
+    <div class="unterschrift">
+      <div class="linie">Datum, Unterschrift Ersteller (verantwortliche Person mit Sachkunde)</div>
+      <div class="linie">Datum, Unterschrift Probenehmer (unterwiesen, Inhalt zur Kenntnis genommen)</div>
+    </div>
+  </div>
+
+  <div class="card recht">
+    <h3>Grundlagen</h3>
+    <ul>
+      <li>Arbeitsschutzgesetz §§ 5 und 6: Gefährdungsbeurteilung und Dokumentation</li>
+      <li>Gefahrstoffverordnung (Fassung vom 5.12.2024): § 5a Informationen des Veranlassers, § 6 Gefährdungsbeurteilung, § 11a Tätigkeiten mit Asbest, § 14 Unterweisung und Expositionsverzeichnis</li>
+      <li>TRGS 400 Gefährdungsbeurteilung, TRGS 519 Asbest (Neufassung 2025)</li>
+      <li>Nach Brand: TRGS 524 und DGUV Regel 101-004 Kontaminierte Bereiche, BG BAU Baustein C 318</li>
+      <li>DGUV Information 201-012 Emissionsarme Verfahren nach TRGS 519 (z. B. BT 55 Kernbohrung im Fußbodenaufbau)</li>
+      <li>ArbMedVV: arbeitsmedizinische Vorsorge bei Tätigkeiten mit Asbest</li>
+    </ul>
+    <p class="mute">Büro-Grundvorlage zur Schulung und als Gerüst. Die Verantwortung für die Beurteilung im Einzelfall liegt bei der verantwortlichen Person vor Ort.</p>
+  </div>
+</section>
+
 <!-- Merkblatt -->
 <style>
 #tab-merkblatt ol,#tab-merkblatt ul{padding-left:20px;margin:.3em 0}
@@ -149,6 +276,7 @@ th{color:var(--mute);font-weight:600}
     <ol>
       <li><b>Verdacht prüfen.</b> Baubeginn vor dem 31.10.1993 bedeutet Asbestvermutung. Später eingebaute Materialien fallen nicht darunter, übernommene Altbauteile schon.</li>
       <li><b>Unterlagen abfragen.</b> Vorhandene Befunde werden übernommen.</li>
+      <li><b>Gefährdungsbeurteilung erstellen.</b> Vor der Probenahme, mit der Vorlage im Reiter „Gefährdungsbeurteilung“.</li>
       <li><b>Betroffenheit klären.</b> Beprobt wird, was geschädigt ist oder was die Maßnahme anfasst. Beim Kataster bestimmt die Motivation den Umfang.</li>
       <li><b>Eindeutig erkennbare Produkte</b> werden ohne Probe als asbesthaltig eingestuft.</li>
       <li><b>Homogene Einheiten bilden.</b> Gleiche Bauphase, gleiche Nutzung, gleicher Ausbau.</li>
@@ -374,14 +502,110 @@ function rechne(){
 document.querySelectorAll("#rpchips button").forEach(function(b){b.onclick=function(){rp.value=b.dataset.p;rechne()}});
 rechne();
 
+/* Gefährdungsbeurteilung */
+(function(){
+var GKEY="asbestkit-gb-v1";
+var TAETIG=[
+ ["t_hand","Materialprobe mit Handwerkzeug (Meißel, Zange, Cuttermesser), kleine Menge je Stelle, alle Schichten bis zum Untergrund",true],
+ ["t_kern","Kernbohrung im Fußbodenaufbau, nur mit anerkanntem Verfahren (z. B. DGUV Information 201-012, BT 55)",false],
+ ["t_sonder","Aufnehmen verdächtiger Einzelstücke aus Brandschutt als Sonderprobe",false],
+ ["t_staub","Staub- oder Wischproben von Oberflächen",false],
+ ["t_begeh","Begehung und Fotodokumentation",true]];
+var GEF=[
+ {id:"g_fasern",an:true,t:"Freisetzung von Asbestfasern bei der Probenahme",m:"Entnahmestelle vor der Probenahme annässen (Sprühflasche, Wasser mit Tensid). Nur Handwerkzeug, keine schnell laufenden Maschinen. Probemenge so klein wie möglich. Folie unterlegen. Entnahmestelle danach versiegeln (Klebeband, Fixierspray oder Spachtel). Werkzeug und Folie feucht reinigen. Unbeteiligte fernhalten, Raum danach lüften."},
+ {id:"g_schwach",an:false,t:"Schwach gebundene Asbestprodukte möglich (z. B. Spritzasbest, Leichtbauplatten, Pappen)",m:"Bereich absperren, Probenahme nur mit erhöhtem Schutz. Industriestaubsauger der Staubklasse H bereithalten. Wenn die Entnahme nicht emissionsarm möglich ist: abbrechen und Verfahren neu festlegen."},
+ {id:"g_brand",an:false,brand:true,t:"Ruß, PAK und andere Brandfolgeprodukte",m:"Arbeiten in kontaminierten Bereichen nach TRGS 524 und DGUV Regel 101-004. Hautkontakt vermeiden, Schutzanzug und Handschuhe. Im Bereich nicht essen, trinken oder rauchen. Schwarz-Weiß-Trennung: verschmutzte Kleidung nicht im Fahrzeugraum, Hände und Gesicht vor Pausen waschen."},
+ {id:"g_statik",an:false,brand:true,t:"Standsicherheit nach Brand, herabfallende Teile",m:"Nur kalte, freigegebene Brandstelle betreten. Standsicherheit vorab klären (Feuerwehr, Eigentümer, Statiker). Geschädigte Decken, Treppen und Dächer nicht betreten. Schutzhelm tragen."},
+ {id:"g_absturz",an:true,t:"Absturz und Durchbruch (Leitern, Dächer)",m:"Nur geprüfte Leitern. Asbestzement-Dächer sind nicht durchtrittsicher und werden nicht betreten. Bei Arbeiten an Absturzkanten Absturzsicherung oder Hubarbeitsbühne."},
+ {id:"g_strom",an:true,t:"Elektrischer Strom",m:"Vor dem Anbohren oder Aufstemmen Leitungsverlauf und Spannungsfreiheit klären. Nach Brand: Stromversorgung abgeschaltet und gesichert."},
+ {id:"g_schnitt",an:true,t:"Schnitt- und Stichverletzungen (Glas, Blech, Bruchkanten)",m:"Schnittschutzhandschuhe über den Einweghandschuhen, Sicherheitsschuhe S3."},
+ {id:"g_allein",an:true,t:"Alleinarbeit, Erste Hilfe",m:"Erreichbarkeit per Telefon sicherstellen, Verbandkasten und Augenspülflasche im Fahrzeug. Notrufnummer 112, Ansprechpartner vor Ort notieren."}];
+var PSA=[
+ ["p_atem","Atemschutz: partikelfiltrierende Halbmaske FFP3 (EN 149) oder Halbmaske mit P3-Filter, Fit-Test bzw. Dichtsitz prüfen",true],
+ ["p_anzug","Einweg-Schutzanzug Kategorie III, Typ 5/6, mit Kapuze",true],
+ ["p_hand","Einweghandschuhe (Nitril), bei Bruchkanten Schnittschutzhandschuhe darüber",true],
+ ["p_fuss","Sicherheitsschuhe S3, bei Bedarf Überschuhe",true],
+ ["p_brille","Schutzbrille bei Überkopfarbeiten",true],
+ ["p_helm","Schutzhelm (Brandstelle, Baustelle)",false]];
+var ORG=[
+ ["o_sach","Verantwortliche Person mit Sachkunde nach TRGS 519 (Anlage 3 oder 4 bzw. VP-Q1) benannt",true],
+ ["o_unterw","Probenehmer vor Aufnahme der Tätigkeit unterwiesen, Wiederholung mindestens jährlich (§ 14 GefStoffV)",true],
+ ["o_vorsorge","Arbeitsmedizinische Vorsorge nach ArbMedVV veranlasst bzw. angeboten",true],
+ ["o_anzeige","Anzeige der Tätigkeiten mit Asbest bei der zuständigen Behörde geprüft bzw. erstattet",true],
+ ["o_expo","Eintrag in das Expositionsverzeichnis (§ 14 Abs. 3 GefStoffV)",true],
+ ["o_info","Nutzer bzw. Eigentümer über die Probenahme informiert, Bereich bei Bedarf abgesperrt",true]];
+var ABF=[
+ ["a_probe","Proben einzeln in dicht schließende Beutel, doppelt verpackt und beschriftet (Probennummer, Datum, „Asbestverdacht“)",true],
+ ["a_abfall","Einweg-PSA, Folie und Tücher staubdicht verpacken und als asbesthaltigen Abfall entsorgen (z. B. AVV 17 06 05*)",true],
+ ["a_werkz","Werkzeug feucht reinigen, Reinigungstücher wie Abfall behandeln",true],
+ ["a_dekon","Schutzanzug vor dem Verlassen des Bereichs ausziehen (Innenseite nach außen), Atemschutz zuletzt abnehmen, Hände und Gesicht waschen",true]];
+
+var F=document.getElementById("tab-gb");
+function chk(id,txt){return "<label class='chk'><input type='checkbox' data-gb='"+id+"'> <span>"+txt+"</span></label>"}
+document.getElementById("gbtaetig").innerHTML=TAETIG.map(function(x){return chk(x[0],x[1])}).join("");
+document.getElementById("gbpsa").innerHTML=PSA.map(function(x){return chk(x[0],x[1])}).join("");
+document.getElementById("gborg").innerHTML=ORG.map(function(x){return chk(x[0],x[1])}).join("");
+document.getElementById("gbabf").innerHTML=ABF.map(function(x){return chk(x[0],x[1])}).join("");
+document.getElementById("gbgef").innerHTML=GEF.map(function(g){
+  return "<div class='gef' data-gef='"+g.id+"'><label class='chk'><input type='checkbox' data-gb='"+g.id+"'> <span>"+g.t+"</span></label><textarea data-gb='"+g.id+"_m' aria-label='Maßnahmen: "+g.t+"'></textarea></div>";
+}).join("")+"<div class='gef' data-gef='g_frei'><label class='chk'><input type='checkbox' data-gb='g_frei'> <span>Weitere Gefährdung</span></label><textarea data-gb='g_frei_m' placeholder='Gefährdung und Maßnahmen'></textarea></div>";
+
+function vorlage(){
+  var d={anlass:"",risiko:""};
+  TAETIG.concat(PSA,ORG,ABF).forEach(function(x){d[x[0]]=x[2]});
+  GEF.forEach(function(g){d[g.id]=g.an;d[g.id+"_m"]=g.m});
+  d.g_frei=false;
+  return d;
+}
+function lade(){try{return JSON.parse(localStorage.getItem(GKEY))||vorlage()}catch(e){return vorlage()}}
+var D=lade();
+function felder(){return F.querySelectorAll("[data-gb]")}
+function zeige(){
+  felder().forEach(function(e){
+    var k=e.dataset.gb;
+    if(e.type==="radio")e.checked=D[k]===e.value;
+    else if(e.type==="checkbox")e.checked=!!D[k];
+    else e.value=D[k]==null?"":D[k];
+  });
+  stand();
+}
+function stand(){
+  F.querySelectorAll(".gef").forEach(function(g){g.classList.toggle("aus",!D[g.dataset.gef])});
+  var h=[];
+  if(!D.anlass)h.push("Anlass wählen");
+  if(!D.risiko)h.push("Risikobereich nach TRGS 519 einstufen");
+  else if(!String(D.risikogrund||"").trim())h.push("Einstufung begründen");
+  if(D.risiko==="hoch")h.push("Hohes Risiko: Probenahme nur mit zugelassenem Betrieb und entsprechender Qualifikation, Beurteilung fachkundig erweitern");
+  document.getElementById("gbhinweis").textContent=h.length?"Noch offen: "+h.join(" · "):"";
+}
+function sichere(){try{localStorage.setItem(GKEY,JSON.stringify(D))}catch(e){}}
+F.addEventListener("input",function(e){
+  var t=e.target,k=t.dataset&&t.dataset.gb;if(!k)return;
+  if(t.type==="radio"){if(!t.checked)return;D[k]=t.value;
+    if(k==="anlass"&&t.value==="brand"){["g_brand","g_statik","p_helm","t_sonder"].forEach(function(x){D[x]=true});zeige()}}
+  else if(t.type==="checkbox")D[k]=t.checked;
+  else D[k]=t.value;
+  sichere();stand();
+});
+function hoehe(){F.querySelectorAll("textarea").forEach(function(t){t.style.height="auto";t.style.height=(t.scrollHeight+2)+"px"})}
+window.addEventListener("beforeprint",hoehe);
+document.getElementById("gbdruck").onclick=function(){hoehe();window.print()};
+document.getElementById("gbneu").onclick=function(){
+  var b=this;
+  if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich leeren? Nochmal klicken";setTimeout(function(){b.dataset.sicher="";b.textContent="Neue Beurteilung"},4000);return}
+  b.dataset.sicher="";b.textContent="Neue Beurteilung";D=vorlage();sichere();zeige();window.scrollTo(0,0);
+};
+zeige();
+})();
+
 /* Tabs */
 function tab(name){
-  ["faelle","rechner","merkblatt"].forEach(function(t){
+  ["faelle","rechner","gb","merkblatt"].forEach(function(t){
     document.getElementById("tab-"+t).hidden=t!==name;
     var b=document.querySelector(".tabs [data-tab='"+t+"']");b.setAttribute("aria-selected",t===name);b.tabIndex=t===name?0:-1;
   });
 }
-var TABS=["faelle","rechner","merkblatt"];
+var TABS=["faelle","rechner","gb","merkblatt"];
 document.querySelectorAll(".tabs button").forEach(function(b){
   b.onclick=function(){tab(b.dataset.tab);if(b.dataset.tab==="faelle")zeigeListe()};
   b.onkeydown=function(e){
