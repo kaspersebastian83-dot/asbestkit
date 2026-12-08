@@ -1003,7 +1003,9 @@ function zeige(){
     O.innerHTML="Diese Häkchen gehören zu <b>"+esc(C.objekt||"(ohne Objektangabe)")+"</b>. In „Vor Ort“ steht jetzt <b>"+esc(oj||"(kein Objekt)")+"</b>."+
       "<div class='leiste' style='margin-top:8px'><button type='button' class='btn' data-o='neu'>Für "+esc(oj?"„"+oj+"“":"dieses Objekt")+" neu beginnen</button><button type='button' class='btn ghost' data-o='behalten'>Häkchen behalten</button></div>";
   }else{O.hidden=true;O.innerHTML=""}
-  document.getElementById("clobj").textContent=oj?"Objekt: "+oj:"Objekt: noch nicht in „Vor Ort“ eingetragen";
+  /* Überschrift (auch im Druck): das Objekt, dem die Häkchen gehören – nicht das, was gerade in „Vor Ort“ steht */
+  var eigen=hatHaekchen()?String(C.objekt||""):oj;
+  document.getElementById("clobj").textContent=eigen?"Objekt: "+eigen:(hatHaekchen()?"Objekt: ohne Angabe":"Objekt: noch nicht in „Vor Ort“ eingetragen");
   if(!t){L.innerHTML="<p class='mute' style='text-align:center;padding:14px 6px'>Oben den Gebäudetyp wählen.</p>";document.getElementById("clstand").textContent="";return}
   var S=C.s[t],h="";
   CL.forEach(function(g){
@@ -1033,7 +1035,11 @@ L.addEventListener("click",function(e){
   sichere();var y=window.scrollY;zeige();window.scrollTo(0,y);
   var nb=L.querySelector(".pkt[data-id='"+id+"'] .wahl button[data-s='"+b.dataset.s+"']");if(nb)nb.focus({preventScroll:true});
 });
-document.getElementById("cldruck").onclick=function(){window.print()};
+document.getElementById("cldruck").onclick=function(){
+  var b=this;
+  if(fremd()){b.textContent="Erst Objekt klären (oben)";setTimeout(function(){b.textContent="Drucken / PDF"},2500);document.getElementById("clobjekt").scrollIntoView({block:"center"});return}
+  window.print();
+};
 document.getElementById("clobjekt").addEventListener("click",function(e){
   var b=e.target.closest("button[data-o]");if(!b)return;
   if(b.dataset.o==="neu")allesLeeren();else{C.objekt=objektJetzt();sichere();zeige()}
