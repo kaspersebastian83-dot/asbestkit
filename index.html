@@ -44,9 +44,10 @@ header .wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header><div class="wrap">
-  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.5.0</span></div>
+  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.6.0</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
+    <button role="tab" id="tabbtn-cl" aria-controls="tab-cl" data-tab="cl" aria-selected="false">Checkliste</button>
     <button role="tab" id="tabbtn-faelle" aria-controls="tab-faelle" data-tab="faelle" aria-selected="true">Fallszenarien</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
     <button role="tab" id="tabbtn-gb" aria-controls="tab-gb" data-tab="gb" aria-selected="false">Gefährdungsbeurteilung</button>
@@ -114,6 +115,70 @@ header .wrap{padding-bottom:0}
       <button class="btn ghost" id="voleeren">Liste leeren</button>
     </div>
     <details><summary>Grundlage</summary>Asbest: Standardumfang nach GVSS-Expertenempfehlung (VDI 6202 Blatt 3, bis 1.000 m²). PN 98: Staffel nach LAGA PN 98 wie im LabelKit-Probenrechner.</details>
+  </div>
+</section>
+
+<!-- Checkliste -->
+<style>
+#tab-cl .typen{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 4px}
+#tab-cl .typen button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 4px;cursor:pointer;line-height:1.2;font-weight:600;min-width:0;font-size:.9em;overflow-wrap:anywhere;hyphens:auto}
+#tab-cl .typen button small{display:block;font-weight:400;color:var(--mute);font-size:.75em}
+#tab-cl .typen button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);color:var(--blue)}
+#tab-cl .stand{font-weight:600;margin:8px 0 0}
+#tab-cl .gruppe{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}
+#tab-cl .gruppe>h3{font-size:1em;margin:0;padding:10px 12px;background:var(--blue2);color:var(--blue);display:flex;justify-content:space-between;gap:8px}
+#tab-cl .gruppe>h3 span{font-weight:400;font-size:.88em}
+#tab-cl .pkt{padding:10px 12px;border-top:1px solid var(--line)}
+#tab-cl .pkt:first-of-type{border-top:0}
+#tab-cl .pkt .was{font-weight:600}
+#tab-cl .pkt .info{font-size:.86em;color:var(--mute);margin-top:2px}
+#tab-cl .sg{display:inline-block;font-size:.72em;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:4px;background:var(--bad);color:var(--badl);vertical-align:1px}
+#tab-cl .wahl{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}
+#tab-cl .wahl button{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:8px 2px;cursor:pointer;font-size:.84em;min-width:0}
+#tab-cl .wahl button[aria-pressed=true][data-s=p]{background:var(--warn);border-color:var(--warnl);color:var(--warnl);font-weight:600}
+#tab-cl .wahl button[aria-pressed=true][data-s=k]{background:var(--ok);border-color:var(--okl);color:var(--okl);font-weight:600}
+#tab-cl .wahl button[aria-pressed=true][data-s=n]{background:var(--bg);border-color:var(--mute);color:var(--mute);font-weight:600}
+#tab-cl .pkt.erledigt .was{color:var(--mute)}
+#tab-cl .leiste{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#tab-cl .leiste .btn{padding:12px 8px}
+#tab-cl .druckbox{display:none}
+@media print{
+  #tab-cl .nichtdruck,#tab-cl .wahl,#tab-cl .leiste{display:none!important}
+  #tab-cl .card{border:0;padding:0;margin:0 0 8px}
+  #tab-cl .gruppe{break-inside:auto;border-color:#999;margin:6px 0}
+  #tab-cl .gruppe>h3{background:#eee;color:#000;padding:4px 8px}
+  #tab-cl .pkt{padding:4px 8px;break-inside:avoid;display:grid;grid-template-columns:auto 1fr;gap:8px}
+  #tab-cl .druckbox{display:block;font-size:9pt;white-space:pre;padding-top:1px;min-width:9.5em}
+  #tab-cl .info,#tab-cl .mute{color:#333}
+  #tab-cl .sg{background:none;border:1px solid #000;color:#000}
+}
+</style>
+<section id="tab-cl" role="tabpanel" aria-labelledby="tabbtn-cl" hidden>
+  <div class="card">
+    <h2 style="margin-bottom:6px">Checkliste: Wo standardmäßig nachsehen?</h2>
+    <p class="mute" style="margin-top:0">Typische Fundstellen asbesthaltiger Materialien je Gebäudetyp. Gilt für Gebäude, mit deren Bau vor dem 31.10.1993 begonnen wurde. Auch in jüngeren Gebäuden können ältere Bauteile aus Umbauten, Reparaturen oder Lagerware stecken. Die Liste bleibt nur auf diesem Gerät.</p>
+    <div class="typen nichtdruck" role="group" aria-label="Gebäudetyp">
+      <button type="button" data-typ="w" aria-pressed="false">Wohngebäude<small>Haus, Wohnung</small></button>
+      <button type="button" data-typ="i" aria-pressed="false">Industrie<small>Halle, Gewerbe</small></button>
+      <button type="button" data-typ="k" aria-pressed="false">Krankenhaus<small>öffentl. Einrichtung</small></button>
+    </div>
+    <p class="nurdruck" id="cldrucktyp" style="font-weight:600;margin:4px 0"></p>
+    <p class="nurdruck" style="font-size:9pt;margin:2px 0">P = Probe genommen · kV = angesehen, kein Verdacht · n.v. = nicht vorhanden</p>
+    <div class="stand" id="clstand"></div>
+    <p class="mute nichtdruck" style="margin:6px 0 0;font-size:.86em">Je Fundstelle tippen: <b>Probe</b> (Verdacht, beprobt), <b>kein Verdacht</b> (angesehen, unverdächtig) oder <b>nicht vorh.</b> Noch einmal tippen nimmt die Wahl zurück. <span class="sg" style="margin-left:0">schwach gebunden</span> heißt: hohe Faserfreisetzung möglich, Probenahme nur mit Schutzmaßnahmen.</p>
+  </div>
+  <div id="clliste"></div>
+  <div class="card">
+    <div class="leiste">
+      <button class="btn" id="clvorort">Proben nach „Vor Ort“</button>
+      <button class="btn ghost" id="cldruck">Drucken / PDF</button>
+    </div>
+    <div class="leiste" style="grid-template-columns:1fr">
+      <button class="btn ghost" id="clleeren">Häkchen für diesen Gebäudetyp zurücksetzen</button>
+    </div>
+    <details style="margin-top:10px;font-size:.88em;color:var(--mute)"><summary style="cursor:pointer;padding:4px 0">Grundlage</summary>
+      Zusammengestellt aus: VDI 6202 Blatt 3 (Erkundung von Asbest in Gebäuden); Leitlinie für die Asbesterkundung (BAuA, BBSR, UBA, 2020); GVSS „Asbest visuell“ im Anhang von LAGA „Untersuchungs- und Analysenstrategien für asbestverdächtige Materialien“ (10/2024); BG BAU zu Abbruch und Asbest; Checkliste Gebäudeschadstoffe für öffentliche Gebäude (Immobilien Bremen, 2020); Schadstoffkatalog Bergische Universität Wuppertal (2024). Die Liste ist nicht abschließend und ersetzt keine Erkundung nach VDI 6202 Blatt 3. Ob ein Material asbesthaltig ist, zeigt nur die Laboranalyse.
+    </details>
   </div>
 </section>
 
@@ -793,6 +858,12 @@ function eintrag(el){var id=+el.closest(".ve").dataset.id;for(var i=0;i<V.e.leng
 function neu(typ){V.n=(V.n||0)+1;var x={id:V.n,typ:typ,name:"",k:0};if(typ==="a")x.p=null;else{x.vol="";x.t="";x.d="1,8"}V.e.push(x);sichere();zeige(x.id);
   var k=L.querySelector(".ve[data-id='"+x.id+"']");if(k&&k.scrollIntoView)k.scrollIntoView({block:"center"})}
 document.getElementById("voneuA").onclick=function(){neu("a")};
+/* Übernahme aus der Checkliste: je Fundstelle eine Asbest-Einheit, vorhandene Namen nicht doppelt */
+window.asbestkitVorOrtUebernehmen=function(namen){
+  var da={},n=0;V.e.forEach(function(x){da[x.name]=1});
+  namen.forEach(function(nm){if(da[nm])return;V.n=(V.n||0)+1;V.e.push({id:V.n,typ:"a",name:nm,k:0,p:null});da[nm]=1;n++});
+  if(n){sichere();zeige()}return n;
+};
 document.getElementById("voneuP").onclick=function(){neu("p")};
 L.addEventListener("input",function(e){
   var f=e.target.dataset.f;if(!f)return;var x=eintrag(e.target);x[f]=e.target.value;sichere();
@@ -834,6 +905,127 @@ document.getElementById("voleeren").onclick=function(){
 zeige();
 })();
 
+/* Checkliste */
+(function(){
+var CKEY="asbestkit-checkliste-v1";
+/* t: in welchen Gebäudetypen anzeigen (w Wohnen, i Industrie, k Krankenhaus/öffentlich); sg: schwach gebunden */
+var CL=[
+ {g:"Dach und Fassade",p:[
+  {id:"d1",t:"wik",w:"Dach aus Wellplatten oder Schindeln",i:"Asbestzement (Faserzement), auch Dachüberstände und Ortgang"},
+  {id:"d2",t:"wik",w:"Fassaden- und Balkonverkleidung, Attika, Gesims",i:"Asbestzementplatten, Brüstungsplatten"},
+  {id:"d3",t:"w",w:"Dachrinnen, Fallrohre, Lüftungshauben, Blumenkästen",i:"Asbestzement"},
+  {id:"d4",t:"wik",w:"Flachdach- und Sockelabdichtung",i:"Bitumen-Abdichtungsbahnen, Dachpappe"},
+  {id:"d5",t:"wik",w:"Außenputz und -spachtel",i:"Putze und Spachtelmassen (PSF)"},
+  {id:"d6",t:"i",w:"Hallenwände und Sheddächer",i:"Asbestzement-Wellplatten, Lichtbandanschlüsse, Lüftungsaufsätze"}]},
+ {g:"Fenster und Türen",p:[
+  {id:"f1",t:"wik",w:"Fensterbänke innen und außen",i:"Asbestzement; Pappen unter Fensterbänken"},
+  {id:"f2",t:"wik",w:"Fensterkitt und Fugendichtmassen",i:"Glasanschlusskitt, Fugenkitte an Fenstern und Bewegungsfugen"},
+  {id:"f3",t:"wik",w:"Beiputz an Fenster- und Türanschlüssen",i:"Putz, Spachtel, Stopfmassen"},
+  {id:"f4",t:"ik",w:"Brüstungs- und Füllungselemente",i:"Plattenmaterial in Fensterbändern und Pfosten-Riegel-Fassaden"},
+  {id:"f5",t:"wik",sg:1,w:"Feuerhemmende Türen und Brandschutztüren",i:"Plattenmaterial im Türblatt, Pappen im Schlossbereich, Dichtungen"}]},
+ {g:"Wände und Decken innen",p:[
+  {id:"w1",t:"wik",w:"Putze an Wänden und Decken",i:"Auch Laibungen, Heizkörpernischen, Dachschrägen; je Putzlage beproben"},
+  {id:"w2",t:"wik",w:"Spachtelmassen",i:"Wand- und Deckenspachtel, Gipskarton-Fugen, Stützenverkleidungen, Vorsatzschalen"},
+  {id:"w3",t:"wik",w:"Fliesenkleber (Dünnbett)",i:"Bad, Küche, Sockelleisten; bei überfliesten Flächen jede Kleberschicht"},
+  {id:"w4",t:"k",w:"Fliesen in Sanitär-, OP-, Labor- und Küchenbereichen",i:"Fliesenkleber und Fugenmörtel, oft mehrere Sanierungslagen"},
+  {id:"w5",t:"wik",sg:1,w:"Leichtbau- und Brandschutzplatten",i:"z. B. Promabest, Sokalit; Installationsschächte, Trennwände, Verkleidungen"},
+  {id:"w6",t:"ik",sg:1,w:"Spritzasbest und Spritzputz",i:"Decken, Stahlträger und -stützen, Unterkonstruktionen"},
+  {id:"w7",t:"ik",w:"Abgehängte Decken",i:"Brandschutz- und Akustikplatten, Beschichtung der Rohdecke darüber"},
+  {id:"w8",t:"wik",w:"Kleber für Porenbetonsteine",i:"Dünnbettmörtel, Mauerkleber"},
+  {id:"w9",t:"ik",w:"Abstandhalter und Spannhülsen im Stahlbeton",i:"Faserzement-Röhrchen in Sichtbeton und Kernbohrbereichen"}]},
+ {g:"Fußböden",p:[
+  {id:"b1",t:"wik",w:"Floor-Flex- und Vinylplatten",i:"Platten (meist 25 × 25 oder 30 × 30 cm) und schwarzer Bitumenkleber darunter"},
+  {id:"b2",t:"wk",sg:1,w:"Cushion-Vinyl (CV) als Bahnenware",i:"Rückseite aus Asbestpappe"},
+  {id:"b3",t:"wik",w:"Bodenausgleich, Spachtel, Estrich",i:"Ausgleichsmassen, Steinholz- und Magnesitestrich"},
+  {id:"b4",t:"wik",w:"Fliesenkleber am Boden",i:"Dünnbettmörtel, auch unter späteren Belägen"},
+  {id:"b5",t:"k",w:"Sport- und Doppelböden",i:"Turnhallenböden, aufgeständerte Böden, Zwischenlagen und Pappen"},
+  {id:"b6",t:"i",w:"Gussasphalt, Stampfasphalt, Bodenbeschichtungen",i:"Hallen- und Werkstattböden"}]},
+ {g:"Heizung und Warmwasser",p:[
+  {id:"h1",t:"wk",sg:1,w:"Nachtspeicheröfen",i:"Innere Dämmung, vor allem ältere Geräte; nur von außen ansehen, nicht öffnen"},
+  {id:"h2",t:"wik",sg:1,w:"Heizkessel und Kesselraum",i:"Kesseldämmung, Dichtschnüre an Türen und Revisionsklappen"},
+  {id:"h3",t:"wik",sg:1,w:"Rohrdämmungen und Formteile",i:"Bögen, Armaturen, Einlagen in Rohrschellen"},
+  {id:"h4",t:"wik",sg:1,w:"Heizkörper",i:"Pappen zwischen den Rippen, hinter den Heizkörpern, Heizkörperverkleidungen"},
+  {id:"h5",t:"wik",w:"Schornstein und Abgasrohre",i:"Asbestzement-Rohre, Dichtungen an Kaminklappen und Reinigungstüren"}]},
+ {g:"Lüftung",p:[
+  {id:"l1",t:"w",w:"Lüftungs- und Müllabwurfschächte",i:"Asbestzementkanäle, vor allem in Mehrfamilienhäusern"},
+  {id:"l2",t:"ik",sg:1,w:"Lüftungskanäle (RLT)",i:"Brandschutzverkleidung, Flanschdichtungen, Dämmung, Schallschutzbeschichtung"},
+  {id:"l3",t:"ik",sg:1,w:"Brandschutzklappen",i:"Klappenblatt und Dichtungen"},
+  {id:"l4",t:"k",w:"Laborabzüge und Labortische",i:"Arbeitsplatten, Fugenfüller, Abzugsverkleidungen"}]},
+ {g:"Sanitär und Entwässerung",p:[
+  {id:"s1",t:"wik",w:"Abwasser- und Regenwasserrohre",i:"Asbestzement, Steigleitungen in Bad und Küche"},
+  {id:"s2",t:"ik",w:"Erdverlegte Rohre",i:"Asbestzement-Wasser- und Abwasserleitungen auf dem Gelände"}]},
+ {g:"Elektro und Brandschutz",p:[
+  {id:"e1",t:"wik",sg:1,w:"Kabel- und Rohrdurchführungen",i:"Brandschutzschotts, Stopfmassen, Brandschutzmörtel in Wand- und Deckendurchbrüchen"},
+  {id:"e2",t:"ik",sg:1,w:"Kabelkanäle und Kabeltrassen",i:"Brandschutzverkleidung, vor allem in Technikräumen"},
+  {id:"e3",t:"wik",w:"Zähler- und Verteilerschränke",i:"Rückwandplatten, Pappen an NH-Sicherungen"},
+  {id:"e4",t:"ik",w:"Aufzugsanlagen",i:"Bremsbeläge, Schachttüren, Maschinenraum"},
+  {id:"e5",t:"i",w:"Schaltanlagen",i:"Lichtbogenkammern, Isolierplatten; nur spannungsfrei und mit Elektrofachkraft"}]},
+ {g:"Technische Anlagen",p:[
+  {id:"t1",t:"i",w:"Flanschdichtungen und Packungen",i:"Rohrleitungen, Pumpen, Armaturen, Stopfbuchsen"},
+  {id:"t2",t:"i",sg:1,w:"Öfen, Trockner, Kessel",i:"Isolierungen, Auskleidungen, Dichtschnüre, Hitzeschutzplatten"},
+  {id:"t3",t:"i",w:"Kühltürme und Abluftrohre",i:"Asbestzement-Einbauten und -Rohre"},
+  {id:"t4",t:"k",w:"Küchen- und Wäschereitechnik",i:"Dichtungen und Isolierungen an Großgeräten, Mangeln, Spülmaschinen"}]},
+ {g:"Außenanlagen",p:[
+  {id:"a1",t:"w",w:"Garagen, Schuppen, Gartenlauben",i:"Asbestzement-Wellplatten und -Platten"},
+  {id:"a2",t:"wik",w:"Auffüllungen und Wege",i:"Asbestzement-Bruch im Boden, z. B. nach früheren Abbrüchen"}]}
+];
+var TYPNAME={w:"Wohngebäude",i:"Industrie und Gewerbe",k:"Krankenhaus und öffentliche Einrichtung"};
+var SNAME={p:"Probe",k:"kein Verdacht",n:"nicht vorh."};
+var C;try{C=JSON.parse(localStorage.getItem(CKEY))}catch(e){}
+if(!C||typeof C!=="object")C={typ:"",s:{w:{},i:{},k:{}}};
+["w","i","k"].forEach(function(t){if(!C.s[t]||typeof C.s[t]!=="object")C.s[t]={}});
+function sichere(){try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}}
+var L=document.getElementById("clliste");
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})}
+function punkte(t){var r=[];CL.forEach(function(g){g.p.forEach(function(p){if(p.t.indexOf(t)>=0)r.push(p)})});return r}
+function zeige(){
+  var t=C.typ;
+  document.querySelectorAll("#tab-cl .typen button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.typ===t)});
+  document.getElementById("cldrucktyp").textContent=t?"Gebäudetyp: "+TYPNAME[t]:"";
+  if(!t){L.innerHTML="<p class='mute' style='text-align:center;padding:14px 6px'>Oben den Gebäudetyp wählen.</p>";document.getElementById("clstand").textContent="";return}
+  var S=C.s[t],h="";
+  CL.forEach(function(g){
+    var ps=g.p.filter(function(p){return p.t.indexOf(t)>=0});if(!ps.length)return;
+    var fertig=ps.filter(function(p){return S[p.id]}).length;
+    h+="<div class='gruppe'><h3>"+esc(g.g)+"<span>"+fertig+" / "+ps.length+"</span></h3>";
+    ps.forEach(function(p){
+      var s=S[p.id]||"";
+      h+="<div class='pkt"+(s?" erledigt":"")+"' data-id='"+p.id+"'><span class='druckbox' aria-hidden='true'>"+[["p","P"],["k","kV"],["n","n.v."]].map(function(a){return (s===a[0]?"☒":"☐")+" "+a[1]}).join("  ")+"</span><div><div class='was'>"+esc(p.w)+(p.sg?"<span class='sg'>schwach gebunden</span>":"")+"</div><div class='info'>"+esc(p.i)+"</div>";
+      h+="<div class='wahl' role='group' aria-label='Ergebnis für "+esc(p.w)+"'>";
+      ["p","k","n"].forEach(function(k){h+="<button type='button' data-s='"+k+"' aria-pressed='"+(s===k)+"'>"+SNAME[k]+"</button>"});
+      h+="</div></div></div>";
+    });
+    h+="</div>";
+  });
+  L.innerHTML=h;
+  var alle=punkte(t),n=alle.filter(function(p){return S[p.id]}).length,pr=alle.filter(function(p){return S[p.id]==="p"}).length;
+  document.getElementById("clstand").textContent=TYPNAME[t]+": "+n+" von "+alle.length+" Fundstellen angesehen, "+pr+" mit Probe";
+}
+document.querySelectorAll("#tab-cl .typen button").forEach(function(b){b.onclick=function(){C.typ=b.dataset.typ;sichere();zeige()}});
+L.addEventListener("click",function(e){
+  var b=e.target.closest(".wahl button");if(!b)return;
+  var id=b.closest(".pkt").dataset.id,S=C.s[C.typ];
+  if(S[id]===b.dataset.s)delete S[id];else S[id]=b.dataset.s;
+  sichere();var y=window.scrollY;zeige();window.scrollTo(0,y);
+  var nb=L.querySelector(".pkt[data-id='"+id+"'] .wahl button[data-s='"+b.dataset.s+"']");if(nb)nb.focus({preventScroll:true});
+});
+document.getElementById("cldruck").onclick=function(){window.print()};
+document.getElementById("clleeren").onclick=function(){
+  var b=this;if(!C.typ)return;
+  if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich zurücksetzen?";setTimeout(function(){b.dataset.sicher="";b.textContent="Häkchen für diesen Gebäudetyp zurücksetzen"},4000);return}
+  b.dataset.sicher="";b.textContent="Häkchen für diesen Gebäudetyp zurücksetzen";C.s[C.typ]={};sichere();zeige();
+};
+document.getElementById("clvorort").onclick=function(){
+  var b=this,t=C.typ;if(!t)return;
+  var namen=punkte(t).filter(function(p){return C.s[t][p.id]==="p"}).map(function(p){return p.w});
+  function info(m){var o="Proben nach „Vor Ort“";b.textContent=m;setTimeout(function(){b.textContent=o},2500)}
+  if(!namen.length){info("Keine Fundstelle mit „Probe“");return}
+  var neu=window.asbestkitVorOrtUebernehmen?window.asbestkitVorOrtUebernehmen(namen):0;
+  info(neu?neu+" übernommen ✓":"Schon in „Vor Ort“");
+};
+zeige();
+})();
+
 /* Tabs */
 function tab(name){
   TABS.forEach(function(t){
@@ -842,7 +1034,7 @@ function tab(name){
   });
   try{localStorage.setItem("asbestkit-tab",name)}catch(e){}
 }
-var TABS=["vorort","faelle","rechner","gb","merkblatt"];
+var TABS=["vorort","cl","faelle","rechner","gb","merkblatt"];
 document.querySelectorAll(".tabs button").forEach(function(b){
   b.onclick=function(){tab(b.dataset.tab);if(b.dataset.tab==="faelle")zeigeListe()};
   b.onkeydown=function(e){

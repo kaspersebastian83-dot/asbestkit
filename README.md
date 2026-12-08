@@ -20,6 +20,7 @@ Die Fälle sind erfunden und enthalten keine Kundendaten.
 
 ## Versionen
 
+- **1.6.0** (08.12.2026): neuer Reiter „Checkliste“: typische Asbest-Fundstellen je Gebäudetyp (Wohngebäude, Industrie, Krankenhaus/öffentliche Einrichtung) zum Abhaken (Probe, kein Verdacht, nicht vorhanden), druckbar, Fundstellen mit „Probe“ lassen sich als Asbest-Einheiten nach „Vor Ort“ übernehmen.
 - **1.5.0** (08.12.2026): Vor Ort fürs Handy überarbeitet: Ergebnis als zwei Kacheln (Einzelproben, Mischproben), Zähler − Stand +, „Entfernen“ oben in der Karte, PN-98-Eingabe in sauberen Zeilen, Grundlage einklappbar, Kopf mit Reitern bleibt beim Scrollen oben und respektiert die iPhone-Statusleiste.
 - **1.4.0** (08.12.2026): Reiter „Vor Ort“ fürs Handy (Asbest-Einheiten und Haufwerke nach PN 98 mit Zähler), installierbare Offline-App, Start im zuletzt benutzten Reiter.
 - **1.3.0** (08.12.2026): neuer Reiter „Gefährdungsbeurteilung“ (Vorlage Probenahme, druckbar), Hinweis im Merkblatt.
