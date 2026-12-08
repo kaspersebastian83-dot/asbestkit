@@ -35,7 +35,7 @@ header .wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header><div class="wrap">
-  <div class="brand"><b>AsbestKit</b><span class="mute">Schulung Probenplanung Asbest und Schadstoffe · Version 1.1.0</span></div>
+  <div class="brand"><b>AsbestKit</b><span class="mute">Schulung Probenplanung Asbest und Schadstoffe · Version 1.2.0</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-faelle" aria-controls="tab-faelle" data-tab="faelle" aria-selected="true">Fallszenarien</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -92,49 +92,76 @@ header .wrap{padding-bottom:0}
 
 <!-- Rechner -->
 <style>
-.grid2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .field{display:grid;gap:4px;margin:10px 0}
 .field input,.field select{border:1px solid var(--line);border-radius:7px;padding:8px;background:var(--card);max-width:160px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:4px 11px;cursor:pointer;font-size:.9em}
 .big{font-size:2.2em;font-weight:700;color:var(--blue);line-height:1.1}
 table{border-collapse:collapse;width:100%;font-size:.95em}
 th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left}
 th{color:var(--mute);font-weight:600}
+.stufen{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-top:8px}
+.stufe{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.stufe input{position:absolute;opacity:0}
+.stufe b{display:block;font-size:1.25em;color:var(--blue)}
+.stufe span{display:block}
+.stufe small{display:block;color:var(--mute);margin-top:4px}
+.stufe:has(input:checked){background:var(--blue2);border-color:var(--blue)}
+.stufe:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+.erg{display:flex;flex-wrap:wrap;gap:18px;align-items:baseline}
+.balken{margin-top:10px;display:grid;gap:3px}
+.bz{display:grid;grid-template-columns:86px 1fr 62px;gap:8px;align-items:center;font-size:.9em}
+.bz .bb{height:14px;background:var(--blue2);border-radius:4px;position:relative;overflow:hidden}
+.bz .bb i{position:absolute;left:0;top:0;bottom:0;background:var(--mute);opacity:.45;border-radius:4px}
+.bz.ziel .bb i{background:var(--blue);opacity:1}
+.bz.ziel{font-weight:700}
+.bz .bb::after{content:"";position:absolute;top:0;bottom:0;left:95%;border-left:2px dashed var(--ink);opacity:.5}
+details.card summary{cursor:pointer;font-weight:600}
 </style>
 <section id="tab-rechner" role="tabpanel" aria-labelledby="tabbtn-rechner" hidden>
   <div class="card">
     <h2>Probenzahl-Rechner</h2>
-    <p class="mute">Rechenmodell zur Plausibilisierung: Aussagesicherheit = 1 − (1 − p)<sup>n</sup>. Je Einheit gelten mindestens zwei Einzelproben. Maßgeblich für die Probenzahl ist der Standardumfang aus der Tabelle unten (VDI 6202 Blatt 3).</p>
-    <div class="grid2">
-      <div>
-        <div class="field"><label for="rp">Trefferwahrscheinlichkeit p in %</label>
-          <input id="rp" type="number" min="1" max="99" value="50">
-          <div class="chips" id="rpchips"><button data-p="98">98 einheitlich</button><button data-p="80">80</button><button data-p="50">50</button><button data-p="20">20 fleckig</button></div>
-        </div>
-        <div class="field"><label for="rz">Ziel-Aussagesicherheit</label>
-          <select id="rz"><option value="90">90 %</option><option value="95" selected>95 %</option><option value="99">99 %</option></select>
-        </div>
-      </div>
-      <div>
-        <div class="mute">Einzelproben nach Rechenmodell</div>
-        <div class="big" id="rn"></div>
-        <div id="rtext" class="mute"></div>
-      </div>
+    <p>Ein negatives Laborergebnis heißt zunächst nur: <b>In diesen Proben</b> war kein Asbest. Ob man daraus auf die ganze Einheit schließen darf, hängt von zwei Dingen ab: wie gleichmäßig ein möglicher Asbestgehalt im Material verteilt wäre, und wie viele Einzelproben genommen wurden. Der Rechner zeigt, wie viele Einzelproben eine homogene Einheit braucht und wie sicher das Ergebnis dann ist.</p>
+  </div>
+
+  <div class="card">
+    <h3>Schritt 1: Wie einheitlich ist das Material?</h3>
+    <p class="mute">Stell dir vor, das Material enthält Asbest. Wie wahrscheinlich trifft dann eine einzelne Probe eine asbesthaltige Stelle? Das ist die <b>Trefferwahrscheinlichkeit</b>.</p>
+    <div class="stufen" id="stufen">
+      <label class="stufe"><input type="radio" name="stufe" value="98"><b>98 %</b><span>Ein einheitliches Produkt</span><small>z. B. Floor-Flex-Platten, ein vollflächiger Kleber. Ist Asbest drin, steckt er praktisch in jeder Probe.</small></label>
+      <label class="stufe"><input type="radio" name="stufe" value="80"><b>80 %</b><span>Flächig, Wechsel möglich</span><small>z. B. Wandputz einer Bauphase. Meist dasselbe Material, aber nicht überall.</small></label>
+      <label class="stufe"><input type="radio" name="stufe" value="50" checked><b>50 %</b><span>Teilflächen, mehrere Chargen</span><small>z. B. Fliesenkleber von mehreren Handwerkern. Jede zweite Stelle könnte betroffen sein.</small></label>
+      <label class="stufe"><input type="radio" name="stufe" value="20"><b>20 %</b><span>Fleckig, Ausbesserungen</span><small>z. B. Reparaturspachtel. Nur etwa jede fünfte Stelle wäre betroffen.</small></label>
     </div>
+    <details style="margin-top:8px"><summary class="mute">Eigenen Wert eingeben</summary>
+      <div class="field"><label for="rp">Trefferwahrscheinlichkeit in %</label><input id="rp" type="number" min="1" max="99" placeholder="z. B. 65"></div>
+      <div class="field"><label for="rz">Gewünschte Aussagesicherheit (nur für eigene Werte)</label>
+        <select id="rz"><option value="90">90 %</option><option value="95" selected>95 %</option><option value="99">99 %</option></select></div>
+    </details>
   </div>
+
+  <div class="card" aria-live="polite">
+    <h3>Schritt 2: So viele Proben braucht die Einheit</h3>
+    <div class="erg"><div class="big" id="rn"></div><div id="rmisch"></div></div>
+    <p id="rtext"></p>
+    <div class="mute">So wächst die Sicherheit mit jeder Probe (gestrichelt: 95 %):</div>
+    <div class="balken" id="rbalken"></div>
+  </div>
+
   <div class="card">
-    <h3>Umgekehrt: Was sagen meine Proben aus?</h3>
-    <div class="field"><label for="un">Anzahl entnommener Einzelproben (bei der oben gewählten Trefferwahrscheinlichkeit)</label>
+    <h3>Schritt 3: Was sagen Proben aus, die schon genommen sind?</h3>
+    <div class="field"><label for="un">Anzahl entnommener Einzelproben, alle negativ</label>
       <input id="un" type="number" min="1" max="200" value="2"></div>
-    <div id="utext"></div>
+    <p id="utext"></p>
   </div>
-  <div class="card">
-    <h3>Veröffentlichte Vergleichswerte</h3>
+
+  <details class="card">
+    <summary>So wird gerechnet und woher die Zahlen kommen</summary>
+    <p>Jede Probe verfehlt den Asbest mit der Wahrscheinlichkeit (1 − p). Dass <i>alle</i> n Proben ihn verfehlen, passiert mit (1 − p)<sup>n</sup>. Die Aussagesicherheit ist der Rest: <b>1 − (1 − p)<sup>n</sup></b>.</p>
+    <p>Beispiel 50 % und 8 Proben: 0,5<sup>8</sup> = 0,4 %. Asbest würde also in etwa 1 von 256 Fällen übersehen, die Aussagesicherheit liegt bei 99,6 %.</p>
+    <p>Für die vier Stufen gilt der veröffentlichte Standardumfang (Tabelle). Für eigene Werte rechnet das Modell bis zur gewählten Aussagesicherheit. In jedem Fall gelten mindestens zwei Einzelproben je Einheit.</p>
     <table><thead><tr><th>Trefferwahrscheinlichkeit</th><th>Proben</th><th>Aussagesicherheit</th></tr></thead>
     <tbody><tr><td>98 %</td><td>2</td><td>&gt; 99 %</td></tr><tr><td>80 %</td><td>4</td><td>&gt; 99 %</td></tr><tr><td>50 %</td><td>8</td><td>&gt; 99 %</td></tr><tr><td>20 %</td><td>13</td><td>≈ 95 % (rechnerisch 94,5 %)</td></tr></tbody></table>
-    <p class="mute">Quelle: GVSS-Expertenempfehlung Asbest-Abstandhalter (11/2025), ermittelt nach VDI 6202 Blatt 3 für 1.000 m². In den Fallszenarien gilt dieser Standardumfang.</p>
-  </div>
+    <p class="mute">Quelle: GVSS-Expertenempfehlung Asbest-Abstandhalter (11/2025), ermittelt nach VDI 6202 Blatt 3 für Einheiten bis 1.000 m². In den Fallszenarien gilt dieser Standardumfang.</p>
+  </details>
 </section>
 
 <!-- Merkblatt -->
@@ -294,7 +321,7 @@ function zeigeFall(f){
   var c1=el("div","card","<h3>1. Einordnung</h3>"+f.vor.map(function(q,i){return frageHTML(q,"v"+i)}).join(""));
   F.appendChild(c1);
 
-  var h="<h3>2. Materialien</h3><p class='mute'>Je Material die Entscheidung treffen. Bei „Beproben“ die Trefferwahrscheinlichkeit wählen und die Zahl der Einzelproben nach dem Standardumfang eintragen (Tabelle im Probenzahl-Rechner). Verdächtige Einzelstücke werden als Sonderprobe geführt.</p>";
+  var h="<h3>2. Materialien</h3><p class='mute'>Je Material die Entscheidung treffen. Bei „Beproben“ die Trefferwahrscheinlichkeit wählen und die Zahl der Einzelproben nach dem Standardumfang eintragen (siehe Probenzahl-Rechner). Verdächtige Einzelstücke werden als Sonderprobe geführt.</p>";
   f.mat.forEach(function(m,i){
     h+="<div class='item' data-i='"+i+"'><h4>"+m.n+"</h4><div class='mute'>"+m.d+"</div><div class='acts'>";
     ["probe","einstufen","keine"].forEach(function(a){h+="<label><input type='radio' name='a"+i+"' value='"+a+"'>"+AT[a]+"</label>"});
@@ -360,18 +387,42 @@ function zeigeFall(f){
 
 /* Rechner */
 var rp=document.getElementById("rp"),rz=document.getElementById("rz"),un=document.getElementById("un");
-function rechne(){
-  var p=Math.min(99,Math.max(1,+rp.value||1)),z=+rz.value,nm=noetig(p,z),n=Math.max(MIN,nm);
-  document.getElementById("rn").textContent=n;
-  var sn=sicher(p,n),t="Erreicht "+(sn>=99.95?"":"etwa ")+proz(sn)+" %."+(nm<MIN?" Rechnerisch reicht "+nm+", je Einheit gelten aber mindestens "+MIN+".":"");
-  if(STANDARD[p])t+="<br><b>Standardumfang laut Tabelle: "+STANDARD[p]+"</b> (bis 1.000 m², maßgeblich in den Fällen).";
-  t+="<br>Als Mischproben zu je höchstens fünf: "+Math.ceil(n/5)+".";
-  document.getElementById("rtext").innerHTML=t;
-  var m=Math.max(1,+un.value||1),s=sicher(p,m);
-  document.getElementById("utext").innerHTML="<b>"+m+" Einzelprobe"+(m>1?"n":"")+"</b> bei "+p+" % Trefferwahrscheinlichkeit "+(m>1?"ergeben":"ergibt")+" eine Aussagesicherheit von "+(s>=99.95?"":"etwa ")+"<b>"+proz(s)+" %</b>."+(m<MIN?" Je Einheit gelten mindestens "+MIN+" Einzelproben.":"");
+function zahl(x){return x.toLocaleString("de-DE")}
+function restText(p,n){
+  var miss=Math.pow(1-p/100,n);
+  if(miss<0.0001)return "weniger als 1 von 10.000 Fällen";
+  var k=Math.round(1/miss);return k<=1?"fast jedem Fall":"etwa 1 von "+zahl(k)+" Fällen";
 }
-[rp,rz,un].forEach(function(e){e.oninput=rechne});
-document.querySelectorAll("#rpchips button").forEach(function(b){b.onclick=function(){rp.value=b.dataset.p;rechne()}});
+function aktP(){
+  var eig=+rp.value;
+  if(eig>=1&&eig<=99)return {p:Math.round(eig),eigen:true};
+  var r=document.querySelector("input[name=stufe]:checked");return {p:r?+r.value:50,eigen:false};
+}
+function rechne(){
+  var a=aktP(),p=a.p,n,woher;
+  if(!a.eigen&&STANDARD[p]){n=STANDARD[p];woher="Standardumfang laut Tabelle (bis 1.000 m²)"}
+  else{var z=+rz.value,nm=noetig(p,z);n=Math.max(MIN,nm);woher="Rechenmodell für "+z+" % Aussagesicherheit"+(nm<MIN?", mindestens "+MIN+" je Einheit":"")}
+  var mi=Math.ceil(n/5),sn=sicher(p,n);
+  document.getElementById("rn").textContent=n+" Einzelproben";
+  document.getElementById("rmisch").innerHTML="= <b>"+mi+" Mischprobe"+(mi>1?"n":"")+"</b> <span class='mute'>(je höchstens fünf, gemischt im Labor)</span>";
+  document.getElementById("rtext").innerHTML="<span class='mute'>"+woher+".</span><br>Sind alle "+n+" Proben negativ, würde vorhandener Asbest in "+restText(p,n)+" übersehen. Die Aussagesicherheit liegt bei "+(sn>=99.95?"":"etwa ")+"<b>"+proz(sn)+" %</b>.";
+  var B=document.getElementById("rbalken"),max=Math.min(25,Math.max(n+2,5)),h="";
+  for(var k=1;k<=max;k++){var v=sicher(p,k);
+    h+="<div class='bz"+(k===n?" ziel":"")+"'><span>"+k+" Probe"+(k>1?"n":"")+"</span><span class='bb'><i style='width:"+v.toFixed(1)+"%'></i></span><span>"+proz(v)+" %</span></div>";}
+  B.innerHTML=h;
+  var m=Math.max(1,+un.value||1),s=sicher(p,m),t="<b>"+m+(m>1?" negative Einzelproben":" negative Einzelprobe")+"</b> bei "+p+" % Trefferwahrscheinlichkeit: Aussagesicherheit "+(s>=99.95?"":"etwa ")+"<b>"+proz(s)+" %</b>. Asbest würde in "+restText(p,m)+" übersehen.";
+  if(m<n)t+=" <span class='fb warn' style='display:block;margin-top:6px'>Das ist weniger als empfohlen: "+n+" Einzelproben. Im Bericht Probenzahl und Aussagesicherheit nennen oder nachbeproben.</span>";
+  else t+=" <span class='fb ok' style='display:block;margin-top:6px'>Das reicht für diese Einheit.</span>";
+  document.getElementById("utext").innerHTML=t;
+}
+[rz,un].forEach(function(e){e.oninput=rechne});
+rp.oninput=function(){
+  var v=+rp.value,ok=v>=1&&v<=99;
+  document.querySelectorAll("input[name=stufe]").forEach(function(r){if(ok)r.checked=false});
+  if(!ok&&!document.querySelector("input[name=stufe]:checked"))document.querySelector("input[name=stufe][value='50']").checked=true;
+  rechne();
+};
+document.querySelectorAll("input[name=stufe]").forEach(function(r){r.onchange=function(){rp.value="";rechne()}});
 rechne();
 
 /* Tabs */
