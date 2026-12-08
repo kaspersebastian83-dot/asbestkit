@@ -132,7 +132,7 @@ details.card summary{cursor:pointer;font-weight:600}
       <label class="stufe"><input type="radio" name="stufe" value="20"><b>20 %</b><span>Fleckig, Ausbesserungen</span><small>z. B. Reparaturspachtel. Nur etwa jede fünfte Stelle wäre betroffen.</small></label>
     </div>
     <details style="margin-top:8px"><summary class="mute">Eigenen Wert eingeben</summary>
-      <div class="field"><label for="rp">Trefferwahrscheinlichkeit in %</label><input id="rp" type="number" min="1" max="99" placeholder="z. B. 65"></div>
+      <div class="field"><label for="rp">Trefferwahrscheinlichkeit in %</label><input id="rp" type="number" min="1" max="99" step="any" placeholder="z. B. 65"></div>
       <div class="field"><label for="rz">Gewünschte Aussagesicherheit (nur für eigene Werte)</label>
         <select id="rz"><option value="90">90 %</option><option value="95" selected>95 %</option><option value="99">99 %</option></select></div>
     </details>
@@ -395,7 +395,7 @@ function restText(p,n){
 }
 function aktP(){
   var eig=+rp.value;
-  if(eig>=1&&eig<=99)return {p:Math.round(eig),eigen:true};
+  if(eig>=1&&eig<=99)return {p:eig,eigen:true};
   var r=document.querySelector("input[name=stufe]:checked");return {p:r?+r.value:50,eigen:false};
 }
 function rechne(){
@@ -410,7 +410,7 @@ function rechne(){
   for(var k=1;k<=max;k++){var v=sicher(p,k);
     h+="<div class='bz"+(k===n?" ziel":"")+"'><span>"+k+" Probe"+(k>1?"n":"")+"</span><span class='bb'><i style='width:"+v.toFixed(1)+"%'></i></span><span>"+proz(v)+" %</span></div>";}
   B.innerHTML=h;
-  var m=Math.max(1,+un.value||1),s=sicher(p,m),t="<b>"+m+(m>1?" negative Einzelproben":" negative Einzelprobe")+"</b> bei "+p+" % Trefferwahrscheinlichkeit: Aussagesicherheit "+(s>=99.95?"":"etwa ")+"<b>"+proz(s)+" %</b>. Asbest würde in "+restText(p,m)+" übersehen.";
+  var m=Math.max(1,+un.value||1),s=sicher(p,m),t="<b>"+m+(m>1?" negative Einzelproben":" negative Einzelprobe")+"</b> bei "+zahl(p)+" % Trefferwahrscheinlichkeit: Aussagesicherheit "+(s>=99.95?"":"etwa ")+"<b>"+proz(s)+" %</b>. Asbest würde in "+restText(p,m)+" übersehen.";
   if(m<n)t+=" <span class='fb warn' style='display:block;margin-top:6px'>Das ist weniger als empfohlen: "+n+" Einzelproben. Im Bericht Probenzahl und Aussagesicherheit nennen oder nachbeproben.</span>";
   else t+=" <span class='fb ok' style='display:block;margin-top:6px'>Das reicht für diese Einheit.</span>";
   document.getElementById("utext").innerHTML=t;
