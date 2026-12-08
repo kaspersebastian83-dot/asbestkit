@@ -10,6 +10,13 @@ Eine einzelne Datei (`index.html`), ohne externe Abhängigkeiten. Gespeichert wi
 
 ## Fachlicher Stand
 
+In den Fallszenarien gilt als richtige Probenzahl der Standardumfang aus der GVSS-Tabelle (98 % → 2, 80 % → 4, 50 % → 8, 20 % → 13 Einzelproben, bis 1.000 m²). Der Rechner zeigt daneben das Rechenmodell 1 − (1 − p)ⁿ, ohne Rundung verglichen und mit mindestens zwei Einzelproben je Einheit.
+
 Die Stufen 98, 80, 50 und 20 % und die Vergleichswerte stammen aus der GVSS-Expertenempfehlung (11/2025, nach VDI 6202 Blatt 3). Die Zuordnung der Stufen zu den Situationen in den Fällen und das Rechenmodell sind ein Büroansatz für die Schulung. Für Gutachten gilt der Volltext der VDI 6202 Blatt 3.
 
 Die Fälle sind erfunden und enthalten keine Kundendaten.
+
+## Versionen
+
+- **1.1.0** (08.12.2026): Fälle werten nach Standardumfang, Rechner ohne Rundungsfehler und mit Mindestzahl 2, feste Punktzahl je Fall, Sonderprobe als eigene Auswahl, sichtbarer Tastaturfokus und Pfeiltasten in den Reitern, Speicherschlüssel `asbestkit-v1` (alter Stand wird übernommen).
+- **1.0.0**: erste Fassung.

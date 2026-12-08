@@ -19,6 +19,7 @@ button,select,input{font:inherit;color:inherit}
 .btn.ghost{background:transparent;color:var(--blue);border:1px solid var(--blue)}
 .mute{color:var(--mute);font-size:.92em}
 [hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -34,11 +35,11 @@ header .wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header><div class="wrap">
-  <div class="brand"><b>AsbestKit</b><span class="mute">Schulung Probenplanung Asbest und Schadstoffe</span></div>
+  <div class="brand"><b>AsbestKit</b><span class="mute">Schulung Probenplanung Asbest und Schadstoffe · Version 1.1.0</span></div>
   <div class="tabs" role="tablist">
-    <button role="tab" data-tab="faelle" aria-selected="true">Fallszenarien</button>
-    <button role="tab" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
-    <button role="tab" data-tab="merkblatt" aria-selected="false">Merkblatt</button>
+    <button role="tab" id="tabbtn-faelle" aria-controls="tab-faelle" data-tab="faelle" aria-selected="true">Fallszenarien</button>
+    <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
+    <button role="tab" id="tabbtn-merkblatt" aria-controls="tab-merkblatt" data-tab="merkblatt" aria-selected="false">Merkblatt</button>
   </div>
 </div></header>
 
@@ -64,6 +65,7 @@ header .wrap{padding-bottom:0}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .acts label{border:1px solid var(--line);border-radius:20px;padding:5px 12px;cursor:pointer;font-size:.93em}
 .acts input{position:absolute;opacity:0}
+.acts label:has(input:focus-visible),.opt:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
 .acts label:has(input:checked){background:var(--blue2);border-color:var(--blue);color:var(--blue);font-weight:600}
 .pn{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:6px}
 .pn label{display:grid;gap:3px;font-size:.88em;color:var(--mute)}
@@ -73,7 +75,7 @@ header .wrap{padding-bottom:0}
 .fb.ok{background:var(--ok);color:var(--okl)}.fb.bad{background:var(--bad);color:var(--badl)}.fb.warn{background:var(--warn);color:var(--warnl)}
 .sum{font-size:1.1em;font-weight:600}
 </style>
-<section id="tab-faelle">
+<section id="tab-faelle" role="tabpanel" aria-labelledby="tabbtn-faelle">
   <div id="uebersicht">
     <div class="card">
       <h2>Fall auswählen</h2>
@@ -100,10 +102,10 @@ table{border-collapse:collapse;width:100%;font-size:.95em}
 th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left}
 th{color:var(--mute);font-weight:600}
 </style>
-<section id="tab-rechner" hidden>
+<section id="tab-rechner" role="tabpanel" aria-labelledby="tabbtn-rechner" hidden>
   <div class="card">
     <h2>Probenzahl-Rechner</h2>
-    <p class="mute">Rechenmodell zur Plausibilisierung: Aussagesicherheit = 1 − (1 − p)<sup>n</sup>. Maßgeblich bleibt die Tabelle zum Standarduntersuchungsumfang in VDI 6202 Blatt 3.</p>
+    <p class="mute">Rechenmodell zur Plausibilisierung: Aussagesicherheit = 1 − (1 − p)<sup>n</sup>. Je Einheit gelten mindestens zwei Einzelproben. Maßgeblich für die Probenzahl ist der Standardumfang aus der Tabelle unten (VDI 6202 Blatt 3).</p>
     <div class="grid2">
       <div>
         <div class="field"><label for="rp">Trefferwahrscheinlichkeit p in %</label>
@@ -115,7 +117,7 @@ th{color:var(--mute);font-weight:600}
         </div>
       </div>
       <div>
-        <div class="mute">Erforderliche Einzelproben</div>
+        <div class="mute">Einzelproben nach Rechenmodell</div>
         <div class="big" id="rn"></div>
         <div id="rtext" class="mute"></div>
       </div>
@@ -130,8 +132,8 @@ th{color:var(--mute);font-weight:600}
   <div class="card">
     <h3>Veröffentlichte Vergleichswerte</h3>
     <table><thead><tr><th>Trefferwahrscheinlichkeit</th><th>Proben</th><th>Aussagesicherheit</th></tr></thead>
-    <tbody><tr><td>98 %</td><td>2</td><td>&gt; 99 %</td></tr><tr><td>80 %</td><td>4</td><td>&gt; 99 %</td></tr><tr><td>50 %</td><td>8</td><td>&gt; 99 %</td></tr><tr><td>20 %</td><td>13</td><td>95 %</td></tr></tbody></table>
-    <p class="mute">Quelle: GVSS-Expertenempfehlung Asbest-Abstandhalter (11/2025), ermittelt nach VDI 6202 Blatt 3 für 1.000 m².</p>
+    <tbody><tr><td>98 %</td><td>2</td><td>&gt; 99 %</td></tr><tr><td>80 %</td><td>4</td><td>&gt; 99 %</td></tr><tr><td>50 %</td><td>8</td><td>&gt; 99 %</td></tr><tr><td>20 %</td><td>13</td><td>≈ 95 % (rechnerisch 94,5 %)</td></tr></tbody></table>
+    <p class="mute">Quelle: GVSS-Expertenempfehlung Asbest-Abstandhalter (11/2025), ermittelt nach VDI 6202 Blatt 3 für 1.000 m². In den Fallszenarien gilt dieser Standardumfang.</p>
   </div>
 </section>
 
@@ -141,7 +143,7 @@ th{color:var(--mute);font-weight:600}
 #tab-merkblatt li{margin:.25em 0}
 #tab-merkblatt a{color:var(--blue)}
 </style>
-<section id="tab-merkblatt" hidden>
+<section id="tab-merkblatt" role="tabpanel" aria-labelledby="tabbtn-merkblatt" hidden>
   <div class="card">
     <h2>Ablauf in Kurzform</h2>
     <ol>
@@ -161,6 +163,7 @@ th{color:var(--mute);font-weight:600}
       <li>Mischprobe: höchstens fünf Einzelproben, nur gleichartiges Material aus einer Einheit, gemischt wird im Labor.</li>
       <li>Positive Mischprobe: Einzelproben nachanalysieren.</li>
       <li>Brandschutt: verdächtige Stücke einzeln als Sonderprobe.</li>
+      <li>Je homogene Einheit mindestens zwei Einzelproben, auch bei einem einheitlichen Produkt.</li>
       <li>Proben über die Einheit streuen, auffällige Stellen zusätzlich.</li>
     </ul>
   </div>
@@ -186,19 +189,23 @@ th{color:var(--mute);font-weight:600}
 <script>
 (function(){
 "use strict";
-var KEY="lernkit-probenplanung-v1";
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+var KEY="asbestkit-v1",ALT="lernkit-probenplanung-v1";
+function load(){try{var v=localStorage.getItem(KEY);if(v==null){v=localStorage.getItem(ALT);if(v!=null){localStorage.setItem(KEY,v);localStorage.removeItem(ALT)}}return JSON.parse(v)||{}}catch(e){return {}}}
 function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 var state=load(); state.done=state.done||{};
 
 var PT={98:"98 % – ein einheitliches Produkt",80:"80 % – flächig, Wechsel möglich",50:"50 % – Teilflächen, mehrere Chargen",20:"20 % – fleckig, Ausbesserungen"};
 var AT={probe:"Beproben",einstufen:"Ohne Probe als asbesthaltig einstufen",keine:"Nicht beproben"};
 
+/* Standardumfang je Stufe laut GVSS-Expertenempfehlung (VDI 6202 Blatt 3, bis 1.000 m²) */
+var STANDARD={98:2,80:4,50:8,20:13},MIN=2;
 function sicher(p,n){return (1-Math.pow(1-p/100,n))*100}
-function noetig(p,ziel){for(var n=1;n<500;n++){if(Math.round(sicher(p,n))>=ziel)return n}return 500}
+/* ohne Rundung vergleichen: 94,5 % erfüllt 95 % nicht */
+function noetig(p,ziel){for(var n=1;n<500;n++){if(sicher(p,n)>=ziel-1e-9)return n}return 500}
+function proz(x){return x>=99.95?"über 99,9":(Math.floor(x*10)/10).toFixed(1).replace(".",",")}
 
 var FAELLE=[
-{id:"b1",spur:"brand",titel:"Küchenbrand im Einfamilienhaus",kurz:"Baujahr 1968, Brandraum Küche",ziel:95,
+{id:"b1",spur:"brand",titel:"Küchenbrand im Einfamilienhaus",kurz:"Baujahr 1968, Brandraum Küche",
  fakten:["Einfamilienhaus, Baubeginn 1968","Brandraum: Küche im Erdgeschoss","Sanierung: Putz in der Küche wird abgeschlagen, Bodenbelag in der Küche entfernt","Keine Vorbefunde vorhanden"],
  vor:[{f:"Gilt für das Gebäude die Asbestvermutung?",o:["Ja, Baubeginn vor dem 31.10.1993","Nein, Wohngebäude sind ausgenommen","Nur wenn sichtbare Faserprodukte vorhanden sind"],r:0,e:"Der Stichtag ist der Baubeginn vor dem 31.10.1993. Die Vermutung lässt sich durch Erkundung widerlegen."}],
  mat:[
@@ -208,9 +215,9 @@ var FAELLE=[
   {n:"Fliesenkleber am Fliesenspiegel",d:"Teilweise nachträglich ergänzt",a:"probe",p:50,w:"Teilflächen aus verschiedenen Arbeitsgängen."},
   {n:"Asbestzement-Platten am Garagendach",d:"Unbeschädigt, nicht Teil der Sanierung",a:"keine",w:"Nicht vom Brand und nicht von der Sanierung betroffen. Im Bericht als nicht beprobt vermerken."},
   {n:"Spachtel an der Trockenbauwand im Flur",d:"Wand wurde 2015 eingebaut",a:"keine",w:"Nach dem Stichtag eingebaut, kein Verdacht aus dem Baujahr."}],
- nach:[{f:"Der Fliesenkleber wird mit fünf Einzelproben beprobt. Wie gehen sie ins Labor?",o:["Vor Ort in einen gemeinsamen Beutel","Getrennt verpackt, im Labor zu einer Mischprobe vereinigt","Zusammen mit dem Wandputz als eine Mischprobe"],r:1,e:"Bis zu fünf gleichartige Einzelproben, gemischt wird im Labor. So lassen sich bei positivem Befund die Einzelproben nachanalysieren."}]},
+ nach:[{f:"Der Fliesenkleber wird mit acht Einzelproben beprobt. Wie gehen sie ins Labor?",o:["Vor Ort in einen gemeinsamen Beutel","Getrennt verpackt, im Labor zu zwei Mischproben mit je höchstens fünf Einzelproben vereinigt","Getrennt verpackt, im Labor zu einer Mischprobe aus allen acht vereinigt","Zusammen mit dem Wandputz als eine Mischprobe"],r:1,e:"Höchstens fünf gleichartige Einzelproben je Mischprobe, gemischt wird im Labor: acht Einzelproben ergeben mindestens zwei Mischproben. So lassen sich bei positivem Befund die Einzelproben nachanalysieren."}]},
 
-{id:"b2",spur:"brand",titel:"Hallenbrand mit Asbestzementdach",kurz:"Gewerbehalle 1979, Dach geplatzt",ziel:95,
+{id:"b2",spur:"brand",titel:"Hallenbrand mit Asbestzementdach",kurz:"Gewerbehalle 1979, Dach geplatzt",
  fakten:["Gewerbehalle, Baubeginn 1979","Dach aus Wellplatten, durch die Hitze geplatzt","Brandschutt liegt in der Halle","Rückbau des Dachs und der Stützenverkleidung geplant"],
  vor:[{f:"Welches Regelwerk ordnet die kalte Brandstelle als kontaminierten Bereich ein?",o:["TRGS 524 und DGUV Regel 101-004","VDI 3866 Blatt 5","VDI 6202 Blatt 10"],r:0,e:"Brandschadensanierung zählt zu den Arbeiten in kontaminierten Bereichen. Für die Asbestentnahme selbst gelten zusätzlich GefStoffV und TRGS 519."}],
  mat:[
@@ -221,7 +228,7 @@ var FAELLE=[
   {n:"Fensterkitt an der unbeschädigten Giebelwand",d:"Bleibt erhalten",a:"keine",w:"Weder geschädigt noch Teil des Rückbaus. Im Bericht als nicht beprobt vermerken."}],
  nach:[{f:"Die Probe der Stützenverkleidung ist negativ. Wofür gilt das Ergebnis?",o:["Für die ganze Halle","Für die beprobte einheitliche Verkleidung","Für alle Plattenwerkstoffe im Gebäude"],r:1,e:"Ein Negativbefund gilt nur für den beprobten homogenen Bereich."}]},
 
-{id:"b3",spur:"brand",titel:"Wohnungsbrand im Neubau von 1998",kurz:"Baujahr nach dem Stichtag",ziel:95,
+{id:"b3",spur:"brand",titel:"Wohnungsbrand im Neubau von 1998",kurz:"Baujahr nach dem Stichtag",
  fakten:["Mehrfamilienhaus, Baubeginn 1998","Brandraum: Wohnzimmer einer Wohnung","Im Wohnzimmer steht ein übernommener Kaminofen, hergestellt um 1975","Sanierung: Putz, Bodenbelag und Ofen werden entfernt"],
  vor:[{f:"Besteht eine Asbestvermutung aus dem Baujahr des Gebäudes?",o:["Ja, bei jedem Brand","Nein, Baubeginn nach dem 31.10.1993","Ja, bis Baujahr 2000"],r:1,e:"Die Vermutung knüpft an den Baubeginn vor dem 31.10.1993. Ein konkreter Verdacht kann trotzdem bestehen, etwa bei übernommenen Altgeräten."}],
  mat:[
@@ -231,8 +238,8 @@ var FAELLE=[
   {n:"Fliesenkleber im Bad",d:"Aus der Bauzeit 1998, nicht betroffen",a:"keine",w:"Kein Verdacht und nicht betroffen."}],
  nach:[{f:"Was gehört zur Dichtschnur-Probe in die Dokumentation?",o:["Nur die Probennummer","Foto vor und nach der Entnahme, Lage, Zustand, Probenehmer","Eine Flächenangabe des Wohnzimmers"],r:1,e:"Foto, Lage, Zustand und Probenehmer machen die Probe nachvollziehbar."}]},
 
-{id:"k1",spur:"kataster",titel:"Mehrfamilienhaus mit zwanzig Wohnungen",kurz:"Baujahr 1972, Sanierung",ziel:95,
- fakten:["Mehrfamilienhaus, Baubeginn 1972","Zwanzig baugleiche Wohnungen, eine Bauphase, nie renoviert","Motivation: Sanierung der Wohnungen","Vereinbarte Aussagesicherheit: 95 %"],
+{id:"k1",spur:"kataster",titel:"Mehrfamilienhaus mit zwanzig Wohnungen",kurz:"Baujahr 1972, Sanierung",
+ fakten:["Mehrfamilienhaus, Baubeginn 1972","Zwanzig baugleiche Wohnungen, eine Bauphase, nie renoviert","Motivation: Sanierung der Wohnungen","Fläche je Einheit unter 1.000 m², Probenzahl nach Standardumfang"],
  vor:[{f:"Wie viele homogene Einheiten bilden die zwanzig Wohnungen?",o:["Eine","Zwanzig","Fünf, je Etage eine"],r:0,e:"Gleiche Bauphase, gleiche Nutzung, gleicher Ausbau: eine Einheit. Einzeln renovierte Wohnungen wären eigene Einheiten."}],
  mat:[
   {n:"Floor-Flex-Platten in den Küchen",d:"In allen Wohnungen gleich",a:"probe",p:98,w:"Ein durchgehendes Produkt."},
@@ -242,8 +249,8 @@ var FAELLE=[
   {n:"Bitumenabdichtung des Flachdachs",d:"Sanierung betrifft nur die Wohnungen",a:"keine",w:"Außerhalb des vereinbarten Umfangs. Im Bericht als nicht untersucht ausweisen."}],
  nach:[{f:"Für den Nischenspachtel sind 13 Einzelproben geplant. Wie viele Mischproben ergibt das mindestens?",o:["Eine","Zwei","Drei"],r:2,e:"Höchstens fünf Einzelproben je Mischprobe: 13 Einzelproben ergeben drei Mischproben."}]},
 
-{id:"k2",spur:"kataster",titel:"Schule mit Anbau vor dem Abbruch",kurz:"Altbau 1965, Anbau 1985",ziel:95,
- fakten:["Schulgebäude, Altbau 1965 und Anbau 1985","Im Altbau liegt seit 2001 Linoleum über älteren Bodenplatten","Motivation: Abbruch","Vereinbarte Aussagesicherheit: 95 %"],
+{id:"k2",spur:"kataster",titel:"Schule mit Anbau vor dem Abbruch",kurz:"Altbau 1965, Anbau 1985",
+ fakten:["Schulgebäude, Altbau 1965 und Anbau 1985","Im Altbau liegt seit 2001 Linoleum über älteren Bodenplatten","Motivation: Abbruch","Fläche je Einheit unter 1.000 m², Probenzahl nach Standardumfang"],
  vor:[
   {f:"Welche Eingriffstiefe verlangt die Motivation Abbruch?",o:["Nur zugängliche Oberflächen","Zerstörend, einschließlich verdeckter Schichten","Nur die Bereiche mit Publikumsverkehr"],r:1,e:"Vor dem Abbruch wird das gesamte Gebäude bis in verdeckte Schichten erkundet."},
   {f:"Wie werden Altbau und Anbau geführt?",o:["Als eine Einheit, gleiche Nutzung","Als getrennte Einheiten, verschiedene Bauphasen","Nur der Altbau wird betrachtet"],r:1,e:"Jede Bauphase ist eine eigene Einheit mit eigenen Verdachtsmomenten."}],
@@ -254,7 +261,7 @@ var FAELLE=[
   {n:"Linoleum von 2001",d:"Oberste Schicht im Altbau",a:"keine",w:"Nach dem Stichtag eingebaut."},
   {n:"Reparaturspachtel an Rissen in den Klassenräumen",d:"Fleckig, über Jahre ausgebessert",a:"probe",p:20,w:"Fleckige Ausbesserungen: niedrige Trefferwahrscheinlichkeit."},
   {n:"Dachplatten des Fahrradunterstands",d:"Eindeutig als Asbestzement erkennbar",a:"einstufen",w:"Eindeutig erkennbar: ohne Probe als asbesthaltig einstufen."}],
- nach:[{f:"Der Wandputz im Anbau ist mit zwei Proben negativ. Welche Formulierung gehört in den Bericht?",o:["Der Anbau ist asbestfrei.","Im Wandputz des Anbaus wurde mit zwei Proben kein Asbest nachgewiesen, Aussagesicherheit etwa 96 %.","Das Gebäude ist unbelastet."],r:1,e:"Ein Negativbefund wird mit Einheit, Material, Probenzahl und Aussagesicherheit berichtet."}]}
+ nach:[{f:"Der Wandputz im Anbau ist mit vier Proben negativ. Welche Formulierung gehört in den Bericht?",o:["Der Anbau ist asbestfrei.","Im Wandputz des Anbaus wurde mit vier Einzelproben kein Asbest nachgewiesen, Aussagesicherheit über 99 % bei 80 % Trefferwahrscheinlichkeit.","Das Gebäude ist unbelastet."],r:1,e:"Ein Negativbefund wird mit Einheit, Material, Probenzahl und Aussagesicherheit berichtet."}]}
 ];
 
 function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
@@ -287,17 +294,19 @@ function zeigeFall(f){
   var c1=el("div","card","<h3>1. Einordnung</h3>"+f.vor.map(function(q,i){return frageHTML(q,"v"+i)}).join(""));
   F.appendChild(c1);
 
-  var h="<h3>2. Materialien</h3><p class='mute'>Je Material die Entscheidung treffen. Bei „Beproben“ die Trefferwahrscheinlichkeit wählen und die Zahl der Einzelproben für "+f.ziel+" % Aussagesicherheit eintragen.</p>";
+  var h="<h3>2. Materialien</h3><p class='mute'>Je Material die Entscheidung treffen. Bei „Beproben“ die Trefferwahrscheinlichkeit wählen und die Zahl der Einzelproben nach dem Standardumfang eintragen (Tabelle im Probenzahl-Rechner). Verdächtige Einzelstücke werden als Sonderprobe geführt.</p>";
   f.mat.forEach(function(m,i){
     h+="<div class='item' data-i='"+i+"'><h4>"+m.n+"</h4><div class='mute'>"+m.d+"</div><div class='acts'>";
     ["probe","einstufen","keine"].forEach(function(a){h+="<label><input type='radio' name='a"+i+"' value='"+a+"'>"+AT[a]+"</label>"});
     h+="</div><div class='pn' hidden><label>Trefferwahrscheinlichkeit<select><option value=''>wählen</option>";
     [98,80,50,20].forEach(function(p){h+="<option value='"+p+"'>"+PT[p]+"</option>"});
-    h+="</select></label><label>Einzelproben<input type='number' min='1' max='99' inputmode='numeric'></label></div><div class='fbx'></div></div>";
+    h+="<option value='s'>Sonderprobe – jedes Stück einzeln</option>";
+    h+="</select></label><label class='nz'>Einzelproben<input type='number' min='1' max='99' inputmode='numeric'></label></div><div class='fbx'></div></div>";
   });
   var c2=el("div","card",h);F.appendChild(c2);
   c2.querySelectorAll(".item").forEach(function(it){
     it.querySelectorAll("input[type=radio]").forEach(function(r){r.onchange=function(){it.querySelector(".pn").hidden=r.value!=="probe"}});
+    var sel=it.querySelector("select");sel.onchange=function(){it.querySelector(".nz").hidden=sel.value==="s"};
   });
 
   var c3=el("div","card","<h3>3. Abschluss</h3>"+f.nach.map(function(q,i){return frageHTML(q,"n"+i)}).join("")+"<button class='btn' id='pruefen'>Prüfen</button>");
@@ -317,18 +326,25 @@ function zeigeFall(f){
     f.vor.forEach(function(q,i){prFrage(q,"v"+i)});
     f.mat.forEach(function(m,i){
       var it=c2.querySelector(".item[data-i='"+i+"']"),box=it.querySelector(".fbx");
-      var s=it.querySelector("input[type=radio]:checked");max++;
+      var s=it.querySelector("input[type=radio]:checked");
+      /* feste Punktzahl je Material: Entscheidung, Trefferwahrscheinlichkeit, Probenzahl */
+      max+=m.a!=="probe"?1:(m.sonder?2:3);
       if(!s||s.value!==m.a){fb(box,"bad",(s?"Nicht ganz. ":"Keine Auswahl. ")+"Richtig ist: "+AT[m.a]+". "+m.w);return}
       pkt++;
-      if(m.a!=="probe"||m.sonder){fb(box,"ok","Richtig. "+m.w);return}
-      var pv=+it.querySelector("select").value,nv=+it.querySelector(".pn input").value;
-      var req=noetig(m.p,f.ziel),t="Entscheidung richtig. "+m.w+" ",cls="ok";
-      max+=2;
+      if(m.a!=="probe"){fb(box,"ok","Richtig. "+m.w);return}
+      var sv=it.querySelector("select").value;
+      if(m.sonder){
+        if(sv==="s"){pkt++;fb(box,"ok","Richtig. "+m.w)}
+        else fb(box,"warn","Entscheidung richtig. Hier passt „Sonderprobe“ statt einer Trefferwahrscheinlichkeit. "+m.w);
+        return;
+      }
+      var pv=+sv,nv=+it.querySelector(".pn input").value;
+      var req=STANDARD[m.p],t="Entscheidung richtig. "+m.w+" ",cls="ok";
       if(pv===m.p){pkt++;t+="Trefferwahrscheinlichkeit passt. "}
-      else{cls="warn";t+="Als Trefferwahrscheinlichkeit passt hier "+m.p+" %. "}
-      if(!nv){cls="warn";t+="Probenzahl fehlt: nötig sind "+req+"."}
-      else if(nv<req){cls="warn";t+=nv+" Einzelproben ergeben nur etwa "+Math.round(sicher(m.p,nv))+" %. Nötig sind "+req+"."}
-      else{pkt++;t+=nv+" Einzelproben ergeben etwa "+Math.min(99.9,sicher(m.p,nv)).toFixed(nv>req?1:0).replace(".",",")+" %."+(nv>req+3?" Das ist mehr als nötig, "+req+" würden reichen.":"")}
+      else{cls="warn";t+=(sv==="s"?"Eine Sonderprobe passt hier nicht, das Material ist eine Einheit. ":"")+"Als Trefferwahrscheinlichkeit passt hier "+m.p+" %. "}
+      if(!nv){cls="warn";t+="Probenzahl fehlt: Der Standardumfang sind "+req+" Einzelproben."}
+      else if(nv<req){cls="warn";t+=nv+(nv>1?" Einzelproben ergeben":" Einzelprobe ergibt")+" bei "+m.p+" % nur etwa "+proz(sicher(m.p,nv))+" %. Der Standardumfang sind "+req+"."}
+      else{pkt++;t+=nv+" Einzelproben ergeben bei "+m.p+" % etwa "+proz(sicher(m.p,nv))+" % Aussagesicherheit."+(nv>req+3?" Das ist mehr als nötig, "+req+" würden reichen.":"")}
       fb(box,cls,t);
     });
     f.nach.forEach(function(q,i){prFrage(q,"n"+i)});
@@ -345,11 +361,14 @@ function zeigeFall(f){
 /* Rechner */
 var rp=document.getElementById("rp"),rz=document.getElementById("rz"),un=document.getElementById("un");
 function rechne(){
-  var p=Math.min(99,Math.max(1,+rp.value||1)),z=+rz.value,n=noetig(p,z);
+  var p=Math.min(99,Math.max(1,+rp.value||1)),z=+rz.value,nm=noetig(p,z),n=Math.max(MIN,nm);
   document.getElementById("rn").textContent=n;
-  document.getElementById("rtext").innerHTML="Erreicht etwa "+Math.round(sicher(p,n))+" %.<br>Als Mischproben zu je höchstens fünf: "+Math.ceil(n/5)+".";
+  var sn=sicher(p,n),t="Erreicht "+(sn>=99.95?"":"etwa ")+proz(sn)+" %."+(nm<MIN?" Rechnerisch reicht "+nm+", je Einheit gelten aber mindestens "+MIN+".":"");
+  if(STANDARD[p])t+="<br><b>Standardumfang laut Tabelle: "+STANDARD[p]+"</b> (bis 1.000 m², maßgeblich in den Fällen).";
+  t+="<br>Als Mischproben zu je höchstens fünf: "+Math.ceil(n/5)+".";
+  document.getElementById("rtext").innerHTML=t;
   var m=Math.max(1,+un.value||1),s=sicher(p,m);
-  document.getElementById("utext").innerHTML="<b>"+m+" Einzelprobe"+(m>1?"n":"")+"</b> bei "+p+" % Trefferwahrscheinlichkeit ergeben eine Aussagesicherheit von etwa <b>"+(s>99.9?"über 99,9":s.toFixed(1).replace(".",","))+" %</b>.";
+  document.getElementById("utext").innerHTML="<b>"+m+" Einzelprobe"+(m>1?"n":"")+"</b> bei "+p+" % Trefferwahrscheinlichkeit "+(m>1?"ergeben":"ergibt")+" eine Aussagesicherheit von "+(s>=99.95?"":"etwa ")+"<b>"+proz(s)+" %</b>."+(m<MIN?" Je Einheit gelten mindestens "+MIN+" Einzelproben.":"");
 }
 [rp,rz,un].forEach(function(e){e.oninput=rechne});
 document.querySelectorAll("#rpchips button").forEach(function(b){b.onclick=function(){rp.value=b.dataset.p;rechne()}});
@@ -359,10 +378,18 @@ rechne();
 function tab(name){
   ["faelle","rechner","merkblatt"].forEach(function(t){
     document.getElementById("tab-"+t).hidden=t!==name;
-    document.querySelector(".tabs [data-tab='"+t+"']").setAttribute("aria-selected",t===name);
+    var b=document.querySelector(".tabs [data-tab='"+t+"']");b.setAttribute("aria-selected",t===name);b.tabIndex=t===name?0:-1;
   });
 }
-document.querySelectorAll(".tabs button").forEach(function(b){b.onclick=function(){tab(b.dataset.tab);if(b.dataset.tab==="faelle")zeigeListe()}});
+var TABS=["faelle","rechner","merkblatt"];
+document.querySelectorAll(".tabs button").forEach(function(b){
+  b.onclick=function(){tab(b.dataset.tab);if(b.dataset.tab==="faelle")zeigeListe()};
+  b.onkeydown=function(e){
+    var i=TABS.indexOf(b.dataset.tab),j=e.key==="ArrowRight"?i+1:e.key==="ArrowLeft"?i-1:e.key==="Home"?0:e.key==="End"?TABS.length-1:null;
+    if(j===null)return;e.preventDefault();j=(j+TABS.length)%TABS.length;
+    var nb=document.getElementById("tabbtn-"+TABS[j]);nb.focus();nb.click();
+  };
+});
 zeigeListe();
 })();
 </script>
