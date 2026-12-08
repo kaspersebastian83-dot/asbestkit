@@ -44,14 +44,14 @@ header .wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header><div class="wrap">
-  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.9.0</span></div>
+  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.9.1</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
-    <button role="tab" id="tabbtn-cl" aria-controls="tab-cl" data-tab="cl" aria-selected="false">Checkliste</button>
-    <button role="tab" id="tabbtn-faelle" aria-controls="tab-faelle" data-tab="faelle" aria-selected="true">Fallszenarien</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
+    <button role="tab" id="tabbtn-cl" aria-controls="tab-cl" data-tab="cl" aria-selected="false">Checkliste</button>
     <button role="tab" id="tabbtn-gb" aria-controls="tab-gb" data-tab="gb" aria-selected="false">Gefährdungsbeurteilung</button>
     <button role="tab" id="tabbtn-merkblatt" aria-controls="tab-merkblatt" data-tab="merkblatt" aria-selected="false">Merkblatt</button>
+    <button role="tab" id="tabbtn-faelle" aria-controls="tab-faelle" data-tab="faelle" aria-selected="false">Fallszenarien</button>
   </div>
 </div></header>
 
@@ -839,7 +839,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.9.0";
+var VERSION="1.9.1";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1360,7 +1360,7 @@ function tab(name){
   });
   try{localStorage.setItem("asbestkit-tab",name)}catch(e){}
 }
-var TABS=["vorort","cl","faelle","rechner","gb","merkblatt"];
+var TABS=["vorort","rechner","cl","gb","merkblatt","faelle"];   /* Reihenfolge wie die Reiter (Pfeiltasten) */
 document.querySelectorAll(".tabs button").forEach(function(b){
   b.onclick=function(){tab(b.dataset.tab);if(b.dataset.tab==="faelle")zeigeListe()};
   b.onkeydown=function(e){
@@ -1374,7 +1374,7 @@ zeigeListe();
 (function(){
   var w=(new URLSearchParams(location.search).get("ansicht")||location.hash.slice(1)||"");
   if(TABS.indexOf(w)<0){try{w=localStorage.getItem("asbestkit-tab")||""}catch(e){w=""}}
-  tab(TABS.indexOf(w)>=0?w:"faelle");
+  tab(TABS.indexOf(w)>=0?w:"vorort");
 })();
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("./sw.js").catch(function(){});
 })();
