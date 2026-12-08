@@ -4,6 +4,7 @@ Schulungstool zur Probenplanung für Asbest nach Brandereignissen und für Schad
 
 - **Fallszenarien:** je Material entscheiden (beproben, ohne Probe einstufen, nicht beproben), Trefferwahrscheinlichkeit wählen, Probenzahl eintragen, Rückmeldung lesen.
 - **Probenzahl-Rechner:** Trefferwahrscheinlichkeit und Ziel-Aussagesicherheit ergeben Einzel- und Mischproben.
+- **Gefährdungsbeurteilung:** Vorlage für die Probenahme an asbestverdächtigen Materialien. Büro-Grundvorlage vorausgefüllt, je Objekt ergänzen, drucken oder als PDF speichern. Der Entwurf bleibt nur im Browser.
 - **Merkblatt:** Ablauf, Regeln für Mischproben, Quellen.
 
 Eine einzelne Datei (`index.html`), ohne externe Abhängigkeiten. Gespeichert wird nur im Browser, welche Fälle bearbeitet wurden; keine Ergebnisse je Person.
@@ -18,6 +19,7 @@ Die Fälle sind erfunden und enthalten keine Kundendaten.
 
 ## Versionen
 
+- **1.3.0** (08.12.2026): neuer Reiter „Gefährdungsbeurteilung“ (Vorlage Probenahme, druckbar), Hinweis im Merkblatt.
 - **1.2.0** (08.12.2026): Probenzahl-Rechner erklärend neu gegliedert: Material als Karte mit Beispielen wählen, Ergebnis in Worten (Proben, Mischproben, wie oft Asbest übersehen würde), Balken je Probenzahl, Prüfung bereits genommener Proben, Rechenweg zum Aufklappen.
 - **1.1.0** (08.12.2026): Fälle werten nach Standardumfang, Rechner ohne Rundungsfehler und mit Mindestzahl 2, feste Punktzahl je Fall, Sonderprobe als eigene Auswahl, sichtbarer Tastaturfokus und Pfeiltasten in den Reitern, Speicherschlüssel `asbestkit-v1` (alter Stand wird übernommen).
 - **1.0.0**: erste Fassung.
