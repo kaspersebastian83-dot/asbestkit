@@ -44,7 +44,7 @@ header .wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header><div class="wrap">
-  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.7.0</span></div>
+  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.8.0</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-cl" aria-controls="tab-cl" data-tab="cl" aria-selected="false">Checkliste</button>
@@ -97,6 +97,13 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
 .chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer;font-size:.95em}
 .chips button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);color:var(--blue);font-weight:600}
 .pf2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vs{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.vs button{border:1px dashed var(--line);background:var(--bg,#f6f8fb);color:var(--ink);border-radius:999px;padding:6px 11px;cursor:pointer;font-size:.92em}
+.vs button[aria-pressed=true]{border-style:solid;border-color:var(--blue);color:var(--blue);background:var(--blue2);font-weight:600}
+.vs .vsl{font-size:.82em;color:var(--mute);align-self:center;margin-right:2px}
+.pf input[inputmode=numeric]{max-width:9em}
+.tipp{font-size:.8em;color:var(--mute);margin-top:3px}
+.pf2+.vs{margin:-4px 0 10px}
 #voende .leiste .btn{padding:12px 8px}
 #voende details{margin-top:10px;font-size:.88em;color:var(--mute)}
 #voende summary{cursor:pointer;padding:4px 0}
@@ -813,7 +820,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.7.0";
+var VERSION="1.8.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -892,24 +899,48 @@ function chipsHtml(gruppe,key,opts,wahl,einzeln){
     return "<button type='button' data-"+gruppe+"='"+key+"' data-o='"+esc(o)+"'"+(einzeln?" data-einzeln='1'":"")+" aria-pressed='"+an+"'>"+esc(o)+"</button>"}).join("")+"</div>";
 }
 function feld(l,inner){return "<div class='pf'><span>"+l+"</span>"+inner+"</div>"}
-function txt(k,ph,typ){return "<input type='"+(typ||"text")+"' data-kk='"+k+"' value='"+esc(V.kopf[k])+"'"+(ph?" placeholder='"+esc(ph)+"'":"")+" autocomplete='off'>"}
+function txt(k,ph,typ,im){return "<input type='"+(typ||"text")+"' data-kk='"+k+"' value='"+esc(V.kopf[k])+"'"+(ph?" placeholder='"+esc(ph)+"'":"")+(im?" inputmode='"+im+"'":"")+" enterkeyhint='done' autocomplete='off'>"}
+/* 1.8.0 Handy: wenig tippen – zuletzt benutzte Werte als Antipp-Vorschläge (bleiben beim „Liste leeren“ erhalten) */
+var MERK=["labor","probenehmer","auftraggeber"];
+function verlauf(k){V.verlauf=V.verlauf||{};return V.verlauf[k]||[]}
+function merke(k,w){w=String(w||"").trim();if(!w)return;V.verlauf=V.verlauf||{};var a=(V.verlauf[k]||[]).filter(function(x){return x!==w});a.unshift(w);V.verlauf[k]=a.slice(0,5)}
+function vsHtml(attr,key,werte,aktiv,label){
+  if(!werte.length)return "";
+  return "<div class='vs'>"+(label?"<span class='vsl'>"+label+"</span>":"")+werte.map(function(w){return "<button type='button' "+attr+"='"+key+"' data-w='"+esc(w)+"' aria-pressed='"+(aktiv===w||(Array.isArray(aktiv)&&aktiv.indexOf(w)>=0))+"'>"+esc(w)+"</button>"}).join("")+"</div>";
+}
+function sonst(k,ph){   /* Freitext „Sonstiges“ erst nach Antippen */
+  if(V.kopf[k]||OFFENK[k])return txt(k,ph);
+  return "<div class='vs'><button type='button' data-sonst='"+k+"'>+ "+esc(ph)+"</button></div>";
+}
+var OFFENK={};
 function zeigeKopf(){
   var K=V.kopf,h="";
   h+="<div class='pf2'>"+feld("Datum",txt("datum","","date"))+feld("Labor",txt("labor","z. B. Eurofins"))+"</div>";
-  h+=feld("Auftraggeber",txt("auftraggeber"));
-  h+=feld("Probenehmer",txt("probenehmer","Name"));
-  h+=feld("Anlass",chipsHtml("kk","anlass",KOPF_MEHR.anlass,K.anlass)+txt("anlassSonstiges","Sonstiges"));
-  h+="<div class='pf2'>"+feld("Baujahr ca.",txt("baujahr","z. B. 1972"))+feld("&nbsp;","<label style='display:flex;gap:6px;align-items:center;color:var(--ink);padding:9px 0'><input type='checkbox' data-kj='baujahrUnbekannt'"+(K.baujahrUnbekannt?" checked":"")+"> Baujahr unbekannt</label>")+"</div>";
+  h+=vsHtml("data-kv","labor",verlauf("labor"),K.labor,"Labor:");
+  h+=feld("Probenehmer",txt("probenehmer","Name")+vsHtml("data-kv","probenehmer",verlauf("probenehmer"),K.probenehmer));
+  h+=feld("Anlass",chipsHtml("kk","anlass",KOPF_MEHR.anlass,K.anlass)+sonst("anlassSonstiges","Sonstiges"));
   h+=feld("Schutz",chipsHtml("kk","schutz",KOPF_MEHR.schutz,K.schutz));
-  h+=feld("Entnahme",chipsHtml("kk","entnahme",KOPF_MEHR.entnahme,K.entnahme)+txt("entnahmeSonstiges","anderes"));
+  h+=feld("Entnahme",chipsHtml("kk","entnahme",KOPF_MEHR.entnahme,K.entnahme)+sonst("entnahmeSonstiges","anderes"));
   h+=feld("Verpackung",chipsHtml("kk","verpackung",KOPF_MEHR.verpackung,K.verpackung));
   h+=feld("Lage der Entnahmestellen",chipsHtml("kk","lage",KOPF_MEHR.lage,K.lage));
   h+="<label style='display:flex;gap:6px;align-items:center;margin:0 0 12px'><input type='checkbox' data-kj='versiegelt'"+(K.versiegelt?" checked":"")+"> Entnahmestellen versiegelt / gekennzeichnet</label>";
+  /* Auftraggeber und Baujahr braucht vor Ort niemand zu tippen: auch im Büro in LabelKit ergänzbar */
+  var mehr=!!(K.auftraggeber||K.baujahr||K.baujahrUnbekannt);
+  h+="<details class='prot' id='vokopfmehr'"+(OFFENK._mehr?" open":"")+"><summary>Auftraggeber, Baujahr"+(mehr?" <span class='mute'>✓</span>":" <span class='mute' style='font-weight:400'>(optional, auch später im Büro)</span>")+"</summary>";
+  h+=feld("Auftraggeber",txt("auftraggeber")+vsHtml("data-kv","auftraggeber",verlauf("auftraggeber"),K.auftraggeber));
+  h+="<div class='pf2'>"+feld("Baujahr ca.",txt("baujahr","z. B. 1972","","numeric"))+feld("&nbsp;","<label style='display:flex;gap:6px;align-items:center;color:var(--ink);padding:9px 0'><input type='checkbox' data-kj='baujahrUnbekannt'"+(K.baujahrUnbekannt?" checked":"")+"> unbekannt</label>")+"</div>";
+  h+="</details>";
   PF.innerHTML=h;
 }
 PF.addEventListener("input",function(e){var k=e.target.dataset.kk;if(k){V.kopf[k]=e.target.value;sichere()}});
+PF.addEventListener("focusout",function(e){var k=e.target.dataset&&e.target.dataset.kk;if(k&&MERK.indexOf(k)>=0){merke(k,V.kopf[k]);sichere()}});
+PF.addEventListener("toggle",function(e){if(e.target.id==="vokopfmehr")OFFENK._mehr=e.target.open},true);
 PF.addEventListener("change",function(e){var k=e.target.dataset.kj;if(k){V.kopf[k]=e.target.checked;sichere()}});
 PF.addEventListener("click",function(e){
+  var v=e.target.closest("button[data-kv]");
+  if(v){var k=v.dataset.kv;V.kopf[k]=V.kopf[k]===v.dataset.w?"":v.dataset.w;merke(k,V.kopf[k]);sichere();zeigeKopf();return}
+  var so=e.target.closest("button[data-sonst]");
+  if(so){OFFENK[so.dataset.sonst]=1;zeigeKopf();var i0=PF.querySelector("input[data-kk='"+so.dataset.sonst+"']");if(i0)i0.focus();return}
   var b=e.target.closest("button[data-kk]");if(!b)return;var a=V.kopf[b.dataset.kk],o=b.dataset.o,i=a.indexOf(o);
   if(i>=0)a.splice(i,1);else a.push(o);sichere();b.setAttribute("aria-pressed",i<0);
 });
@@ -920,6 +951,17 @@ function soll(x){
   if(x.typ==="a")return x.p?{n:STANDARD[x.p],mp:Math.ceil(STANDARD[x.p]/5)}:null;
   var r=pnRechne(pnZahl(x.vol));return r?{n:r.ep,mp:r.mp,r:r}:null;
 }
+var GESCHOSS=["KG","EG","1. OG","2. OG","3. OG","DG","außen"],
+    RAUM=["Flur","Treppenhaus","Küche","Bad","WC","Wohnen","Schlafen","Kinderzimmer","Abstellraum","Heizung","Technik","Dachboden","Fassade","Dach","Halle","Büro"],
+    BEM=["unter Belag","mehrschichtig","verdeckt","schwer zugänglich","durchfeuchtet","nur Teilfläche beprobt"];
+function raumTeile(r){r=String(r||"").trim();
+  for(var i=0;i<GESCHOSS.length;i++){var g=GESCHOSS[i];if(r===g)return {gs:g,rm:""};if(r.indexOf(g+" ")===0)return {gs:g,rm:r.slice(g.length+1).trim()}}
+  return {gs:"",rm:r}}
+function raeumeDerListe(x){var r=[];for(var i=V.e.length-1;i>=0;i--){var y=V.e[i];var w=String(y.raum||"").trim();if(y!==x&&w&&r.indexOf(w)<0)r.push(w)}return r.slice(0,6)}
+function naechstesFoto(x){var m=0;V.e.forEach(function(y){if(y===x)return;var n=parseInt(String(y.foto||"").replace(/\D+/g," ").trim().split(" ").pop(),10);if(n>m)m=n});return m?m+1:0}
+function analogListe(t){return String(t||"").split(",").map(function(s){return s.trim()}).filter(Boolean)}
+function bemListe(t){return String(t||"").split(";").map(function(s){return s.trim()}).filter(Boolean)}
+function umschalten(liste,w){var i=liste.indexOf(w);if(i>=0)liste.splice(i,1);else liste.push(w);return liste}
 function karte(x){
   var s=soll(x),h="<div class='ve"+(x.typ==="p"?" pn":"")+"' data-id='"+x.id+"'>";
   h+="<div class='kopf'><div class='art'>"+(x.typ==="a"?"Asbest-Einheit":"Haufwerk nach LAGA PN 98")+"</div><button type='button' class='weg' data-akt='weg'>Entfernen</button></div>";
@@ -940,14 +982,21 @@ function karte(x){
     h+="<div class='zaehler'><button type='button' data-akt='minus' aria-label='Eine Probe weniger'>−</button><span class='stand"+(f?" fertig":"")+"' aria-live='polite'>"+(f?"✓ ":"")+k+" von "+s.n+"<small>entnommen</small></span><button type='button' data-akt='plus' aria-label='Eine Probe mehr'>+</button></div>";
   }else h+="<p class='mute' style='margin:8px 0 0'>"+(x.typ==="a"?"Stufe wählen: Wie einheitlich ist das Material?":"Volumen in m³ eingeben oder aus Masse und Dichte berechnen.")+"</p>";
   if(x.typ==="a"){
-    var fe=function(k,l,ph){return feld(l,"<input type='text' data-f='"+k+"' value='"+esc(x[k])+"'"+(ph?" placeholder='"+esc(ph)+"'":"")+" autocomplete='off'>")};
+    var inp=function(k,ph,im){return "<input type='text' data-f='"+k+"' value='"+esc(x[k])+"'"+(ph?" placeholder='"+esc(ph)+"'":"")+(im?" inputmode='"+im+"'":"")+" enterkeyhint='done' autocomplete='off'>"};
     var voll=x.raum||x.bindung||(x.zustand&&x.zustand.length);
+    var rt=raumTeile(x.raum),andere=raeumeDerListe(x);
     h+="<details class='prot' data-prot='"+x.id+"'"+(OFFEN[x.id]?" open":"")+"><summary>Angaben fürs Protokoll"+(voll?" <span class='mute'>✓</span>":"")+"</summary>";
-    h+=fe("raum","Raum / Ort","z. B. EG Flur");
+    /* 1.8.0 Handy: Raum aus Geschoss + Raum antippen, zuletzt benutzte Räume dieser Liste; Tippen nur für Besonderes */
+    h+=feld("Raum / Ort",inp("raum","antippen oder tippen")+
+      vsHtml("data-ug","raum",andere,x.raum,"wie:")+
+      vsHtml("data-ugs","raum",GESCHOSS,rt.gs)+vsHtml("data-urm","raum",RAUM,rt.rm));
     h+=feld("Bindung",chipsHtml("uk","bindung",BINDUNG,x.bindung||"",true));
     h+=feld("Zustand",chipsHtml("uk","zustand",ZUSTAND,x.zustand||[]));
-    h+="<div class='pf2'>"+fe("foto","Foto-Nr.")+fe("analog","Gleiches Material auch in")+"</div>";
-    h+=fe("bem","Bemerkung");
+    var nf=naechstesFoto(x);
+    h+=feld("Foto-Nr.","<div style='display:flex;gap:6px;align-items:center'>"+inp("foto","","numeric")+(nf&&String(x.foto||"")!==String(nf)?"<div class='vs' style='margin:0'><button type='button' data-ufoto='"+nf+"'>"+nf+" (nächste)</button></div>":"")+"</div>");
+    var an=analogListe(x.analog),anderAuswahl=andere.filter(function(r){return r!==x.raum});
+    h+=feld("Gleiches Material auch in",(anderAuswahl.length?vsHtml("data-uan","analog",anderAuswahl,an):"")+inp("analog",anderAuswahl.length?"oder tippen":"z. B. OG Flur"));
+    h+=feld("Bemerkung",vsHtml("data-ubem","bem",BEM,bemListe(x.bem))+inp("bem","antippen oder tippen")+"<div class='tipp'>Längeres lieber diktieren: Mikrofon auf der Handy-Tastatur.</div>");
     h+="</details>";
   }
   h+="</div>";
@@ -981,6 +1030,13 @@ L.addEventListener("input",function(e){
 });
 L.addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b||!L.contains(b))return;var x=eintrag(b);
+  if(b.dataset.ug){x.raum=x.raum===b.dataset.w?"":b.dataset.w;sichere();zeige();return}
+  if(b.dataset.ugs||b.dataset.urm){var t=raumTeile(x.raum);
+    if(b.dataset.ugs)t.gs=t.gs===b.dataset.w?"":b.dataset.w;else t.rm=t.rm===b.dataset.w?"":b.dataset.w;
+    x.raum=[t.gs,t.rm].filter(Boolean).join(" ");sichere();zeige();return}
+  if(b.dataset.ufoto){x.foto=b.dataset.ufoto;sichere();zeige();return}
+  if(b.dataset.uan){x.analog=umschalten(analogListe(x.analog),b.dataset.w).join(", ");sichere();zeige();return}
+  if(b.dataset.ubem){x.bem=umschalten(bemListe(x.bem),b.dataset.w).join("; ");sichere();zeige();return}
   if(b.dataset.uk){
     var k=b.dataset.uk,o=b.dataset.o;
     if(b.dataset.einzeln)x[k]=x[k]===o?"":o;else{if(!Array.isArray(x[k]))x[k]=[];var i=x[k].indexOf(o);if(i>=0)x[k].splice(i,1);else x[k].push(o)}
@@ -1038,6 +1094,7 @@ document.getElementById("volabelkit").onclick=function(){
   // Liste gehört zu einem anderen Objekt: erst oben „Liste leeren“ oder „nur umbenannt“ wählen (Codex #8)
   if(V.e.length&&V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}
   var d=uebergabeDaten();if(!d.einheiten.length){info("Keine Asbest-Einheit mit Stufe");return}
+  MERK.forEach(function(k){merke(k,V.kopf[k])});
   var name=String(V.kopf.nr).trim().replace(/[^\w.\-]+/g,"_")+"_AsbestKit_Probenahme.json",json=JSON.stringify(d,null,1);
   function fertig(){V.uebergeben=new Date().toISOString();sichere();lkInfo()}
   var file=null;try{file=new File([json],name,{type:"application/json"})}catch(e){}
@@ -1064,7 +1121,7 @@ document.getElementById("voleeren").onclick=function(){
 function leeren(neuesObjekt){
   var alt=V.kopf,k=leererKopf(alt);
   if(neuesObjekt){k.nr=alt.nr;k.objekt=alt.objekt}
-  V={projekt:"",e:[],n:V.n||0,kopf:k};V.projekt=projektText();V.listeObjekt=V.projekt;
+  V={projekt:"",e:[],n:V.n||0,kopf:k,verlauf:V.verlauf||{}};V.projekt=projektText();V.listeObjekt=V.projekt;
   PN.value=k.nr;PO.value=k.objekt;sichere();zeigeKopf();zeige();
   if(window.asbestkitChecklisteLeeren)window.asbestkitChecklisteLeeren();   /* 1.6.1: Häkchen der Checkliste gehören zum Objekt */
   objektGeaendert();
