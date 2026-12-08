@@ -8,7 +8,7 @@ Schulungstool zur Probenplanung für Asbest nach Brandereignissen und für Schad
 - **Gefährdungsbeurteilung:** Vorlage für die Probenahme an asbestverdächtigen Materialien. Büro-Grundvorlage vorausgefüllt, je Objekt ergänzen, drucken oder als PDF speichern. Der Entwurf bleibt nur im Browser.
 - **Merkblatt:** Ablauf, Regeln für Mischproben, Quellen.
 
-Eine einzelne Datei (`index.html`) ohne externe Abhängigkeiten, dazu `manifest.webmanifest`, `sw.js` und Icons für die Offline-App. Gespeichert wird nur im Browser, welche Fälle bearbeitet wurden; keine Ergebnisse je Person.
+Eine einzelne Datei (`index.html`) ohne externe Abhängigkeiten, dazu `manifest.webmanifest`, `sw.js` und Icons für die Offline-App. Gespeichert wird nur im Browser: welche Fälle bearbeitet wurden (keine Ergebnisse je Person), die Vor-Ort-Liste und der Entwurf der Gefährdungsbeurteilung.
 
 ## Fachlicher Stand
 
