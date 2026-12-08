@@ -44,7 +44,7 @@ header .wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header><div class="wrap">
-  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.8.0</span></div>
+  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.9.0</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-cl" aria-controls="tab-cl" data-tab="cl" aria-selected="false">Checkliste</button>
@@ -103,6 +103,12 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
 .vs .vsl{font-size:.82em;color:var(--mute);align-self:center;margin-right:2px}
 .pf input[inputmode=numeric]{max-width:9em}
 .tipp{font-size:.8em;color:var(--mute);margin-top:3px}
+.kv{margin:6px 0 4px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg,#f6f8fb);font-size:.95em;color:var(--ink)}
+.kv .zeile{display:flex;gap:6px;margin-top:8px}.kv .zeile input{flex:1;min-width:0}
+.kv ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.kv li{border:1px solid var(--line);border-radius:999px;padding:4px 4px 4px 10px;background:var(--card);display:flex;align-items:center;gap:4px}
+.kv li button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:1em;padding:2px 6px}
+.linkbtn{border:0;background:none;color:var(--blue);cursor:pointer;padding:6px 0;font:inherit;font-size:.9em;text-decoration:underline}
 .pf2+.vs{margin:-4px 0 10px}
 #voende .leiste .btn{padding:12px 8px}
 #voende details{margin-top:10px;font-size:.88em;color:var(--mute)}
@@ -386,7 +392,7 @@ details.card summary{cursor:pointer;font-weight:600}
       <label>Objekt und Adresse<input type="text" data-gb="objekt"><span class="druckwert" data-druck="objekt"></span></label>
       <label>Baubeginn / Baujahr<input type="text" data-gb="baujahr" placeholder="z. B. 1972"><span class="druckwert" data-druck="baujahr"></span></label>
       <label>Datum der Probenahme<input type="text" data-gb="datum" placeholder="TT.MM.JJJJ"><span class="druckwert" data-druck="datum"></span></label>
-      <label>Probenehmer<input type="text" data-gb="probenehmer"><span class="druckwert" data-druck="probenehmer"></span></label>
+      <label>Probenehmer<input type="text" data-gb="probenehmer" list="ak-kuerzel" autocomplete="off"><span class="druckwert" data-druck="probenehmer"></span></label>
       <label>Erstellt von<input type="text" data-gb="ersteller"><span class="druckwert" data-druck="ersteller"></span></label>
     </div>
     <p style="margin:12px 0 4px;font-weight:600">Anlass</p>
@@ -820,7 +826,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.8.0";
+var VERSION="1.9.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -901,6 +907,41 @@ function chipsHtml(gruppe,key,opts,wahl,einzeln){
 function feld(l,inner){return "<div class='pf'><span>"+l+"</span>"+inner+"</div>"}
 function txt(k,ph,typ,im){return "<input type='"+(typ||"text")+"' data-kk='"+k+"' value='"+esc(V.kopf[k])+"'"+(ph?" placeholder='"+esc(ph)+"'":"")+(im?" inputmode='"+im+"'":"")+" enterkeyhint='done' autocomplete='off'>"}
 /* 1.8.0 Handy: wenig tippen – zuletzt benutzte Werte als Antipp-Vorschläge (bleiben beim „Liste leeren“ erhalten) */
+/* 1.9.0 Probenehmer-Kürzel: Liste nur auf diesem Gerät (asbestkit-kuerzel-v1), einmal aus der Mitarbeiterliste der Projektzentrale
+   (<Archivordner>/_Spektron-Mitarbeiter.json) geladen oder von Hand ergänzt. Keine Namen im Programmcode – das Repo ist öffentlich. */
+var KKEY="asbestkit-kuerzel-v1",KUERZEL_OFFEN=false;
+function kuerzelListe(){try{var a=JSON.parse(localStorage.getItem(KKEY));return Array.isArray(a)?a.filter(function(p){return p&&p.k}):[]}catch(e){return []}}
+function kuerzelSichern(a){try{localStorage.setItem(KKEY,JSON.stringify(a))}catch(e){}kuerzelDatalist()}
+function kuerzelDatalist(){var dl=document.getElementById("ak-kuerzel");if(!dl){dl=document.createElement("datalist");dl.id="ak-kuerzel";document.body.appendChild(dl)}
+  dl.innerHTML=kuerzelListe().map(function(p){return "<option value='"+esc(p.k)+"'>"+(p.name?esc(p.name):"")+"</option>"}).join("")}
+window.asbestkitKuerzel=kuerzelListe;
+/** Datei der Projektzentrale lesen: aktive Personen, Kürzel wie am Ende der Projektordner. Gibt die neue Liste zurück oder wirft. */
+function kuerzelAusDatei(text){
+  var o=null;try{o=JSON.parse(text)}catch(e){}
+  if(!o||o.format!=="spektron-mitarbeiter"||!Array.isArray(o.personen))throw new Error("Das ist keine Mitarbeiterliste der Projektzentrale (_Spektron-Mitarbeiter.json).");
+  var neu=[],da={};
+  o.personen.forEach(function(p){if(!p||p.aktiv===false)return;var k=String(p.ordnerKuerzel||p.appKuerzel||"").trim();if(!k||da[k.toLowerCase()])return;da[k.toLowerCase()]=1;neu.push({k:k,name:String(p.name||"").trim()})});
+  if(!neu.length)throw new Error("In der Datei steht keine aktive Person.");
+  return neu;
+}
+window.asbestkitKuerzelAusDatei=kuerzelAusDatei;
+function kuerzelHtml(K){
+  var kl=kuerzelListe(),ks={};kl.forEach(function(p){ks[p.k]=1});
+  var h=vsHtml("data-kv","probenehmer",kl.map(function(p){return p.k}),K.probenehmer);
+  var rest=verlauf("probenehmer").filter(function(w){return !ks[w]});
+  if(rest.length)h+=vsHtml("data-kv","probenehmer",rest,K.probenehmer,kl.length?"zuletzt:":"");
+  h+="<button type='button' class='linkbtn' data-kverw='1'>"+(kl.length?"Kürzel bearbeiten":"Kürzel aus der Projektzentrale laden …")+"</button>";
+  if(KUERZEL_OFFEN){
+    h+="<div class='kv'>";
+    h+="<div><b>Kürzel auf diesem Gerät</b></div>";
+    h+=kl.length?"<ul>"+kl.map(function(p,i){return "<li><span title='"+esc(p.name)+"'>"+esc(p.k)+(p.name?" <span class='mute'>· "+esc(p.name)+"</span>":"")+"</span><button type='button' data-kweg='"+i+"' aria-label='"+esc(p.k)+" entfernen'>✕</button></li>"}).join("")+"</ul>":"<div class='mute'>Noch keine Kürzel.</div>";
+    h+="<div class='zeile'><input type='text' id='kneu' placeholder='Kürzel, z. B. Nad' autocomplete='off' enterkeyhint='done'><button type='button' class='btn ghost' data-kplus='1'>Hinzufügen</button></div>";
+    h+="<div style='margin-top:10px'><button type='button' class='btn ghost' data-kdatei='1'>Aus Projektzentrale laden (_Spektron-Mitarbeiter.json)</button>";
+    h+="<div class='tipp'>Die Datei liegt im Archivordner. Am Handy z. B. per OneDrive oder E-Mail öffnen. Die Kürzel bleiben nur auf diesem Gerät.</div><div class='tipp' id='kmeld' role='status'></div></div>";
+    h+="</div>";
+  }
+  return h;
+}
 var MERK=["labor","probenehmer","auftraggeber"];
 function verlauf(k){V.verlauf=V.verlauf||{};return V.verlauf[k]||[]}
 function merke(k,w){w=String(w||"").trim();if(!w)return;V.verlauf=V.verlauf||{};var a=(V.verlauf[k]||[]).filter(function(x){return x!==w});a.unshift(w);V.verlauf[k]=a.slice(0,5)}
@@ -917,7 +958,7 @@ function zeigeKopf(){
   var K=V.kopf,h="";
   h+="<div class='pf2'>"+feld("Datum",txt("datum","","date"))+feld("Labor",txt("labor","z. B. Eurofins"))+"</div>";
   h+=vsHtml("data-kv","labor",verlauf("labor"),K.labor,"Labor:");
-  h+=feld("Probenehmer",txt("probenehmer","Name")+vsHtml("data-kv","probenehmer",verlauf("probenehmer"),K.probenehmer));
+  h+=feld("Probenehmer",txt("probenehmer",kuerzelListe().length?"Kürzel antippen":"Kürzel oder Name")+kuerzelHtml(K));
   h+=feld("Anlass",chipsHtml("kk","anlass",KOPF_MEHR.anlass,K.anlass)+sonst("anlassSonstiges","Sonstiges"));
   h+=feld("Schutz",chipsHtml("kk","schutz",KOPF_MEHR.schutz,K.schutz));
   h+=feld("Entnahme",chipsHtml("kk","entnahme",KOPF_MEHR.entnahme,K.entnahme)+sonst("entnahmeSonstiges","anderes"));
@@ -933,17 +974,35 @@ function zeigeKopf(){
   PF.innerHTML=h;
 }
 PF.addEventListener("input",function(e){var k=e.target.dataset.kk;if(k){V.kopf[k]=e.target.value;sichere()}});
+PF.addEventListener("keydown",function(e){if(e.target.id==="kneu"&&e.key==="Enter"){e.preventDefault();var b=PF.querySelector("button[data-kplus]");if(b)b.click()}});
 PF.addEventListener("focusout",function(e){var k=e.target.dataset&&e.target.dataset.kk;if(k&&MERK.indexOf(k)>=0){merke(k,V.kopf[k]);sichere()}});
 PF.addEventListener("toggle",function(e){if(e.target.id==="vokopfmehr")OFFENK._mehr=e.target.open},true);
 PF.addEventListener("change",function(e){var k=e.target.dataset.kj;if(k){V.kopf[k]=e.target.checked;sichere()}});
 PF.addEventListener("click",function(e){
   var v=e.target.closest("button[data-kv]");
   if(v){var k=v.dataset.kv;V.kopf[k]=V.kopf[k]===v.dataset.w?"":v.dataset.w;merke(k,V.kopf[k]);sichere();zeigeKopf();return}
+  var kb=e.target.closest("button[data-kverw],button[data-kweg],button[data-kplus],button[data-kdatei]");
+  if(kb){
+    if(kb.dataset.kverw){KUERZEL_OFFEN=!KUERZEL_OFFEN;zeigeKopf();return}
+    if(kb.dataset.kweg!=null){var a=kuerzelListe();a.splice(+kb.dataset.kweg,1);kuerzelSichern(a);zeigeKopf();return}
+    if(kb.dataset.kplus){var inp=document.getElementById("kneu"),w=String(inp&&inp.value||"").trim();if(!w)return;var a2=kuerzelListe();
+      if(!a2.some(function(p){return p.k.toLowerCase()===w.toLowerCase()}))a2.push({k:w,name:""});kuerzelSichern(a2);zeigeKopf();var n=document.getElementById("kneu");if(n)n.focus();return}
+    if(kb.dataset.kdatei){var f=document.createElement("input");f.type="file";f.accept=".json,application/json";
+      f.onchange=function(){var file=f.files&&f.files[0];if(!file)return;file.text().then(function(t){
+        var m=document.getElementById("kmeld");
+        try{var neu=kuerzelAusDatei(t);kuerzelSichern(neu);zeigeKopf();m=document.getElementById("kmeld");if(m)m.textContent="✓ "+neu.length+" Kürzel übernommen."}
+        catch(err){if(m)m.textContent=err.message||"Datei nicht lesbar."}})};
+      f.click();return}
+  }
   var so=e.target.closest("button[data-sonst]");
   if(so){OFFENK[so.dataset.sonst]=1;zeigeKopf();var i0=PF.querySelector("input[data-kk='"+so.dataset.sonst+"']");if(i0)i0.focus();return}
   var b=e.target.closest("button[data-kk]");if(!b)return;var a=V.kopf[b.dataset.kk],o=b.dataset.o,i=a.indexOf(o);
   if(i>=0)a.splice(i,1);else a.push(o);sichere();b.setAttribute("aria-pressed",i<0);
 });
+(function(){   /* am Büro-PC: „Ich bin …“ der Projektzentrale (gleicher Browser-Speicher) als Probenehmer, wenn noch leer */
+  try{var ich=(localStorage.getItem("spektron-ich")||"").trim();if(ich&&!V.kopf.probenehmer){V.kopf.probenehmer=ich;sichere()}}catch(e){}
+})();
+kuerzelDatalist();
 zeigeKopf();
 var OFFEN={};
 

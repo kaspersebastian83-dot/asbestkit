@@ -5,7 +5,7 @@
    mit eigenem Präfix an und antwortet nur innerhalb seines Bereichs. */
 const SCOPE = self.registration.scope;
 const PREFIX = 'asbestkit:' + SCOPE + ':';
-const CACHE = PREFIX + 'v6';
+const CACHE = PREFIX + 'v7';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png']
   .map(f => new URL(f, SCOPE).href);
 const INDEX = new URL('index.html', SCOPE).href;
