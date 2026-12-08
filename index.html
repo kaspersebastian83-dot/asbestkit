@@ -1035,6 +1035,8 @@ function lkInfo(){
 document.getElementById("volabelkit").onclick=function(){
   var b=this;function info(m){var o="Probenahme an LabelKit";b.textContent=m;setTimeout(function(){b.textContent=o},2600)}
   if(!String(V.kopf.nr||"").trim()){info("Erst Projekt-Nr. eintragen");PN.focus();return}
+  // Liste gehört zu einem anderen Objekt: erst oben „Liste leeren“ oder „nur umbenannt“ wählen (Codex #8)
+  if(V.e.length&&V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}
   var d=uebergabeDaten();if(!d.einheiten.length){info("Keine Asbest-Einheit mit Stufe");return}
   var name=String(V.kopf.nr).trim().replace(/[^\w.\-]+/g,"_")+"_AsbestKit_Probenahme.json",json=JSON.stringify(d,null,1);
   function fertig(){V.uebergeben=new Date().toISOString();sichere();lkInfo()}
