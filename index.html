@@ -44,7 +44,7 @@ header .wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header><div class="wrap">
-  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.6.0</span></div>
+  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.6.1</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-cl" aria-controls="tab-cl" data-tab="cl" aria-selected="false">Checkliste</button>
@@ -112,7 +112,7 @@ header .wrap{padding-bottom:0}
     <div id="vosumme" style="font-weight:600;margin-bottom:8px"></div>
     <div class="leiste">
       <button class="btn" id="voteilen">Teilen / kopieren</button>
-      <button class="btn ghost" id="voleeren">Liste leeren</button>
+      <button class="btn ghost" id="voleeren" title="Leert die Vor-Ort-Liste und die Häkchen der Checkliste">Liste leeren</button>
     </div>
     <details><summary>Grundlage</summary>Asbest: Standardumfang nach GVSS-Expertenempfehlung (VDI 6202 Blatt 3, bis 1.000 m²). PN 98: Staffel nach LAGA PN 98 wie im LabelKit-Probenrechner.</details>
   </div>
@@ -162,6 +162,8 @@ header .wrap{padding-bottom:0}
       <button type="button" data-typ="i" aria-pressed="false">Industrie<small>Halle, Gewerbe</small></button>
       <button type="button" data-typ="k" aria-pressed="false">Krankenhaus<small>öffentl. Einrichtung</small></button>
     </div>
+    <div class="fb warn nichtdruck" id="clobjekt" hidden></div>
+    <p class="mute" id="clobj" style="margin:8px 0 0;font-size:.9em"></p>
     <p class="nurdruck" id="cldrucktyp" style="font-weight:600;margin:4px 0"></p>
     <p class="nurdruck" style="font-size:9pt;margin:2px 0">P = Probe genommen · kV = angesehen, kein Verdacht · n.v. = nicht vorhanden</p>
     <div class="stand" id="clstand"></div>
@@ -818,7 +820,10 @@ var V;try{V=JSON.parse(localStorage.getItem(VKEY))}catch(e){}
 if(!V||!Array.isArray(V.e))V={projekt:"",e:[],n:0};
 function sichere(){try{localStorage.setItem(VKEY,JSON.stringify(V))}catch(e){}}
 var L=document.getElementById("voliste"),P=document.getElementById("voprojekt");
-P.value=V.projekt||"";P.oninput=function(){V.projekt=P.value;sichere()};
+P.value=V.projekt||"";P.oninput=function(){V.projekt=P.value;sichere();objektGeaendert()};
+/* Objekt, zu dem Vor-Ort-Liste und Checkliste gehören (1.6.1) */
+window.asbestkitObjekt=function(){return String(V.projekt||"").trim()};
+function objektGeaendert(){try{window.dispatchEvent(new Event("asbestkit-objekt"))}catch(e){}}
 
 function soll(x){
   if(x.typ==="a")return x.p?{n:STANDARD[x.p],mp:Math.ceil(STANDARD[x.p]/5)}:null;
@@ -901,6 +906,8 @@ document.getElementById("voleeren").onclick=function(){
   var b=this;
   if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich alles leeren?";setTimeout(function(){b.dataset.sicher="";b.textContent="Liste leeren"},4000);return}
   b.dataset.sicher="";b.textContent="Liste leeren";V={projekt:"",e:[],n:V.n||0};P.value="";sichere();zeige();
+  if(window.asbestkitChecklisteLeeren)window.asbestkitChecklisteLeeren();   /* 1.6.1: Häkchen der Checkliste gehören zum Objekt */
+  objektGeaendert();
 };
 zeige();
 })();
@@ -972,16 +979,33 @@ var CL=[
 var TYPNAME={w:"Wohngebäude",i:"Industrie und Gewerbe",k:"Krankenhaus und öffentliche Einrichtung"};
 var SNAME={p:"Probe",k:"kein Verdacht",n:"nicht vorh."};
 var C;try{C=JSON.parse(localStorage.getItem(CKEY))}catch(e){}
-if(!C||typeof C!=="object")C={typ:"",s:{w:{},i:{},k:{}}};
+if(!C||typeof C!=="object")C={typ:"",objekt:"",s:{w:{},i:{},k:{}}};
+if(!C.s||typeof C.s!=="object")C.s={};
 ["w","i","k"].forEach(function(t){if(!C.s[t]||typeof C.s[t]!=="object")C.s[t]={}});
 function sichere(){try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}}
 var L=document.getElementById("clliste");
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})}
+function objektJetzt(){return window.asbestkitObjekt?window.asbestkitObjekt():""}
+function hatHaekchen(){return ["w","i","k"].some(function(t){return Object.keys(C.s[t]).length>0})}
+/* Häkchen gehören zu dem Objekt, für das sie gesetzt wurden (C.objekt). Steht in „Vor Ort“ inzwischen ein anderes Objekt, wird nichts übernommen. */
+function fremd(){return hatHaekchen()&&String(C.objekt||"")!==objektJetzt()}
+function allesLeeren(){C.s={w:{},i:{},k:{}};C.objekt=objektJetzt();sichere();zeige()}
+window.asbestkitChecklisteLeeren=allesLeeren;
+window.addEventListener("asbestkit-objekt",function(){zeige()});
 function punkte(t){var r=[];CL.forEach(function(g){g.p.forEach(function(p){if(p.t.indexOf(t)>=0)r.push(p)})});return r}
 function zeige(){
   var t=C.typ;
   document.querySelectorAll("#tab-cl .typen button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.typ===t)});
   document.getElementById("cldrucktyp").textContent=t?"Gebäudetyp: "+TYPNAME[t]:"";
+  var O=document.getElementById("clobjekt"),oj=objektJetzt();
+  if(fremd()){
+    O.hidden=false;
+    O.innerHTML="Diese Häkchen gehören zu <b>"+esc(C.objekt||"(ohne Objektangabe)")+"</b>. In „Vor Ort“ steht jetzt <b>"+esc(oj||"(kein Objekt)")+"</b>."+
+      "<div class='leiste' style='margin-top:8px'><button type='button' class='btn' data-o='neu'>Für "+esc(oj?"„"+oj+"“":"dieses Objekt")+" neu beginnen</button><button type='button' class='btn ghost' data-o='behalten'>Häkchen behalten</button></div>";
+  }else{O.hidden=true;O.innerHTML=""}
+  /* Überschrift (auch im Druck): das Objekt, dem die Häkchen gehören – nicht das, was gerade in „Vor Ort“ steht */
+  var eigen=hatHaekchen()?String(C.objekt||""):oj;
+  document.getElementById("clobj").textContent=eigen?"Objekt: "+eigen:(hatHaekchen()?"Objekt: ohne Angabe":"Objekt: noch nicht in „Vor Ort“ eingetragen");
   if(!t){L.innerHTML="<p class='mute' style='text-align:center;padding:14px 6px'>Oben den Gebäudetyp wählen.</p>";document.getElementById("clstand").textContent="";return}
   var S=C.s[t],h="";
   CL.forEach(function(g){
@@ -1005,11 +1029,21 @@ document.querySelectorAll("#tab-cl .typen button").forEach(function(b){b.onclick
 L.addEventListener("click",function(e){
   var b=e.target.closest(".wahl button");if(!b)return;
   var id=b.closest(".pkt").dataset.id,S=C.s[C.typ];
+  if(fremd()){document.getElementById("clobjekt").scrollIntoView({block:"center"});return}
+  if(!hatHaekchen())C.objekt=objektJetzt();
   if(S[id]===b.dataset.s)delete S[id];else S[id]=b.dataset.s;
   sichere();var y=window.scrollY;zeige();window.scrollTo(0,y);
   var nb=L.querySelector(".pkt[data-id='"+id+"'] .wahl button[data-s='"+b.dataset.s+"']");if(nb)nb.focus({preventScroll:true});
 });
-document.getElementById("cldruck").onclick=function(){window.print()};
+document.getElementById("cldruck").onclick=function(){
+  var b=this;
+  if(fremd()){b.textContent="Erst Objekt klären (oben)";setTimeout(function(){b.textContent="Drucken / PDF"},2500);document.getElementById("clobjekt").scrollIntoView({block:"center"});return}
+  window.print();
+};
+document.getElementById("clobjekt").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-o]");if(!b)return;
+  if(b.dataset.o==="neu")allesLeeren();else{C.objekt=objektJetzt();sichere();zeige()}
+});
 document.getElementById("clleeren").onclick=function(){
   var b=this;if(!C.typ)return;
   if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich zurücksetzen?";setTimeout(function(){b.dataset.sicher="";b.textContent="Häkchen für diesen Gebäudetyp zurücksetzen"},4000);return}
@@ -1019,6 +1053,7 @@ document.getElementById("clvorort").onclick=function(){
   var b=this,t=C.typ;if(!t)return;
   var namen=punkte(t).filter(function(p){return C.s[t][p.id]==="p"}).map(function(p){return p.w});
   function info(m){var o="Proben nach „Vor Ort“";b.textContent=m;setTimeout(function(){b.textContent=o},2500)}
+  if(fremd()){info("Erst Objekt klären (oben)");document.getElementById("clobjekt").scrollIntoView({block:"center"});return}
   if(!namen.length){info("Keine Fundstelle mit „Probe“");return}
   var neu=window.asbestkitVorOrtUebernehmen?window.asbestkitVorOrtUebernehmen(namen):0;
   info(neu?neu+" übernommen ✓":"Schon in „Vor Ort“");
