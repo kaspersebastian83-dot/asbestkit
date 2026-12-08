@@ -109,6 +109,18 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
 .kv li{border:1px solid var(--line);border-radius:999px;padding:4px 4px 4px 10px;background:var(--card);display:flex;align-items:center;gap:4px}
 .kv li button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:1em;padding:2px 6px}
 .linkbtn{border:0;background:none;color:var(--blue);cursor:pointer;padding:6px 0;font:inherit;font-size:.9em;text-decoration:underline}
+/* 1.9.0 Handy: Eingabefelder mit 16 px (sonst zoomt iOS beim Antippen hinein), Antippflächen mindestens 40 px */
+@media (max-width:700px),(pointer:coarse){
+  input[type=text],input[type=number],input[type=date],select,textarea{font-size:16px!important}
+  .vs button,.chips button{min-height:40px}
+  .linkbtn{min-height:40px}
+  details>summary{padding-top:9px!important;padding-bottom:9px!important}
+  #tab-gb .chk{padding:7px 0;margin:0}
+  #tab-gb .chk input,.pf input[type=checkbox],label input[type=checkbox]{width:20px;height:20px;flex:none}
+  #tab-cl .sg{font-size:.8em!important}
+  #tab-cl .typen button small{font-size:.82em!important}
+  .tipp{font-size:.86em}
+}
 .pf2+.vs{margin:-4px 0 10px}
 #voende .leiste .btn{padding:12px 8px}
 #voende details{margin-top:10px;font-size:.88em;color:var(--mute)}
@@ -303,7 +315,7 @@ details.card summary{cursor:pointer;font-weight:600}
       <label class="stufe"><input type="radio" name="stufe" value="20"><b>20 %</b><span>Fleckig, Ausbesserungen</span><small>z. B. Reparaturspachtel. Nur etwa jede fünfte Stelle wäre betroffen.</small></label>
     </div>
     <details style="margin-top:8px"><summary class="mute">Eigenen Wert eingeben</summary>
-      <div class="field"><label for="rp">Trefferwahrscheinlichkeit in %</label><input id="rp" type="number" min="1" max="99" step="any" placeholder="z. B. 65"></div>
+      <div class="field"><label for="rp">Trefferwahrscheinlichkeit in %</label><input id="rp" type="number" min="1" max="99" step="any" placeholder="z. B. 65"><div class="fb warn" id="rpfehler" hidden style="margin-top:6px">Bitte einen Wert von 1 bis 99 eingeben. Bis dahin gilt die gewählte Stufe.</div></div>
       <div class="field"><label for="rz">Gewünschte Aussagesicherheit (nur für eigene Werte)</label>
         <select id="rz"><option value="90">90 %</option><option value="95" selected>95 %</option><option value="99">99 %</option></select></div>
     </details>
@@ -719,11 +731,12 @@ function rechne(){
 [rz,un].forEach(function(e){e.oninput=rechne});
 rp.oninput=function(){
   var v=+rp.value,ok=v>=1&&v<=99;
+  document.getElementById("rpfehler").hidden=ok||rp.value===""&&!rp.validity.badInput;
   document.querySelectorAll("input[name=stufe]").forEach(function(r){if(ok)r.checked=false});
   if(!ok&&!document.querySelector("input[name=stufe]:checked"))document.querySelector("input[name=stufe][value='50']").checked=true;
   rechne();
 };
-document.querySelectorAll("input[name=stufe]").forEach(function(r){r.onchange=function(){rp.value="";rechne()}});
+document.querySelectorAll("input[name=stufe]").forEach(function(r){r.onchange=function(){rp.value="";document.getElementById("rpfehler").hidden=true;rechne()}});
 rechne();
 
 /* Gefährdungsbeurteilung */
@@ -1036,7 +1049,7 @@ function karte(x){
   if(s){
     h+="<div class='zahl'><div><b>"+s.n+"</b><span>Einzelproben</span></div><div><b>"+s.mp+"</b><span>"+(x.typ==="p"?"Mischprobe"+(s.mp>1?"n":"")+" = Laborprobe"+(s.mp>1?"n":""):"Mischprobe"+(s.mp>1?"n":"")+" (je max. 5 Einzelproben)")+"</span></div></div>";
     if(x.typ==="p"&&s.r.ex)h+="<div class='hinw fb warn'>Über 700 m³: fortgeschrieben mit +1 Mischprobe und +4 Einzelproben je angefangene 100 m³. Bitte fachlich prüfen.</div>";
-    if(x.typ==="p"&&s.r.red!=null)h+="<div class='hinw fb' style='background:var(--blue2)'>Über 500 m³ und nachweislich gleichartig: Laborproben auf "+s.r.red+" reduzierbar (begründungs- und meist zustimmungspflichtig).</div>";
+    if(x.typ==="p"&&s.r.red!=null&&s.r.red<s.mp)h+="<div class='hinw fb' style='background:var(--blue2)'>Über 500 m³ und nachweislich gleichartig: Laborproben auf "+s.r.red+" reduzierbar (begründungs- und meist zustimmungspflichtig).</div>";
     var k=x.k||0,f=k>=s.n;
     h+="<div class='zaehler'><button type='button' data-akt='minus' aria-label='Eine Probe weniger'>−</button><span class='stand"+(f?" fertig":"")+"' aria-live='polite'>"+(f?"✓ ":"")+k+" von "+s.n+"<small>entnommen</small></span><button type='button' data-akt='plus' aria-label='Eine Probe mehr'>+</button></div>";
   }else h+="<p class='mute' style='margin:8px 0 0'>"+(x.typ==="a"?"Stufe wählen: Wie einheitlich ist das Material?":"Volumen in m³ eingeben oder aus Masse und Dichte berechnen.")+"</p>";
