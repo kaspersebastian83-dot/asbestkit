@@ -2,7 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AsbestKit">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>AsbestKit</title>
 <meta name="theme-color" content="#1d4f91">
 <link rel="manifest" href="manifest.webmanifest">
@@ -30,7 +33,9 @@ button,select,input{font:inherit;color:inherit}
 <body>
 
 <style>
-header{background:var(--card);border-bottom:1px solid var(--line)}
+header{background:var(--card);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+@media (max-width:700px){header{position:sticky;top:0;z-index:5}.brand{padding:8px 0 2px}.brand b{font-size:1.15em}}
+@media (max-width:520px){.brand span.mute{display:none}}
 header .wrap{padding-bottom:0}
 .brand{display:flex;align-items:baseline;gap:10px;padding:16px 0 10px;flex-wrap:wrap}
 .brand b{font-size:1.35em;color:var(--blue)}
@@ -39,7 +44,7 @@ header .wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header><div class="wrap">
-  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.4.0</span></div>
+  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.5.0</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-faelle" aria-controls="tab-faelle" data-tab="faelle" aria-selected="true">Fallszenarien</button>
@@ -58,32 +63,40 @@ header .wrap{padding-bottom:0}
 #tab-vorort .neu{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-top:10px}
 #tab-vorort .neu .btn{padding:14px 10px;font-size:1em}
 .ve{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:10px;padding:12px;margin:12px 0}
-.ve.pn{border-left-color:var(--warnl)}
+.ve.pn{display:block;border-left-color:var(--warnl)}
+.ve .kopf{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ve .art{font-size:.78em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.ve .weg{background:none;border:0;color:var(--badl);cursor:pointer;padding:8px 4px;font-size:.88em;min-height:36px}
 .ve .stufen4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
-.ve .stufen4 button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 2px;cursor:pointer;line-height:1.2}
+.ve .stufen4 button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 2px;cursor:pointer;line-height:1.2;min-width:0}
 .ve .stufen4 button b{display:block;font-size:1.15em}
-.ve .stufen4 button small{color:var(--mute);font-size:.75em}
+.ve .stufen4 button small{display:block;color:var(--mute);font-size:.72em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ve .stufen4 button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);color:var(--blue)}
-.ve .zahl{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:6px 0}
-.ve .zahl b{font-size:1.9em;color:var(--blue);line-height:1}
-.ve .zahl span{color:var(--mute)}
-.ve .zaehler{display:flex;align-items:center;gap:10px;margin-top:8px}
-.ve .zaehler button{width:48px;height:48px;border-radius:50%;border:1px solid var(--blue);background:var(--card);color:var(--blue);font-size:1.5em;cursor:pointer}
-.ve .zaehler .stand{font-weight:600;min-width:150px}
+.ve .zahl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.ve .zahl div{background:var(--bg);border-radius:8px;padding:8px 10px;line-height:1.25}
+.ve .zahl b{display:block;font-size:1.9em;color:var(--blue);line-height:1.1}
+.ve .zahl span{display:block;color:var(--mute);font-size:.88em}
+.ve .zaehler{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px;margin-top:8px}
+.ve .zaehler button{width:52px;height:52px;border-radius:50%;border:1px solid var(--blue);background:var(--card);color:var(--blue);font-size:1.5em;cursor:pointer}
+.ve .zaehler .stand{font-weight:600;text-align:center;line-height:1.25}
+.ve .zaehler .stand small{display:block;font-weight:400;color:var(--mute);font-size:.8em}
 .ve .zaehler .stand.fertig{color:var(--okl)}
-.ve .fuss{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
-.ve .weg{background:none;border:0;color:var(--badl);cursor:pointer;padding:6px}
-.ve .pnzeile{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
-.ve .pnzeile input{max-width:140px}
+.ve .pnzeile{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:center;margin:8px 0}
+.ve .pnzeile .voll{grid-column:1/-1}
+.ve .pnzeile input{min-width:0}
+.ve .pnzeile .btn{grid-column:1/-1;padding:10px}
 .ve .hinw{font-size:.86em;border-radius:8px;padding:7px 10px;margin-top:6px}
+#voende .leiste{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#voende .leiste .btn{padding:12px 8px}
+#voende details{margin-top:10px;font-size:.88em;color:var(--mute)}
+#voende summary{cursor:pointer;padding:4px 0}
 #voleer{text-align:center;color:var(--mute);padding:18px 6px}
-@media (max-width:520px){.wrap{padding:0 10px 40px}.brand span.mute{font-size:.8em}}
+@media (max-width:520px){.wrap{padding:0 10px calc(40px + env(safe-area-inset-bottom))}#tab-vorort .card{padding:12px}#tab-vorort h2{font-size:1.2em}}
 </style>
 <section id="tab-vorort" role="tabpanel" aria-labelledby="tabbtn-vorort" hidden>
   <div class="card">
     <h2 style="margin-bottom:6px">Vor Ort: Proben planen und abhaken</h2>
-    <p class="mute" style="margin-top:0">Je Einheit bzw. Haufwerk die Probenzahl bestimmen und beim Entnehmen mitzählen. Die Liste bleibt nur auf diesem Gerät.</p>
+    <p class="mute" style="margin-top:0">Probenzahl bestimmen und beim Entnehmen mitzählen. Die Liste bleibt nur auf diesem Gerät.</p>
     <div class="kopfz">
       <label class="mute" style="display:grid;gap:3px;font-size:.88em">Projekt / Objekt<input type="text" id="voprojekt" placeholder="z. B. 26.0999 Musterstraße 1"></label>
     </div>
@@ -96,11 +109,11 @@ header .wrap{padding-bottom:0}
   <div id="voleer">Noch keine Einträge. Oben eine Asbest-Einheit oder ein Haufwerk anlegen.</div>
   <div class="card" id="voende" hidden>
     <div id="vosumme" style="font-weight:600;margin-bottom:8px"></div>
-    <div class="leiste" style="display:flex;flex-wrap:wrap;gap:8px">
-      <button class="btn" id="voteilen">Liste teilen / kopieren</button>
+    <div class="leiste">
+      <button class="btn" id="voteilen">Teilen / kopieren</button>
       <button class="btn ghost" id="voleeren">Liste leeren</button>
     </div>
-    <p class="mute" style="margin-bottom:0">Asbest: Standardumfang nach GVSS-Expertenempfehlung (VDI 6202 Blatt 3, bis 1.000 m²). PN 98: Staffel nach LAGA PN 98 wie im LabelKit-Probenrechner.</p>
+    <details><summary>Grundlage</summary>Asbest: Standardumfang nach GVSS-Expertenempfehlung (VDI 6202 Blatt 3, bis 1.000 m²). PN 98: Staffel nach LAGA PN 98 wie im LabelKit-Probenrechner.</details>
   </div>
 </section>
 
@@ -748,24 +761,24 @@ function soll(x){
 }
 function karte(x){
   var s=soll(x),h="<div class='ve"+(x.typ==="p"?" pn":"")+"' data-id='"+x.id+"'>";
-  h+="<div class='art'>"+(x.typ==="a"?"Asbest-Einheit":"Haufwerk nach LAGA PN 98")+"</div>";
-  h+="<input type='text' data-f='name' value='"+esc(x.name)+"' placeholder='"+(x.typ==="a"?"z. B. Wandputz EG":"z. B. Haufwerk A, Bauschutt")+"' aria-label='Bezeichnung' style='margin-top:6px'>";
+  h+="<div class='kopf'><div class='art'>"+(x.typ==="a"?"Asbest-Einheit":"Haufwerk nach LAGA PN 98")+"</div><button type='button' class='weg' data-akt='weg'>Entfernen</button></div>";
+  h+="<input type='text' data-f='name' value='"+esc(x.name)+"' placeholder='"+(x.typ==="a"?"z. B. Wandputz EG":"z. B. Haufwerk A, Bauschutt")+"' aria-label='Bezeichnung' style='margin-top:2px'>";
   if(x.typ==="a"){
     h+="<div class='stufen4' role='group' aria-label='Trefferwahrscheinlichkeit'>";
     [[98,"einheitlich"],[80,"flächig"],[50,"Teilflächen"],[20,"fleckig"]].forEach(function(st){
       h+="<button type='button' data-p='"+st[0]+"' aria-pressed='"+(x.p===st[0])+"'><b>"+st[0]+" %</b><small>"+st[1]+"</small></button>"});
     h+="</div>";
   }else{
-    h+="<div class='pnzeile'><input type='text' inputmode='decimal' data-f='vol' value='"+esc(x.vol)+"' placeholder='Volumen m³'><span class='mute'>m³ oder</span><input type='text' inputmode='decimal' data-f='t' value='"+esc(x.t)+"' placeholder='Masse t'><span class='mute'>÷</span><input type='text' inputmode='decimal' data-f='d' value='"+esc(x.d||"1,8")+"' placeholder='Dichte t/m³' style='max-width:110px'><button type='button' class='btn ghost' data-akt='vol'>→ m³</button></div>";
+    h+="<div class='pnzeile'><input class='voll' type='text' inputmode='decimal' data-f='vol' value='"+esc(x.vol)+"' placeholder='Volumen in m³' aria-label='Volumen in m³'><span class='mute voll' style='font-size:.86em'>oder aus Masse und Dichte:</span><input type='text' inputmode='decimal' data-f='t' value='"+esc(x.t)+"' placeholder='Masse t' aria-label='Masse in t'><span class='mute'>t ÷</span><input type='text' inputmode='decimal' data-f='d' value='"+esc(x.d||"1,8")+"' placeholder='Dichte' aria-label='Dichte in t/m³'><span class='mute'>t/m³</span><span></span><button type='button' class='btn ghost' data-akt='vol'>Volumen berechnen</button></div>";
   }
   if(s){
-    h+="<div class='zahl'><b>"+s.n+"</b><span>Einzelproben</span><b>"+s.mp+"</b><span>Mischprobe"+(s.mp>1?"n":"")+(x.typ==="p"?" = Laborproben":" (je höchstens fünf)")+"</span></div>";
+    h+="<div class='zahl'><div><b>"+s.n+"</b><span>Einzelproben</span></div><div><b>"+s.mp+"</b><span>"+(x.typ==="p"?"Mischprobe"+(s.mp>1?"n":"")+" = Laborprobe"+(s.mp>1?"n":""):"Mischprobe"+(s.mp>1?"n":"")+" (je max. 5 Einzelproben)")+"</span></div></div>";
     if(x.typ==="p"&&s.r.ex)h+="<div class='hinw fb warn'>Über 700 m³: fortgeschrieben mit +1 Mischprobe und +4 Einzelproben je angefangene 100 m³. Bitte fachlich prüfen.</div>";
     if(x.typ==="p"&&s.r.red!=null)h+="<div class='hinw fb' style='background:var(--blue2)'>Über 500 m³ und nachweislich gleichartig: Laborproben auf "+s.r.red+" reduzierbar (begründungs- und meist zustimmungspflichtig).</div>";
     var k=x.k||0,f=k>=s.n;
-    h+="<div class='zaehler'><button type='button' data-akt='minus' aria-label='Eine Probe weniger'>−</button><button type='button' data-akt='plus' aria-label='Eine Probe mehr'>+</button><span class='stand"+(f?" fertig":"")+"' aria-live='polite'>"+(f?"✓ ":"")+"entnommen "+k+" von "+s.n+"</span></div>";
+    h+="<div class='zaehler'><button type='button' data-akt='minus' aria-label='Eine Probe weniger'>−</button><span class='stand"+(f?" fertig":"")+"' aria-live='polite'>"+(f?"✓ ":"")+k+" von "+s.n+"<small>entnommen</small></span><button type='button' data-akt='plus' aria-label='Eine Probe mehr'>+</button></div>";
   }else h+="<p class='mute' style='margin:8px 0 0'>"+(x.typ==="a"?"Stufe wählen: Wie einheitlich ist das Material?":"Volumen in m³ eingeben oder aus Masse und Dichte berechnen.")+"</p>";
-  h+="<div class='fuss'><span></span><button type='button' class='weg' data-akt='weg'>Entfernen</button></div></div>";
+  h+="</div>";
   return h;
 }
 function zeige(fokusId){
