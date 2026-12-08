@@ -2,12 +2,13 @@
 
 Schulungstool zur Probenplanung für Asbest nach Brandereignissen und für Schadstoffkataster.
 
+- **Vor Ort (Handy):** je Asbest-Einheit (Standardumfang) oder Haufwerk (LAGA PN 98, Staffel wie im LabelKit-Probenrechner) die Probenzahl bestimmen und beim Entnehmen mitzählen; Liste teilen oder kopieren. Als App installierbar und offline nutzbar, startet installiert direkt in „Vor Ort“.
 - **Fallszenarien:** je Material entscheiden (beproben, ohne Probe einstufen, nicht beproben), Trefferwahrscheinlichkeit wählen, Probenzahl eintragen, Rückmeldung lesen.
 - **Probenzahl-Rechner:** Trefferwahrscheinlichkeit und Ziel-Aussagesicherheit ergeben Einzel- und Mischproben.
 - **Gefährdungsbeurteilung:** Vorlage für die Probenahme an asbestverdächtigen Materialien. Büro-Grundvorlage vorausgefüllt, je Objekt ergänzen, drucken oder als PDF speichern. Der Entwurf bleibt nur im Browser.
 - **Merkblatt:** Ablauf, Regeln für Mischproben, Quellen.
 
-Eine einzelne Datei (`index.html`), ohne externe Abhängigkeiten. Gespeichert wird nur im Browser, welche Fälle bearbeitet wurden; keine Ergebnisse je Person.
+Eine einzelne Datei (`index.html`) ohne externe Abhängigkeiten, dazu `manifest.webmanifest`, `sw.js` und Icons für die Offline-App. Gespeichert wird nur im Browser: welche Fälle bearbeitet wurden (keine Ergebnisse je Person), die Vor-Ort-Liste und der Entwurf der Gefährdungsbeurteilung.
 
 ## Fachlicher Stand
 
@@ -19,6 +20,7 @@ Die Fälle sind erfunden und enthalten keine Kundendaten.
 
 ## Versionen
 
+- **1.4.0** (08.12.2026): Reiter „Vor Ort“ fürs Handy (Asbest-Einheiten und Haufwerke nach PN 98 mit Zähler), installierbare Offline-App, Start im zuletzt benutzten Reiter.
 - **1.3.0** (08.12.2026): neuer Reiter „Gefährdungsbeurteilung“ (Vorlage Probenahme, druckbar), Hinweis im Merkblatt.
 - **1.2.0** (08.12.2026): Probenzahl-Rechner erklärend neu gegliedert: Material als Karte mit Beispielen wählen, Ergebnis in Worten (Proben, Mischproben, wie oft Asbest übersehen würde), Balken je Probenzahl, Prüfung bereits genommener Proben, Rechenweg zum Aufklappen.
 - **1.1.0** (08.12.2026): Fälle werten nach Standardumfang, Rechner ohne Rundungsfehler und mit Mindestzahl 2, feste Punktzahl je Fall, Sonderprobe als eigene Auswahl, sichtbarer Tastaturfokus und Pfeiltasten in den Reitern, Speicherschlüssel `asbestkit-v1` (alter Stand wird übernommen).
