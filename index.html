@@ -729,9 +729,14 @@ function zeigeFall(f){
 
 /* Rechner (1.10.0: fürs Handy – Stufe antippen, Zähler, Übernahme nach „Vor Ort“). Stufe und Zähler bleiben auf dem Gerät. */
 var RKEY="asbestkit-rechner-v1",R;try{R=JSON.parse(localStorage.getItem(RKEY))}catch(e){}
-if(!R||!STANDARD[R.p])R={p:50,m:0};R.m=Math.max(0,Math.min(200,Math.floor(+R.m)||0));
+var RMAX=500;   /* wie noetig(): größter Umfang, den das Rechenmodell liefert (1 %, 99 %: 459) */
+if(!R||!STANDARD[R.p])R={p:50,m:0};R.m=Math.max(0,Math.min(RMAX,Math.floor(+R.m)||0));
 function rSichere(){try{localStorage.setItem(RKEY,JSON.stringify(R))}catch(e){}}
 var rp=document.getElementById("rp"),rz=document.getElementById("rz");
+/* eigener Wert und Ziel gehören zum Zählerstand: mit speichern und wiederherstellen, sonst würde derselbe Stand nach dem Neuladen mit einer anderen Stufe bewertet */
+if(+R.eig>=1&&+R.eig<=99){rp.value=String(R.eig);document.getElementById("reigen").open=true}else R.eig="";
+if(["90","95","99"].indexOf(String(R.z))>=0)rz.value=String(R.z);
+function rMerkeEigen(){var v=+rp.value;R.eig=v>=1&&v<=99?v:"";R.z=rz.value}
 function zahl(x){return x.toLocaleString("de-DE")}
 function restText(p,n){
   var miss=Math.pow(1-p/100,n);
@@ -776,15 +781,15 @@ function rInfoWeg(){var i=document.getElementById("rvoinfo");i.dataset.fest="";i
 document.getElementById("rstufen").addEventListener("click",function(e){
   var b=e.target.closest("button[data-rs]");if(!b)return;
   if(R.p!==+b.dataset.rs||rp.value!==""){R.p=+b.dataset.rs;R.m=0}
-  rp.value="";document.getElementById("rpfehler").hidden=true;rSichere();rInfoWeg();rechne();
+  rp.value="";document.getElementById("rpfehler").hidden=true;rMerkeEigen();rSichere();rInfoWeg();rechne();
 });
-document.getElementById("unplus").onclick=function(){R.m=Math.min(200,R.m+1);rSichere();rInfoWeg();rechne()};
+document.getElementById("unplus").onclick=function(){R.m=Math.min(RMAX,R.m+1);rSichere();rInfoWeg();rechne()};
 document.getElementById("unminus").onclick=function(){R.m=Math.max(0,R.m-1);rSichere();rInfoWeg();rechne()};
-rz.oninput=rechne;
+rz.oninput=function(){rMerkeEigen();rSichere();rechne()};
 rp.oninput=function(){
   var v=+rp.value,ok=v>=1&&v<=99;
   document.getElementById("rpfehler").hidden=ok||rp.value===""&&!rp.validity.badInput;
-  rInfoWeg();rechne();
+  rMerkeEigen();rSichere();rInfoWeg();rechne();
 };
 document.getElementById("rvorort").onclick=function(){
   var i=document.getElementById("rvoinfo"),nm=document.getElementById("rname");
