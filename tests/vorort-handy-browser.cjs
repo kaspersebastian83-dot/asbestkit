@@ -135,9 +135,16 @@ const shots = process.env.SHOTS || '';
     assert.equal(d.format, 'asbestkit-probenahme'); assert.equal(d.fassung, 1);
     assert.deepEqual(Object.keys(d), ['format', 'fassung', 'id', 'erstellt', 'app', 'kopf', 'einheiten']);
     assert.equal(d.einheiten.length, 2);
-    assert.deepEqual(d.einheiten[0], {id: d.einheiten[0].id, bauteil: 'Wandputz', raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['brandbeaufschlagt'], foto: '', analog: '', bemerkung: '', stufe: 80, einzelproben: 4, mischproben: 1, entnommen: 4});
-    assert.equal(d.einheiten[1].mischproben, 2);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.14.0');
+    assert.deepEqual(d.einheiten[0], {id: d.einheiten[0].id, bauteil: 'Wandputz', raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['brandbeaufschlagt'], foto: '', analog: '', bemerkung: '', stufe: 80, einzelproben: 4, mischproben: 1, entnommen: 4, jeMischprobe: [4]});
+    assert.equal(d.einheiten[1].mischproben, 2); assert.equal(d.einheiten[1].jeMischprobe.length, 2);   // 1.15.0: Beutel-Zähler als Zusatzfeld
+    // 1.15.0: Proben für den Auftrag – Einzelproben einzeln, je Mischprobe eine „leere“ Probe
+    assert.equal(await page.locator('#voauftrag summary').textContent(), 'Proben für den Auftrag (' + (d.einheiten[0].einzelproben + 1 + d.einheiten[1].einzelproben + 2) + ')');
+    const zeilen = await page.locator('#voauftragliste li').allTextContents();
+    assert.match(zeilen[0], /^Probe 1–4Wandputz · 4 Einzelproben Etikett, zurückgestellt$/);
+    assert.match(zeilen[1], /^Probe 5Mischprobe aus Proben 1–4 ohne Etikett, wird untersucht$/);
+    assert.match(zeilen[3], /Mischprobe aus Proben 6–\d+ \(1\/2\)/);
+    assert.match(await page.locator('#volkinfo').textContent(), /→ \d+ Einzelproben und 3 Mischproben im Auftrag/);
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.15.0');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
