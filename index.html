@@ -52,7 +52,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.19.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.20.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -135,6 +135,15 @@ html.blatt-offen,html.blatt-offen body{overflow:hidden}
 .vo-status{display:inline-block;border-radius:999px;padding:3px 11px;font-size:.84em;font-weight:700;margin:2px 0 6px;background:var(--ok);color:var(--okl)}
 .vo-status.s-y{background:var(--gelbbg);color:var(--gelbt)}.vo-status.s-r{background:var(--bad);color:var(--badl)}
 .pf.fehlt>span:first-child{color:var(--mute)}
+#tab-vorort .pf.fehlt[data-matrixfeld]:not(.mx-textpflicht)>input[type=text]{border-color:var(--line2);background:var(--card);box-shadow:none}   /* 1.20.0: Text ist freiwillig, gelb nur bei „passt nichts“ */
+.mx-vor{display:flex;align-items:center;gap:10px;border:2px solid var(--blue);background:var(--blue2);border-radius:14px;padding:9px 10px 9px 12px}
+.mx-t{flex:1;min-width:0}.mx-t small{display:block;color:var(--mute);font-size:.8em;line-height:1.3}.mx-t b{display:block;font-size:1.18em;line-height:1.25;color:var(--ink)}
+.mx-vor button{border:0;background:var(--blue);color:var(--bg);font:inherit;font-weight:700;border-radius:10px;padding:10px 13px;min-height:44px;white-space:nowrap;cursor:pointer}
+.mx-gew{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line2);background:var(--card);border-radius:12px;padding:7px 8px 7px 12px}
+.mx-h{color:var(--pg);font-weight:800;font-size:1.1em}.mx-gew .mx-t small{font-size:.76em}
+.mx-aendern,.mx-link{border:0;background:none;color:var(--blue);font:inherit;font-weight:600;cursor:pointer;min-height:40px;padding:6px 8px}
+.mx-link{display:block;padding:8px 0 2px;text-align:left}
+.chips button.mx-nichts{border-style:dashed;color:var(--mute)}.chips button.mx-nichts[aria-pressed=true]{color:var(--blue)}
 .chips button.vorschlag{border-style:dashed;border-color:var(--blue)}.chips button.vorschlag small{font-size:.74em;font-weight:700;color:var(--blue);margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
 /* 1.17.0 Pflichtangaben wie LabelKit (in allen Spektron-Apps gleich, Wunsch Dr. S 15.12.2026): leeres Pflichtfeld warm gelb mit Balken links,
    ausgefüllt wieder normal; nichts wird blockiert. Auswahlfelder (Stufe, Bindung, Zustand) bekommen den Ton als Fläche. */
@@ -1131,7 +1140,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.19.0";
+var VERSION="1.20.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1394,7 +1403,7 @@ var MATRIX=["Faserzementprodukte (z.B. Eternit)","Promabest (Leichtbauplatten)",
 var MATRIX_KURZ={"Faserzementprodukte (z.B. Eternit)":"Faserzement","Promabest (Leichtbauplatten)":"Promabest","Cushion-Vinyl (Bodenbelag)":"Cushion-Vinyl",
   "Fußbodenplatten (Flexplatten)":"Flexplatten","Rohrisolierungen (Diatomeen-Basis)":"Rohr, Diatomeen","Rohrisolierungen (Gips-Basis)":"Rohr, Gips",
   "Bituminöse Proben / Kleber":"Bitumen / Kleber","Putze / Spachtelmassen":"Putz / Spachtel"};
-var MATRIX_OFT=["Putze / Spachtelmassen","Bituminöse Proben / Kleber","Faserzementprodukte (z.B. Eternit)","Fußbodenplatten (Flexplatten)","Kitte","Estriche"],MATRIX_ALLE=false;
+var MATRIX_OFT=["Putze / Spachtelmassen","Bituminöse Proben / Kleber","Faserzementprodukte (z.B. Eternit)","Fußbodenplatten (Flexplatten)","Kitte","Estriche"],MX_OFFEN=0;   /* 1.20.0: Liste nur für die Einheit offen, deren „Andere Matrix wählen“ angetippt wurde */
 var MATRIX_REGELN=[
   [/putz|spachtel|gips/i,"Putze / Spachtelmassen"],[/fliesenkleber|dünnbett|duennbett|mauerkleber|porenbeton/i,"Putze / Spachtelmassen"],
   [/ausgleich/i,"Ausgleichsmassen"],[/estrich|steinholz|magnesit/i,"Estriche"],
@@ -1407,20 +1416,35 @@ function matrixKurz(m){return MATRIX_KURZ[m]||m}
 function matrixVorschlag(x){var t=String(x.name||"")+" "+String(x.raum||"");for(var i=0;i<MATRIX_REGELN.length;i++)if(MATRIX_REGELN[i][0].test(t))return MATRIX_REGELN[i][1];return ""}
 /* 1.19.0 Bauteil und Matrix in einem Feld (Wunsch Dr. S 15.12.2026): Matrix-Chips wählen, Text „genauer“ freiwillig.
    „anderes“ = Material ohne passende Matrix → Text Pflicht, Matrix wählt LabelKit. Ohne Text geht der Kurzname als Bauteil an LabelKit (Etikett). */
+/* 1.20.0 (Wahl Dr. S 15.12.2026, Variante A): Vorschlag groß mit „✓ Übernehmen“, übrige Matrizes erst nach „Andere Matrix wählen“,
+   nach der Wahl nur eine Zeile mit „ändern“. „passt nichts …“ (früher „anderes …“) blendet den Vorschlag nicht mehr aus. */
 function matrixChipsHtml(x){
-  var v=x.matrix||"",an=!!x.mxanders,vor=(v||an)?"":matrixVorschlag(x),alle=MATRIX_ALLE||(v&&MATRIX_OFT.indexOf(v)<0);
-  var l=alle?MATRIX_OFT.concat(MATRIX.filter(function(m){return MATRIX_OFT.indexOf(m)<0})):MATRIX_OFT.slice();
+  var v=x.matrix||"",an=!!x.mxanders,vor=v?"":matrixVorschlag(x),offen=MX_OFFEN===x.id,h="<div class='mx-wahl' data-mxchips='1'>";
+  var link=function(a,t){return "<button type='button' class='mx-link' "+a+">"+t+"</button>"};
+  if(!offen&&(v||an)){
+    h+="<div class='mx-gew' data-mxgew='1'><span class='mx-h' aria-hidden='true'>✓</span><span class='mx-t'><b>"+(v?esc(matrixKurz(v)):"Passt nichts")+"</b><small>"+(v?esc(v):"Matrix wählst du in LabelKit")+"</small></span>"
+      +"<button type='button' class='mx-aendern' data-mxaendern='1' aria-label='Matrix ändern'>ändern</button></div>";
+    if(an&&vor)h+=link("data-umx='"+esc(vor)+"'","Vorschlag übernehmen: "+esc(matrixKurz(vor)));
+    return h+"</div>";
+  }
+  if(!offen&&vor){
+    var aus=nameVon(x)&&matrixVorschlag({name:x.name})===vor?nameVon(x):String(x.raum||"").trim();
+    h+="<div class='mx-vor'><span class='mx-t'><small>Vorschlag aus „"+esc(aus)+"“</small><b>"+esc(matrixKurz(vor))+"</b></span>"
+      +"<button type='button' class='vorschlag' data-umx='"+esc(vor)+"' title='"+esc(vor)+"' aria-label='"+esc(matrixKurz(vor))+" übernehmen (Vorschlag)'>✓ Übernehmen</button></div>";
+    return h+link("data-mxmehr='1' aria-expanded='false'","Andere Matrix wählen ▾")+"</div>";
+  }
+  var l=offen?MATRIX_OFT.concat(MATRIX.filter(function(m){return MATRIX_OFT.indexOf(m)<0})):MATRIX_OFT.slice();
   if(v&&l.indexOf(v)<0)l.push(v);   /* unbekannter Wert (z. B. aus einer späteren Fassung) bleibt sichtbar */
-  if(vor&&l.indexOf(vor)<0)l.unshift(vor);
-  return "<div class='chips' role='group' aria-label='Material (Matrix fürs Labor)' data-mxchips='1'>"+l.map(function(m){return "<button type='button' data-umx='"+esc(m)+"' title='"+esc(m)+"' aria-pressed='"+(m===v)+"'"+(m===vor?" class='vorschlag' aria-label='"+esc(matrixKurz(m))+" (Vorschlag aus dem Text)'":"")+">"+esc(matrixKurz(m))+(m===vor?"<small>Vorschlag</small>":"")+"</button>"}).join("")
-    +(alle?"":"<button type='button' data-mxmehr='1' aria-expanded='false'>mehr …</button>")
-    +"<button type='button' data-mxanders='1' aria-pressed='"+an+"' title='Material passt zu keiner Matrix – Matrix wird in LabelKit gewählt'>anderes …</button></div>";
+  if(vor){l=l.filter(function(m){return m!==vor});l.unshift(vor)}
+  h+="<div class='chips' role='group' aria-label='Matrix fürs Labor'>"+l.map(function(m){return "<button type='button' data-umx='"+esc(m)+"' title='"+esc(m)+"' aria-pressed='"+(m===v)+"'"+(m===vor?" class='vorschlag' aria-label='"+esc(matrixKurz(m))+" (Vorschlag)'":"")+">"+esc(matrixKurz(m))+(m===vor?"<small>Vorschlag</small>":"")+"</button>"}).join("")
+    +(offen?"<button type='button' class='mx-nichts' data-mxanders='1' aria-pressed='"+an+"' title='Material passt zu keiner Matrix – Matrix wird in LabelKit gewählt'>passt nichts …</button>":"")+"</div>";
+  return h+(offen?link("data-mxzu='1'","Zuklappen ▴"):link("data-mxmehr='1' aria-expanded='false'","Andere Matrix wählen ▾"))+"</div>";
 }
 function materialTipp(x){return x.mxanders?"Material bitte eintragen. Die Matrix wählst du dann in LabelKit."
-  :"Die Auswahl legt in LabelKit den Untersuchungsparameter fest. Ohne Text steht der Kurzname auf dem Etikett."}
+  :"Text freiwillig, steht auf dem Etikett. Ohne Text steht dort der Kurzname der Matrix."}
 function materialFeldHtml(x,fl){
   var an=!!x.mxanders;
-  return "<div class='pf pf-wahl"+fl+"' data-matrixfeld='1'><span>Bauteil / Material</span>"+matrixChipsHtml(x)
+  return "<div class='pf pf-wahl"+fl+(an?" mx-textpflicht":"")+"' data-matrixfeld='1'><span>Bauteil / Material</span>"+matrixChipsHtml(x)
     +"<input type='text' data-f='name' value='"+esc(x.name)+"' placeholder='"+(an?"Material eintragen":"genauer, z. B. Fliesenkleber Bad (freiwillig)")+"' aria-label='"+(an?"Material":"Bauteil genauer (freiwillig)")+"' enterkeyhint='done' autocomplete='off'>"
     +"<span class='tipp' data-mxtipp='1'>"+materialTipp(x)+"</span></div>";
 }
@@ -1601,7 +1625,7 @@ function blattKopf(){   /* beim Tippen: nur Titelzeile, Status und Liste, Karte 
 var zuletztFokus=null;
 function oeffne(id){
   if(BLATT==null){zuletztFokus=document.activeElement;try{history.pushState({akBlatt:1},"")}catch(e){}}
-  BLATT=id;zeigeBlatt();
+  BLATT=id;MX_OFFEN=0;zeigeBlatt();
   var kn=BI.querySelector(".blatt-koerper");if(kn)kn.scrollTop=0;
   var b=BI.querySelector(".bx");if(b)b.focus({preventScroll:true});
 }
@@ -1701,9 +1725,11 @@ function klick(e){
       setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.classList.remove("sicher");sp.textContent="✕";b.setAttribute("aria-label","Foto "+fn+" löschen")}},4000);return}
     fotoWeg(x,fn);return}
   if(b.dataset.rmehr){RAUM_ALLE=true;zeigeBlatt();var r1=BI.querySelector("[data-urm][data-w='"+RAUM.filter(function(r){return RAUM_KURZ.indexOf(r)<0})[0]+"']");if(r1)r1.focus({preventScroll:true});return}
-  if(b.dataset.umx){x.matrix=x.matrix===b.dataset.umx?"":b.dataset.umx;if(x.matrix)delete x.mxanders;sichere();zeige();return}
-  if(b.dataset.mxanders){if(x.mxanders)delete x.mxanders;else{x.mxanders=true;x.matrix=""}sichere();zeige();if(x.mxanders&&!nameVon(x)){var ni=BI.querySelector("[data-matrixfeld] input[data-f=name]");if(ni)ni.focus({preventScroll:true})}return}
-  if(b.dataset.mxmehr){MATRIX_ALLE=true;zeigeBlatt();var m1=BI.querySelector("[data-umx='"+MATRIX.filter(function(m){return MATRIX_OFT.indexOf(m)<0})[0]+"']");if(m1)m1.focus({preventScroll:true});return}
+  if(b.dataset.umx){x.matrix=x.matrix===b.dataset.umx?"":b.dataset.umx;if(x.matrix){delete x.mxanders;MX_OFFEN=0}sichere();zeige();return}
+  if(b.dataset.mxaendern){MX_OFFEN=x.id;zeigeBlatt();var c1=BI.querySelector("[data-mxchips] button");if(c1)c1.focus({preventScroll:true});return}
+  if(b.dataset.mxzu){MX_OFFEN=0;zeigeBlatt();return}
+  if(b.dataset.mxanders){if(x.mxanders)delete x.mxanders;else{x.mxanders=true;x.matrix="";MX_OFFEN=0}sichere();zeige();if(x.mxanders&&!nameVon(x)){var ni=BI.querySelector("[data-matrixfeld] input[data-f=name]");if(ni)ni.focus({preventScroll:true})}return}
+  if(b.dataset.mxmehr){MX_OFFEN=x.id;zeigeBlatt();var m1=BI.querySelector("[data-mxchips] .chips button");if(m1)m1.focus({preventScroll:true});return}
   if(b.dataset.ug){x.raum=x.raum===b.dataset.w?"":b.dataset.w;sichere();zeige();return}
   if(b.dataset.ugs||b.dataset.urm){var t=raumTeile(x.raum);
     if(b.dataset.ugs)t.gs=t.gs===b.dataset.w?"":b.dataset.w;else t.rm=t.rm===b.dataset.w?"":b.dataset.w;

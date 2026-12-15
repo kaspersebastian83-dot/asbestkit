@@ -1,4 +1,4 @@
-// AsbestKit 1.19.0 – Pflichtfelder in „Vor Ort“ gelb wie in LabelKit: leer gelb, ausgefüllt normal, nichts blockiert.
+// AsbestKit 1.20.0 – Pflichtfelder in „Vor Ort“ gelb wie in LabelKit: leer gelb, ausgefüllt normal, nichts blockiert.
 // node tests/vorort-pflicht-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
@@ -38,17 +38,25 @@ const shots = process.env.SHOTS || '';
     assert.equal(await gelb(pf('Bindung')), true, 'Auswahlfeld als Fläche gelb');
     assert.doesNotMatch(await pf('Foto-Nr. (andere Kamera)').getAttribute('class'), /fehlt/, 'freiwillig bleibt normal');
     if (shots) await page.screenshot({path: path.join(shots, `pflicht-neu-${name}.png`)});
+    // 1.20.0: ohne Vorschlag die 6 häufigsten Matrizes, Rest hinter „Andere Matrix wählen“
+    assert.equal(await blatt.locator('[data-mxchips] .chips [data-umx]').count(), 6);
+    assert.equal(await blatt.locator('[data-mxanders]').count(), 0, '„passt nichts“ erst in der offenen Liste');
     // beim Tippen geht Gelb sofort weg (Karte zeichnet nicht neu)
     await blatt.locator('input[data-f="name"]').fill('Fliesenkleber');
-    // 1.18.0: Matrix-Vorschlag folgt dem Text beim Tippen, „mehr …“ zeigt alle 16 Materialien
+    // 1.18.0: Matrix-Vorschlag folgt dem Text beim Tippen; 1.20.0: groß mit „✓ Übernehmen“, Liste eingeklappt
     assert.equal(await blatt.locator('[data-umx].vorschlag').getAttribute('data-umx'), 'Putze / Spachtelmassen');
     await blatt.locator('input[data-f="name"]').fill('Bitumenkleber');
     assert.equal(await blatt.locator('[data-umx].vorschlag').getAttribute('data-umx'), 'Bituminöse Proben / Kleber');
     await blatt.locator('input[data-f="name"]').fill('Fliesenkleber');
-    assert.equal(await blatt.locator('.chips [data-umx]').count(), 6);
+    assert.equal(await blatt.locator('[data-mxchips] .chips').count(), 0);
+    assert.match(await blatt.locator('.mx-vor').textContent(), /Vorschlag aus „Fliesenkleber“Putz \/ Spachtel/);
     await blatt.locator('[data-mxmehr]').click();
     assert.equal(await blatt.locator('.chips [data-umx]').count(), 16);
-    // 1.19.0: Bauteil und Matrix in einem Feld – Text allein reicht nicht, es braucht einen Chip
+    assert.equal(await blatt.locator('.chips [data-umx]').first().getAttribute('data-umx'), 'Putze / Spachtelmassen', 'Vorschlag zuerst');
+    assert.equal(await blatt.locator('.chips [data-mxanders]').count(), 1);
+    await blatt.locator('[data-mxzu]').click();
+    assert.equal(await blatt.locator('[data-mxchips] .chips').count(), 0, 'wieder eingeklappt');
+    // 1.20.0: Bauteil und Matrix in einem Feld – Text allein reicht nicht, es braucht einen Chip
     assert.match(await pf('Bauteil / Material').getAttribute('class'), /fehlt/);
     assert.equal(await blatt.locator('[data-matrixfeld] input[data-f="name"]').count(), 1, 'Textfeld im selben Feld');
     await blatt.locator('[data-p="80"]').click();
@@ -62,7 +70,7 @@ const shots = process.env.SHOTS || '';
     await blatt.locator('[data-urm="raum"][data-w="Flur"]').click();
     await blatt.locator('[data-uk="zustand"][data-o="intakt"]').click();
     assert.equal(await gelb(blatt.locator('[data-matrixfeld]')), true, 'Bauteil / Material gelb ohne Chip');
-    await blatt.locator('.chips [data-umx="Putze / Spachtelmassen"]').click();
+    await blatt.locator('[data-umx].vorschlag').click();
     assert.match(await page.locator('#voblatt-st').textContent(), /Vollständig/);
     assert.equal(await blatt.locator('.pf.fehlt').count(), 0, 'nichts mehr gelb');
     // Chip ohne Text: Kurzname wird Bauteil (Etikett), Text bleibt freiwillig
@@ -73,11 +81,12 @@ const shots = process.env.SHOTS || '';
     const V = () => page.evaluate(() => JSON.parse(localStorage.getItem('asbestkit-vorort-v1')).e[0]);
     await blatt.locator('input[data-f="name"]').fill('Fliesenkleber Bad');
     assert.match(await page.locator('.vz').first().textContent(), /Einheit 1 · Fliesenkleber Bad.*Putz \/ Spachtel/);
-    // „anderes …“: Material ohne passende Matrix → Text Pflicht, keine Matrix an LabelKit
+    // „passt nichts …“: Material ohne passende Matrix → Text Pflicht, keine Matrix an LabelKit
     await blatt.locator('input[data-f="name"]').fill('');
+    await blatt.locator('[data-mxaendern]').click();
+    assert.equal(await blatt.locator('.chips [data-umx][aria-pressed="true"]').getAttribute('data-umx'), 'Putze / Spachtelmassen');
     await blatt.locator('[data-mxanders]').click();
-    assert.equal(await blatt.locator('[data-mxanders]').getAttribute('aria-pressed'), 'true');
-    assert.equal(await blatt.locator('.chips [data-umx][aria-pressed="true"]').count(), 0);
+    assert.match(await blatt.locator('[data-mxgew]').textContent(), /Passt nichtsMatrix wählst du in LabelKit/);
     assert.match(await page.locator('#voblatt-st').textContent(), /Fast fertig – Bauteil fehlt/);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.f), 'name', 'Textfeld bekommt den Fokus');
     if (shots) await page.screenshot({path: path.join(shots, `anderes-${name}.png`)});
@@ -85,8 +94,11 @@ const shots = process.env.SHOTS || '';
     assert.match(await page.locator('#voblatt-st').textContent(), /Vollständig/);
     let x = await V(); assert.equal(x.matrix, ''); assert.equal(x.mxanders, true);
     assert.doesNotMatch(await page.locator('.vz').first().textContent(), /Putz/);
-    await blatt.locator('.chips [data-umx="Putze / Spachtelmassen"]').click();
-    assert.equal(await blatt.locator('[data-mxanders]').getAttribute('aria-pressed'), 'false', 'Chip hebt „anderes“ auf');
+    // Einheit mit „passt nichts“, deren Text zu einer Matrix passt (wie „Deckenputz hinten“): Vorschlag bleibt sichtbar
+    await blatt.locator('input[data-f="name"]').fill('Deckenputz hinten');
+    assert.match(await blatt.locator('[data-mxchips] .mx-link').textContent(), /Vorschlag übernehmen: Putz \/ Spachtel/);
+    await blatt.locator('[data-mxchips] .mx-link').click();
+    assert.match(await blatt.locator('[data-mxgew]').textContent(), /Putz \/ Spachtel/);
     x = await V(); assert.equal(x.matrix, 'Putze / Spachtelmassen'); assert.equal('mxanders' in x, false);
     await blatt.getByRole('button', {name: '✓ Fertig'}).click();
     // Protokollkopf: Datum vorbelegt, Labor und Probenehmer leer → gelb

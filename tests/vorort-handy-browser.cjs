@@ -45,11 +45,15 @@ const shots = process.env.SHOTS || '';
     assert.match(await page.locator('#voblatt-st').textContent(), /Fast fertig – Zustand und Matrix fehlen/);
     await blatt.locator('[data-uk="zustand"][data-o="brandbeaufschlagt"]').click();
     assert.match(await page.locator('#voblatt-st').textContent(), /Fast fertig – Matrix fehlt/);
-    // 1.18.0/1.19.0: Matrix-Vorschlag aus dem Text, nur angeboten; ohne Chip fehlt die Matrix
+    // 1.18.0/1.20.0: Matrix-Vorschlag aus dem Text, nur angeboten; ohne Chip fehlt die Matrix
     assert.equal(await blatt.locator('[data-umx].vorschlag').getAttribute('data-umx'), 'Putze / Spachtelmassen');
-    assert.equal(await blatt.locator('.chips [data-umx][aria-pressed="true"]').count(), 0, 'nie vorgewählt');
+    assert.equal(await blatt.locator('[data-mxgew]').count(), 0, 'nie vorgewählt');
+    // 1.20.0: Vorschlag groß mit „✓ Übernehmen“, übrige Matrizes eingeklappt; nach der Wahl eine Zeile mit „ändern“
+    assert.match(await blatt.locator('.mx-vor').textContent(), /Vorschlag aus „Wandputz“Putz \/ Spachtel✓ Übernehmen/);
+    assert.equal(await blatt.locator('[data-mxchips] .chips').count(), 0, 'Rest eingeklappt');
     await blatt.locator('[data-umx].vorschlag').click();
-    assert.equal(await blatt.locator('.chips [data-umx][aria-pressed="true"]').textContent(), 'Putz / Spachtel');
+    assert.match(await blatt.locator('[data-mxgew]').textContent(), /✓Putz \/ SpachtelPutze \/ Spachtelmassenändern/);
+    assert.equal(await blatt.locator('[data-mxchips] [data-umx]').count(), 0, 'nach der Wahl nur eine Zeile');
     assert.match(await page.locator('#voblatt-st').textContent(), /Vollständig/);
     await blatt.locator('.zaehler [data-akt="plus"]').click();
     if (shots) await page.screenshot({path: path.join(shots, `karte-${name}.png`)});
@@ -139,8 +143,9 @@ const shots = process.env.SHOTS || '';
     assert.equal(await page.locator('#voprotfelder button[data-kk="verpackung"][data-o="Einzelproben einzeln verpackt"]').getAttribute('aria-pressed'), 'true');
     // Übergabe: Format unverändert (Fassung 1), Felder wie bisher
     await page.locator('.vo-kachel[data-art="a"]').click();
-    // 1.19.0: Einheit 2 als „anderes …“ (Material ohne passende Matrix) – Text bleibt Bauteil, kein Feld matrix
+    // 1.20.0: Einheit 2 als „passt nichts …“ (Material ohne passende Matrix) – Text bleibt Bauteil, kein Feld matrix
     await page.locator('.vz').nth(1).locator('.vz-auf').click();
+    await blatt.locator('[data-mxmehr]').click();
     await blatt.locator('[data-mxanders]').click();
     await blatt.getByRole('button', {name: '✓ Fertig'}).click();
     const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => { navigator.canShare = undefined; document.getElementById('volabelkit').click(); })]);
@@ -160,7 +165,7 @@ const shots = process.env.SHOTS || '';
     assert.match(zeilen[1], /^Probe 5Mischprobe aus Proben 1–4 ohne Etikett, wird untersucht$/);
     assert.match(zeilen[3], /Mischprobe aus Proben 6–\d+ \(1\/2\)/);
     assert.match(await page.locator('#volkinfo').textContent(), /→ \d+ Einzelproben und 3 Mischproben im Auftrag/);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.19.0');
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.20.0');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
