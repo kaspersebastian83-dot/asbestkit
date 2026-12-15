@@ -1,4 +1,4 @@
-// AsbestKit 1.18.0 – Projekt-Nr. mit Komma aus älteren Fassungen wird beim Laden zum Punkt (Liste und Checkliste ziehen mit),
+// AsbestKit 1.19.0 – Projekt-Nr. mit Komma aus älteren Fassungen wird beim Laden zum Punkt (Liste und Checkliste ziehen mit),
 // Version im Kopfband, Hinweis „Neue Version – laden“. node tests/vorort-nr-komma-browser.cjs   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');

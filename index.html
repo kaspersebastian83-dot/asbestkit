@@ -52,7 +52,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.18.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.19.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -1131,7 +1131,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.18.0";
+var VERSION="1.19.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1365,7 +1365,7 @@ function auftragZeilen(liste,mitName){
   var h="",i=0;
   while(i<liste.length){var a=liste[i];
     if(!a.mp){var e=i;while(e+1<liste.length&&!liste[e+1].mp&&liste[e+1].x===a.x&&liste[e+1].i===a.i)e++;var b=liste[e];
-      h+="<li><span class='pn'>Probe "+bereich(a.nr,b.nr)+"</span><span>"+(mitName?esc(String(a.x.name||"").trim()||titel(a.x))+" · ":"")+(b.nr>a.nr?(b.nr-a.nr+1)+" Einzelproben":"Einzelprobe")+" <span class='wz'>Etikett, zurückgestellt</span></span></li>";i=e+1;continue}
+      h+="<li><span class='pn'>Probe "+bereich(a.nr,b.nr)+"</span><span>"+(mitName?esc(bauteilVon(a.x)||titel(a.x))+" · ":"")+(b.nr>a.nr?(b.nr-a.nr+1)+" Einzelproben":"Einzelprobe")+" <span class='wz'>Etikett, zurückgestellt</span></span></li>";i=e+1;continue}
     h+="<li class='mp'><span class='pn'>Probe "+a.nr+"</span><span>Mischprobe aus Proben "+bereich(a.von,a.bis)+(a.anz>1?" <span class='wz'>("+(a.i+1)+"/"+a.anz+")</span>":"")+" <span class='wz'>ohne Etikett, wird untersucht"+(a.geplant?" · Einzelproben nach Plan, noch nicht gezählt":"")+"</span></span></li>";i++}
   return "<ol class='ak-auftrag'>"+h+"</ol>";
 }
@@ -1405,23 +1405,34 @@ var MATRIX_REGELN=[
   [/farbe|anstrich|beschichtung/i,"Farben"]];
 function matrixKurz(m){return MATRIX_KURZ[m]||m}
 function matrixVorschlag(x){var t=String(x.name||"")+" "+String(x.raum||"");for(var i=0;i<MATRIX_REGELN.length;i++)if(MATRIX_REGELN[i][0].test(t))return MATRIX_REGELN[i][1];return ""}
-function matrixFeldHtml(x){
-  var v=x.matrix||"",vor=v?"":matrixVorschlag(x),alle=MATRIX_ALLE||(v&&MATRIX_OFT.indexOf(v)<0);
+/* 1.19.0 Bauteil und Matrix in einem Feld (Wunsch Dr. S 15.12.2026): Matrix-Chips wählen, Text „genauer“ freiwillig.
+   „anderes“ = Material ohne passende Matrix → Text Pflicht, Matrix wählt LabelKit. Ohne Text geht der Kurzname als Bauteil an LabelKit (Etikett). */
+function matrixChipsHtml(x){
+  var v=x.matrix||"",an=!!x.mxanders,vor=(v||an)?"":matrixVorschlag(x),alle=MATRIX_ALLE||(v&&MATRIX_OFT.indexOf(v)<0);
   var l=alle?MATRIX_OFT.concat(MATRIX.filter(function(m){return MATRIX_OFT.indexOf(m)<0})):MATRIX_OFT.slice();
   if(v&&l.indexOf(v)<0)l.push(v);   /* unbekannter Wert (z. B. aus einer späteren Fassung) bleibt sichtbar */
   if(vor&&l.indexOf(vor)<0)l.unshift(vor);
-  var h="<div class='pf pf-wahl"+(v?"":" fehlt")+"' data-matrixfeld='1'><span>Matrix (Labor)</span>";
-  h+="<div class='chips' role='group' aria-label='Matrix'>"+l.map(function(m){return "<button type='button' data-umx='"+esc(m)+"' title='"+esc(m)+"' aria-pressed='"+(m===v)+"'"+(m===vor?" class='vorschlag' aria-label='"+esc(matrixKurz(m))+" (Vorschlag aus dem Bauteil)'":"")+">"+esc(matrixKurz(m))+(m===vor?"<small>Vorschlag</small>":"")+"</button>"}).join("")
-    +(alle?"":"<button type='button' data-mxmehr='1' aria-expanded='false'>mehr …</button>")+"</div>";
-  return h+"<span class='tipp'>Legt in LabelKit den Untersuchungsparameter fest (Nachweisgrenze).</span></div>";
+  return "<div class='chips' role='group' aria-label='Material (Matrix fürs Labor)' data-mxchips='1'>"+l.map(function(m){return "<button type='button' data-umx='"+esc(m)+"' title='"+esc(m)+"' aria-pressed='"+(m===v)+"'"+(m===vor?" class='vorschlag' aria-label='"+esc(matrixKurz(m))+" (Vorschlag aus dem Text)'":"")+">"+esc(matrixKurz(m))+(m===vor?"<small>Vorschlag</small>":"")+"</button>"}).join("")
+    +(alle?"":"<button type='button' data-mxmehr='1' aria-expanded='false'>mehr …</button>")
+    +"<button type='button' data-mxanders='1' aria-pressed='"+an+"' title='Material passt zu keiner Matrix – Matrix wird in LabelKit gewählt'>anderes …</button></div>";
+}
+function materialTipp(x){return x.mxanders?"Material bitte eintragen. Die Matrix wählst du dann in LabelKit."
+  :"Die Auswahl legt in LabelKit den Untersuchungsparameter fest. Ohne Text steht der Kurzname auf dem Etikett."}
+function materialFeldHtml(x,fl){
+  var an=!!x.mxanders;
+  return "<div class='pf pf-wahl"+fl+"' data-matrixfeld='1'><span>Bauteil / Material</span>"+matrixChipsHtml(x)
+    +"<input type='text' data-f='name' value='"+esc(x.name)+"' placeholder='"+(an?"Material eintragen":"genauer, z. B. Fliesenkleber Bad (freiwillig)")+"' aria-label='"+(an?"Material":"Bauteil genauer (freiwillig)")+"' enterkeyhint='done' autocomplete='off'>"
+    +"<span class='tipp' data-mxtipp='1'>"+materialTipp(x)+"</span></div>";
 }
 function nameVon(x){return String(x.name||"").trim()}
+function bauteilVon(x){var n=nameVon(x);return n||(x.typ==="a"&&x.matrix?matrixKurz(x.matrix):"")}   /* 1.19.0: Text, sonst Kurzname der Matrix */
 function fehltText(f){return f.length===1?f[0]+" fehlt":f.slice(0,-1).join(", ")+" und "+f[f.length-1]+" fehlen"}
 /** Vollständigkeit wie in LabelKit: g grün (alles da), y gelb (Angaben fehlen), r rot (wird so nicht übergeben bzw. keine Probenzahl). */
 function stand(x){
   var f=[];
   if(x.typ==="a"){
-    if(!nameVon(x))f.push("Bauteil");if(!String(x.raum||"").trim())f.push("Raum");if(!x.bindung)f.push("Bindung");if(!(x.zustand&&x.zustand.length))f.push("Zustand");if(!x.matrix)f.push("Matrix");
+    var mt=!(x.matrix||(x.mxanders&&nameVon(x))),ntx=nameVon(x)&&!x.mxanders;   /* 1.19.0: ein Feld; Text ohne Chip → „Matrix fehlt“, gar nichts → „Bauteil fehlt“ */
+    if(!String(x.raum||"").trim())f.push("Raum");if(mt&&!ntx)f.push("Bauteil");if(!x.bindung)f.push("Bindung");if(!(x.zustand&&x.zustand.length))f.push("Zustand");if(mt&&ntx)f.push("Matrix");
     if(!x.p)return {s:"r",f:["Stufe"].concat(f),text:"Stufe fehlt – wird nicht übergeben"};   /* 1.17.0: übrige fehlende Felder trotzdem gelb */
   }else{
     if(!nameVon(x))f.push("Bezeichnung");
@@ -1488,9 +1499,9 @@ function fotoDateien(einheiten){var ids={},out=[],nrs=[],fehlt=0;einheiten.forEa
     try{out.push(new File([b],fName(x,nr,b.type),{type:b.type||"image/jpeg"}));nrs.push(nr)}catch(e){fehlt++}})});
   return {dateien:out,nrs:nrs,fehlt:fehlt}}
 function zeileHtml(x){
-  var s=soll(x),st=stand(x),k=x.k||0,t=titel(x),nm=nameVon(x),z2;
+  var s=soll(x),st=stand(x),k=x.k||0,t=titel(x),nm=bauteilVon(x),z2;
   if(st.s!=="g")z2="<span class='z2 warn'>"+esc(st.text)+"</span>";
-  else if(x.typ==="a")z2="<span class='z2'>"+esc([String(x.raum||"").trim(),x.p+" %",(x.bindung||"").replace(" gebunden",""),(x.zustand||[]).join(", "),x.matrix?matrixKurz(x.matrix):""].filter(Boolean).join(" · "))+(s.mp>1?" → "+s.mp+" Laborproben":"")+"</span>";
+  else if(x.typ==="a")z2="<span class='z2'>"+esc([String(x.raum||"").trim(),x.p+" %",(x.bindung||"").replace(" gebunden",""),(x.zustand||[]).join(", "),x.matrix&&nameVon(x)?matrixKurz(x.matrix):""].filter(Boolean).join(" · "))+(s.mp>1?" → "+s.mp+" Laborproben":"")+"</span>";
   else z2="<span class='z2'>"+esc(fmt(pnZahl(x.vol)))+" m³ → "+s.n+" Einzel-, "+s.mp+" Mischproben</span>";
   var h="<div class='vz ve s-"+st.s+"' data-id='"+x.id+"'>";
   h+="<button type='button' class='vz-auf' data-akt='auf' aria-label='"+esc(t+(nm?", "+nm:"")+" bearbeiten")+"'><b>"+t+"</b>"+(fotosVon(x).length?"<span class='ak-badge' aria-label='"+fotosVon(x).length+" Foto"+(fotosVon(x).length>1?"s":"")+"'>📷 "+fotosVon(x).length+"</span>":"")+(nm?" · "+esc(nm):"")+z2+"</button>";
@@ -1502,7 +1513,7 @@ function zeileHtml(x){
   return h+"</div>";
 }
 function blattHtml(x){
-  var s=soll(x),st=stand(x),liste=vonArt(x.typ),i=liste.indexOf(x),nm=nameVon(x),h="";
+  var s=soll(x),st=stand(x),liste=vonArt(x.typ),i=liste.indexOf(x),nm=bauteilVon(x),h="";
   var fl=function(k){return st.f.indexOf(k)>=0?" fehlt":""};
   var feldF=function(l,inner,k,wahl){return "<div class='pf"+(wahl?" pf-wahl":"")+(k?fl(k):"")+"'><span>"+l+"</span>"+inner+"</div>"};
   var inp=function(k,ph,im,lbl){return "<input type='text' data-f='"+k+"' value='"+esc(x[k])+"'"+(ph?" placeholder='"+esc(ph)+"'":"")+(im?" inputmode='"+im+"'":"")+(lbl?" aria-label='"+esc(lbl)+"'":"")+" enterkeyhint='done' autocomplete='off'>"};
@@ -1522,7 +1533,7 @@ function blattHtml(x){
     var alle=RAUM_ALLE||(rt.rm&&RAUM_KURZ.indexOf(rt.rm)<0&&RAUM.indexOf(rt.rm)>=0),rl=alle?RAUM_KURZ.concat(RAUM.filter(function(r){return RAUM_KURZ.indexOf(r)<0})):RAUM_KURZ;
     var rh=vsHtml("data-urm","raum",rl,rt.rm);if(!alle)rh=rh.replace(/<\/div>$/,"<button type='button' data-rmehr='1' aria-expanded='false'>mehr …</button></div>");
     h+=feldF("Raum / Ort",inp("raum","antippen oder tippen","","Raum / Ort")+vsHtml("data-ug","raum",andere,x.raum,"wie:")+vsHtml("data-ugs","raum",GESCHOSS,rt.gs)+rh,"Raum");
-    h+=feldF("Bauteil / Material",inp("name","z. B. Wandputz, Rohrdämmung","","Bauteil / Material"),"Bauteil");
+    h+=materialFeldHtml(x,fl("Bauteil")||fl("Matrix"));
     h+="<div class='pf pf-wahl"+fl("Stufe")+"'><span>Trefferwahrscheinlichkeit</span><div class='stufen4' role='group' aria-label='Trefferwahrscheinlichkeit'>";
     [[98,"einheitlich"],[80,"flächig"],[50,"Teilflächen"],[20,"fleckig"]].forEach(function(p){h+="<button type='button' data-p='"+p[0]+"' aria-pressed='"+(x.p===p[0])+"'><b>"+p[0]+" %</b><small>"+p[1]+"</small></button>"});
     h+="</div>";
@@ -1531,7 +1542,6 @@ function blattHtml(x){
     h+="</div>";
     h+=feldF("Bindung",chipsHtml("uk","bindung",BINDUNG,x.bindung||"",true),"Bindung",true);
     h+=feldF("Zustand",chipsHtml("uk","zustand",ZUSTAND,x.zustand||[]),"Zustand",true);
-    h+=matrixFeldHtml(x);
   }else{
     h+=feldF("Bezeichnung",inp("name","z. B. Haufwerk A, Bauschutt","","Bezeichnung"),"Bezeichnung");
     h+="<div class='pf"+fl("Volumen")+"'><span>Volumen</span><div class='pnzeile'><input class='voll' type='text' inputmode='decimal' data-f='vol' value='"+esc(x.vol)+"' placeholder='Volumen in m³' aria-label='Volumen in m³'><span class='mute voll' style='font-size:.9em'>oder aus Masse und Dichte:</span><input type='text' inputmode='decimal' data-f='t' value='"+esc(x.t)+"' placeholder='Masse t' aria-label='Masse in t'><span class='mute'>t ÷</span><input type='text' inputmode='decimal' data-f='d' value='"+esc(x.d||"1,8")+"' placeholder='Dichte' aria-label='Dichte in t/m³'><span class='mute'>t/m³</span><span></span><button type='button' class='btn ghost' data-akt='vol'>Volumen berechnen</button></div>";
@@ -1583,10 +1593,10 @@ function zeigeBlatt(){
 }
 function blattKopf(){   /* beim Tippen: nur Titelzeile, Status und Liste, Karte selbst nicht neu zeichnen (Tastatur bleibt) */
   var x=finde(BLATT);if(!x)return;var st=stand(x),liste=vonArt(x.typ),u=document.getElementById("voblatt-u"),s=document.getElementById("voblatt-st");
-  if(u)u.textContent=(liste.indexOf(x)+1)+" von "+liste.length+(nameVon(x)?" · "+nameVon(x):"");
+  if(u)u.textContent=(liste.indexOf(x)+1)+" von "+liste.length+(bauteilVon(x)?" · "+bauteilVon(x):"");
   if(s){s.className="vo-status s-"+st.s;s.textContent=st.s==="g"?"✓ Vollständig":st.s==="y"?"Fast fertig – "+st.text:st.text}
   BI.querySelectorAll(".pf").forEach(function(p){var l=p.firstElementChild&&p.firstElementChild.textContent;
-    var k={"Raum / Ort":"Raum","Bauteil / Material":"Bauteil","Bezeichnung":"Bezeichnung","Volumen":"Volumen"}[l];if(k)p.classList.toggle("fehlt",st.f.indexOf(k)>=0)});
+    var k={"Raum / Ort":"Raum","Bauteil / Material":"Bauteil","Bezeichnung":"Bezeichnung","Volumen":"Volumen"}[l];if(k)p.classList.toggle("fehlt",st.f.indexOf(k)>=0||(k==="Bauteil"&&st.f.indexOf("Matrix")>=0))});
 }
 var zuletztFokus=null;
 function oeffne(id){
@@ -1672,7 +1682,7 @@ function eingabe(e){
   var f=e.target.dataset.f;if(!f)return;var x=eintrag(e.target);if(!x)return;x[f]=e.target.value;sichere();
   if(f==="vol"){var pos=e.target.selectionStart;zeige();var inp=BI.querySelector("input[data-f=vol]");if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(_){}}return}
   L.innerHTML=vonArt(ART).map(zeileHtml).join("");zeigeKacheln();blattKopf();
-  if(x.typ==="a"&&(f==="name"||f==="raum")){var mf=BI.querySelector("[data-matrixfeld]");if(mf)mf.outerHTML=matrixFeldHtml(x)}   /* 1.18.0: Vorschlag folgt dem Bauteil */
+  if(x.typ==="a"&&(f==="name"||f==="raum")){var mc=BI.querySelector("[data-mxchips]");if(mc)mc.outerHTML=matrixChipsHtml(x)}   /* 1.18.0/1.19.0: Vorschlag folgt dem Text, nur die Chips neu (Tastatur bleibt) */
   var of=V.e.filter(function(y){return stand(y).s!=="g"}).length;OF.hidden=!of;OF.textContent=of+" offen →";schritte();
 }
 BL.addEventListener("input",eingabe);
@@ -1691,7 +1701,8 @@ function klick(e){
       setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.classList.remove("sicher");sp.textContent="✕";b.setAttribute("aria-label","Foto "+fn+" löschen")}},4000);return}
     fotoWeg(x,fn);return}
   if(b.dataset.rmehr){RAUM_ALLE=true;zeigeBlatt();var r1=BI.querySelector("[data-urm][data-w='"+RAUM.filter(function(r){return RAUM_KURZ.indexOf(r)<0})[0]+"']");if(r1)r1.focus({preventScroll:true});return}
-  if(b.dataset.umx){x.matrix=x.matrix===b.dataset.umx?"":b.dataset.umx;sichere();zeige();return}
+  if(b.dataset.umx){x.matrix=x.matrix===b.dataset.umx?"":b.dataset.umx;if(x.matrix)delete x.mxanders;sichere();zeige();return}
+  if(b.dataset.mxanders){if(x.mxanders)delete x.mxanders;else{x.mxanders=true;x.matrix=""}sichere();zeige();if(x.mxanders&&!nameVon(x)){var ni=BI.querySelector("[data-matrixfeld] input[data-f=name]");if(ni)ni.focus({preventScroll:true})}return}
   if(b.dataset.mxmehr){MATRIX_ALLE=true;zeigeBlatt();var m1=BI.querySelector("[data-umx='"+MATRIX.filter(function(m){return MATRIX_OFT.indexOf(m)<0})[0]+"']");if(m1)m1.focus({preventScroll:true});return}
   if(b.dataset.ug){x.raum=x.raum===b.dataset.w?"":b.dataset.w;sichere();zeige();return}
   if(b.dataset.ugs||b.dataset.urm){var t=raumTeile(x.raum);
@@ -1721,7 +1732,7 @@ BL.addEventListener("click",klick);
 function mpText(x,s){var b=beutel(x,s);return b&&b.g.length>1?" ("+b.g.map(function(gi,i){return "MP "+(i+1)+": "+b.km[i]+"/"+gi}).join(", ")+")":""}
 function text(){
   var t=["Probenplanung"+(V.projekt?" "+V.projekt:"")+" ("+new Date().toLocaleDateString("de-DE")+")"];
-  V.e.forEach(function(x){var s=soll(x),n=x.name||(x.typ==="a"?"Asbest-Einheit":"Haufwerk");
+  V.e.forEach(function(x){var s=soll(x),n=bauteilVon(x)||(x.typ==="a"?"Asbest-Einheit":"Haufwerk");
     if(x.typ==="a")t.push("- "+n+": Asbest, "+(x.p?x.p+" % → "+s.n+" Einzelproben, "+s.mp+" Mischprobe"+(s.mp>1?"n":""):"Stufe offen")+(s?", entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):"")+(x.matrix?", Matrix "+x.matrix:"")+(fotosVon(x).length?", Foto "+fotosVon(x).join(", "):""));
     else t.push("- "+n+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):"Volumen offen"));
   });
@@ -1735,7 +1746,7 @@ function uebergabeDaten(){
   uidSicher();
   var K=V.kopf,ein=[];
   V.e.forEach(function(x){if(x.typ!=="a"||!x.p)return;var s=soll(x);
-    ein.push({id:x.id,bauteil:String(x.name||"").trim(),raum:String(x.raum||"").trim(),bindung:x.bindung||"",zustand:(x.zustand||[]).slice(),
+    ein.push({id:x.id,bauteil:bauteilVon(x),raum:String(x.raum||"").trim(),bindung:x.bindung||"",zustand:(x.zustand||[]).slice(),
       foto:fotoText(x),analog:String(x.analog||"").trim(),bemerkung:String(x.bem||"").trim(),
       stufe:x.p,einzelproben:s.n,mischproben:s.mp,entnommen:x.k||0,jeMischprobe:beutel(x,s).km.slice()});
     if(x.matrix)ein[ein.length-1].matrix=x.matrix});   /* 1.18.0: Zusatzfeld nur, wenn gewählt (Fassung 1 bleibt; ältere LabelKit schlagen selbst vor) */   /* 1.15.0: Zusatzfeld, Fassung 1 bleibt (LabelKit ≤ 5.10 übergeht es) */
