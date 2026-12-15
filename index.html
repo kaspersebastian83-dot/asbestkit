@@ -1736,7 +1736,8 @@ document.getElementById("voleeren").onclick=function(){
 function leeren(neuesObjekt){
   var alt=V.kopf,k=leererKopf(alt);
   if(neuesObjekt){k.nr=alt.nr;k.objekt=alt.objekt}
-  Object.keys(FURL).forEach(function(u){URL.revokeObjectURL(FURL[u])});FURL={};FBLOB={};ftx("readwrite",function(s){s.clear()}).catch(function(){});   /* 1.14.0: Fotos gehören zur Liste */
+  Object.keys(FURL).forEach(function(u){URL.revokeObjectURL(FURL[u])});FURL={};FBLOB={};
+  if(V.uid){var u=V.uid;ftx("readwrite",function(s){s.delete(IDBKeyRange.bound(u+"#",u+"#\uffff"))}).catch(function(){})}   /* 1.14.0: Fotos gehören zur Liste – nur die dieser Liste löschen (Codex #15: andere Tabs) */
   V={projekt:"",e:[],n:V.n||0,kopf:k,verlauf:V.verlauf||{}};V.projekt=projektText();V.listeObjekt=V.projekt;
   PN.value=k.nr;PO.value=k.objekt;sichere();zeigeKopf();zeige();
   if(window.asbestkitChecklisteLeeren)window.asbestkitChecklisteLeeren();   /* 1.6.1: Häkchen der Checkliste gehören zum Objekt */

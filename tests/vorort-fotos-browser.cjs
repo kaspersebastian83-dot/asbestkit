@@ -177,8 +177,12 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     await page.locator('#vofotos').click();
     await page.locator('#voleeren').click();
     assert.equal(await page.locator('#voleeren').textContent(), 'Wirklich alles leeren, auch 2 Fotos?');
+    // Codex #15: Fotos einer anderen Liste (anderer Tab) bleiben beim Leeren erhalten
+    await page.evaluate(() => new Promise(ok => { const r = indexedDB.open('asbestkit-fotos', 1); r.onsuccess = () => { const t = r.result.transaction('fotos', 'readwrite'); t.objectStore('fotos').put({key: 'ak-anders#1', nr: 1, blob: new Blob(['x']), typ: 'image/jpeg'}); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
     await page.locator('#voleeren').click();
     await page.waitForTimeout(1200);
+    assert.equal(await dbAnzahl(), 1, 'nur die Fotos dieser Liste gelöscht');
+    await page.evaluate(() => new Promise(ok => { const r = indexedDB.open('asbestkit-fotos', 1); r.onsuccess = () => { const t = r.result.transaction('fotos', 'readwrite'); t.objectStore('fotos').delete('ak-anders#1'); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
     assert.equal((await V()).fotosGeteilt, undefined);
     assert.equal((await V()).uebergeben, undefined);
     await page.waitForFunction(() => new Promise(ok => { const r = indexedDB.open('asbestkit-fotos', 1); r.onsuccess = () => { const q = r.result.transaction('fotos').objectStore('fotos').count(); q.onsuccess = () => { ok(q.result === 0); r.result.close(); }; }; }));
