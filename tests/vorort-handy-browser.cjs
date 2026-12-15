@@ -122,6 +122,8 @@ const shots = process.env.SHOTS || '';
     await page.locator('#voprotfelder input[data-kk="probenehmer"]').fill('Abc');
     await page.locator('#voprotfelder input[data-kk="labor"]').fill('Testlabor');
     assert.match(await page.locator('#voprotstand').textContent(), /✓ Datum, Probenehmer, Labor/);
+    // 1.13.0: „Einzelproben einzeln verpackt“ ist vorgewählt (LabelKit 5.10.1 kennt das Häkchen)
+    assert.equal(await page.locator('#voprotfelder button[data-kk="verpackung"][data-o="Einzelproben einzeln verpackt"]').getAttribute('aria-pressed'), 'true');
     // Übergabe: Format unverändert (Fassung 1), Felder wie bisher
     await page.locator('.vo-kachel[data-art="a"]').click();
     const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => { navigator.canShare = undefined; document.getElementById('volabelkit').click(); })]);
@@ -133,6 +135,7 @@ const shots = process.env.SHOTS || '';
     assert.deepEqual(d.einheiten[0], {id: d.einheiten[0].id, bauteil: 'Wandputz', raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['brandbeaufschlagt'], foto: '', analog: '', bemerkung: '', stufe: 80, einzelproben: 4, mischproben: 1, entnommen: 4});
     assert.equal(d.einheiten[1].mischproben, 2);
     assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.13.0');
+    assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
     await page.locator('.vz').first().locator('.vz-plus').click();
