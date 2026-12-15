@@ -136,6 +136,26 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     assert.equal((await page.evaluate(() => window.__geteilt)).length, 3);
     await page.evaluate(() => { window.__geteilt = null; }); await page.locator('#volabelkit').click(); await page.waitForFunction(() => window.__geteilt);
     assert.equal(JSON.parse((await page.evaluate(() => window.__geteilt))[0].text).einheiten[0].foto, '1, 3; IMG 7');
+    // ohne Teilen-Menü (Download): erst als geteilt merken, wenn alle Fotos heruntergeladen sind (Codex #15)
+    await page.locator('.vz').first().locator('.vz-auf').click();
+    await blatt.locator('input[data-foto="galerie"]').setInputFiles(await bild('neu.jpg', '#aa3300'));
+    await page.waitForFunction(() => /1 Foto ist noch nicht geteilt/.test(document.getElementById('volkinfo').textContent));
+    await page.keyboard.press('Escape');
+    const nNeu = (await V()).fotoN, downloads = [];
+    page.on('download', d => downloads.push(d.suggestedFilename()));
+    await page.evaluate(() => { navigator.canShare = () => false; });
+    await page.locator('#vofotos').click();
+    assert.equal(await page.locator('#vofotos').textContent(), 'Fotos werden gespeichert …');
+    assert.ok(!((await V()).fotosGeteilt || []).includes(nNeu), 'noch nicht als geteilt gemerkt, solange Downloads laufen');
+    await page.waitForFunction(() => !/nur auf diesem Gerät/.test(document.getElementById('volkinfo').textContent));
+    assert.equal(downloads.length, 4);
+    assert.ok((await V()).fotosGeteilt.includes(nNeu));
+    assert.equal(await page.locator('#vofotos').textContent(), 'Nur Fotos teilen (4)');
+    await page.evaluate(() => { navigator.canShare = () => true; });
+    await page.locator('.vz').first().locator('.vz-auf').click();
+    await blatt.locator('.ak-fx').last().click(); await blatt.locator('.ak-fx').last().click();
+    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto').length === 2);
+    await page.keyboard.press('Escape');
     // Einheit entfernen löscht ihre Fotos
     await page.locator('.vz').nth(1).locator('.vz-auf').click();
     await blatt.locator('[data-akt="weg"]').click(); await blatt.locator('[data-akt="weg"]').click();

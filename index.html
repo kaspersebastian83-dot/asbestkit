@@ -1686,8 +1686,9 @@ function uebergeben(b,nurDatei){
   }else if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
     navigator.share({files:[file],title:name}).then(function(){fertig();if(fd.dateien.length)fotoHinweis("Fotos bitte mit „Nur Fotos teilen“ nachschicken.")},function(){});
   }else{
-    herunterladen(new Blob([json],{type:"application/json"}),name);fd.dateien.forEach(function(f,i){setTimeout(function(){herunterladen(f,f.name)},300*(i+1))});
-    geteilt(fd.nrs);fertig();info(fd.dateien.length?"Datei und "+fd.dateien.length+" Fotos gespeichert ✓":"Datei gespeichert ✓");
+    herunterladen(new Blob([json],{type:"application/json"}),name);
+    if(fd.dateien.length)b.textContent="Fotos werden gespeichert …";
+    nacheinander(fd.dateien,300,function(){geteilt(fd.nrs);fertig();info(fd.dateien.length?"Datei und "+fd.dateien.length+" Fotos gespeichert ✓":"Datei gespeichert ✓")});   /* erst „geteilt“, wenn alle Downloads angestoßen sind (Codex #15) */
   }
 }
 /* Projekt-Nr. fehlt oder die Liste gehört zu einem anderen Objekt (Codex #8): weder Datei noch Fotos teilen (Codex #15: Fotos tragen die Projekt-Nr. im Namen) */
@@ -1700,6 +1701,9 @@ function hinweisWeg(){var h=document.getElementById("vofotohinweis");if(h)h.remo
 function fotosNachladen(n){fotoHinweis(n+" Foto"+(n>1?"s werden":" wird")+" noch geladen – bitte gleich nochmal tippen.");
   fotosLaden(function(){var r=fotoDateien(V.e.filter(function(x){return x.typ==="a"})).fehlt;
     fotoHinweis(r?r+" Foto"+(r>1?"s fehlen":" fehlt")+" im Speicher des Geräts und kann nicht geteilt werden.":"Alle Fotos geladen – jetzt nochmal tippen.")})}
+/* Fotos im Abstand von 300 ms herunterladen (Browser blocken sonst Mehrfach-Downloads); dann() erst nach dem letzten */
+function nacheinander(dateien,start,dann){var i=0;function weiter(){if(i>=dateien.length){dann();return}var f=dateien[i++];herunterladen(f,f.name);setTimeout(weiter,300)}
+  if(!dateien.length){dann();return}setTimeout(weiter,start)}
 function herunterladen(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
 function fotoHinweis(t){var I=document.getElementById("volkinfo");if(!I)return;var p=document.getElementById("vofotohinweis");
@@ -1708,7 +1712,7 @@ document.getElementById("vofotos").onclick=function(){
   var b=this;if(gesperrt(function(m){var o=b.textContent;b.textContent=m;setTimeout(function(){b.textContent=o},2600)}))return;
   var fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(fd.fehlt){fotosNachladen(fd.fehlt);return}if(!fd.dateien.length)return;
   if(navigator.canShare&&navigator.canShare({files:fd.dateien}))navigator.share({files:fd.dateien,title:"Fotos "+(V.kopf.nr||"")}).then(function(){geteilt(fd.nrs);lkInfo();hinweisWeg()},function(e){if(e&&e.name!=="AbortError")fotoHinweis("Teilen ging nicht (zu groß?). Bitte über die OneDrive- oder Teams-App versuchen.")});
-  else{fd.dateien.forEach(function(f,i){setTimeout(function(){herunterladen(f,f.name)},300*i)});geteilt(fd.nrs);lkInfo()}
+  else{var o=b.textContent;b.textContent="Fotos werden gespeichert …";nacheinander(fd.dateien,0,function(){geteilt(fd.nrs);lkInfo();hinweisWeg();b.textContent=o})}
 };
 document.getElementById("voteilen").onclick=function(){
   var b=this,s=text();
