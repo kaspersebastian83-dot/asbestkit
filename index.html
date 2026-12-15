@@ -1269,8 +1269,8 @@ function soll(x){
   if(x.typ==="a")return x.p?{n:STANDARD[x.p],mp:Math.ceil(STANDARD[x.p]/5)}:null;
   var r=pnRechne(pnZahl(x.vol));return r?{n:r.ep,mp:r.mp,r:r}:null;
 }
-/* 1.13.0 Zähler je Mischprobe (Beutel): Einzelproben gleichmäßig auf die Mischproben verteilt (8 → 4 + 4, 13 → 5 + 4 + 4).
-   x.km = entnommene Einzelproben je Beutel, x.k bleibt die Summe (geht unverändert als „entnommen“ in die Übergabe). */
+/* 1.13.0 Zähler je Mischprobe (Asbest: Einzelproben einzeln verpackt, gemischt wird im Labor): Einzelproben gleichmäßig auf die Mischproben verteilt (8 → 4 + 4, 13 → 5 + 4 + 4).
+   x.km = entnommene Einzelproben je Mischprobe, x.k bleibt die Summe (geht unverändert als „entnommen“ in die Übergabe). */
 function beutelGroessen(n,mp){var g=[],b=Math.floor(n/mp),r=n%mp;for(var i=0;i<mp;i++)g.push(b+(i<r?1:0));return g}
 function summe(a){return a.reduce(function(t,v){return t+v},0)}
 function beutel(x,s){
@@ -1376,7 +1376,7 @@ function blattHtml(x){
       h+="<div class='pf'><span>Entnommen je Mischprobe <b class='"+(f?"ok":"")+"' style='letter-spacing:0;text-transform:none'>"+(f?"✓ ":"")+k+" von "+s.n+"</b></span><div class='beutel'>";
       bt.g.forEach(function(gi,i){var v=bt.km[i],fb=v>=gi;
         h+="<div class='zaehler zb"+(fb?" voll":"")+"'><button type='button' data-akt='minus' data-mp='"+i+"' aria-label='Mischprobe "+(i+1)+": eine Probe weniger'>−</button><span class='stand"+(fb?" fertig":"")+"' aria-live='polite'><small>Mischprobe "+(i+1)+"</small>"+(fb?"✓ ":"")+v+" von "+gi+"</span><button type='button' data-akt='plus' data-mp='"+i+"' aria-label='Mischprobe "+(i+1)+": eine Probe mehr'>+</button></div>"});
-      h+="</div><span class='tipp'>Je Mischprobe ein Beutel, nur Einzelproben "+(x.typ==="a"?"dieser Einheit":"dieses Haufwerks")+". „+“ in der Liste füllt den nächsten offenen Beutel.</span></div>";
+      h+="</div><span class='tipp'>"+(x.typ==="a"?"Einzelproben einzeln verpacken und je Mischprobe gemeinsam kennzeichnen (z. B. Sammelbeutel). Gemischt wird im Labor, so lassen sich bei positivem Befund die Einzelproben nachanalysieren.":"Nur Einzelproben dieses Haufwerks je Mischprobe.")+" „+“ in der Liste zählt bei der nächsten offenen Mischprobe.</span></div>";
     }
   }
   if(x.typ==="a"){
