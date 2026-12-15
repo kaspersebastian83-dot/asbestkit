@@ -5,7 +5,7 @@
    mit eigenem Präfix an und antwortet nur innerhalb seines Bereichs. */
 const SCOPE = self.registration.scope;
 const PREFIX = 'asbestkit:' + SCOPE + ':';
-const CACHE = PREFIX + 'v17';
+const CACHE = PREFIX + 'v18';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png']
   .map(f => new URL(f, SCOPE).href);
 const INDEX = new URL('index.html', SCOPE).href;
@@ -23,6 +23,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || !req.url.startsWith(SCOPE)) return;
+  if (new URL(req.url).searchParams.has('versionspruefung')) return;   // 1.17.1: Versionsabfrage nie in den Cache (Codex #20)
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const key = req.mode === 'navigate' ? INDEX : req;

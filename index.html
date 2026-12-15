@@ -41,7 +41,10 @@ header{background:var(--card);border-bottom:1px solid var(--line)}
 .band b{font-size:1.1em;letter-spacing:.01em}
 .band #bandobjekt{flex:1;min-width:0;color:#b9c8d3;font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .band .ver{color:#8a9aa6;font-size:.8em;white-space:nowrap}
-@media (max-width:520px){.band .ver{display:none}}
+.band .ver{flex:none}
+/* 1.17.1: Version auch am Handy sichtbar (kurz), Hinweis auf neue Fassung – die Home-Bildschirm-App lädt sonst erst nach dem Beenden neu */
+@media (max-width:520px){.band .ver-w{display:none}.band .ver{font-size:.74em}}
+.band .neuver{flex:none;border:0;border-radius:999px;background:var(--gelb);color:#17222c;font:inherit;font-size:.8em;font-weight:700;padding:6px 12px;min-height:34px;cursor:pointer;white-space:nowrap}
 header>.wrap{padding-bottom:0}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
@@ -49,7 +52,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver">Version 1.13.0</span></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.17.1</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -1127,7 +1130,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.17.0";
+var VERSION="1.17.1";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1173,6 +1176,12 @@ function projektText(){return (String(V.kopf.nr||"").trim()+" "+String(V.kopf.ob
 V.projekt=projektText();
 function sichere(){try{localStorage.setItem(VKEY,JSON.stringify(V))}catch(e){}}
 var L=document.getElementById("voliste"),PN=document.getElementById("vonr"),PO=document.getElementById("voobjekt");
+/* 1.17.1: Projekt-Nr. mit Komma aus Fassungen vor 1.16.1 (26,0999) beim Laden auf Punkt umstellen. Liste und Checkliste ziehen mit,
+   sonst meldet „Vor Ort“ einen Objektwechsel und sperrt die Übergabe; LabelKit vergleicht die Nummer mit dem Projekt. */
+(function(){var alt=String(V.kopf.nr||"");if(alt.indexOf(",")<0)return;
+  var altP=V.projekt;V.kopf.nr=alt.replace(/,/g,".");V.projekt=projektText();
+  if(V.listeObjekt===altP)V.listeObjekt=V.projekt;
+  window.asbestkitNrUmgestellt={alt:altP,neu:V.projekt};sichere()})();
 PN.value=V.kopf.nr||"";PO.value=V.kopf.objekt||"";
 /* 1.16.1: Die Zahlentastatur (inputmode decimal) zeigt auf deutschen Handys nur das Komma – in der Projekt-Nr. wird daraus der Punkt (26,0999 → 26.0999) */
 function nrPunkt(){if(PN.value.indexOf(",")<0)return;var c=PN.selectionStart;PN.value=PN.value.replace(/,/g,".");try{if(c!=null)PN.setSelectionRange(c,c)}catch(e){}}
@@ -1897,6 +1906,7 @@ var TYPNAME={w:"Wohngebäude",i:"Industrie und Gewerbe",k:"Krankenhaus und öffe
 var SNAME={p:"Probe",k:"kein Verdacht",n:"nicht vorh."};
 var C;try{C=JSON.parse(localStorage.getItem(CKEY))}catch(e){}
 if(!C||typeof C!=="object")C={typ:"",objekt:"",s:{w:{},i:{},k:{}}};
+if(window.asbestkitNrUmgestellt&&String(C.objekt||"")===window.asbestkitNrUmgestellt.alt){C.objekt=window.asbestkitNrUmgestellt.neu;try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}}   /* 1.17.1 */
 if(!C.s||typeof C.s!=="object")C.s={};
 ["w","i","k"].forEach(function(t){if(!C.s[t]||typeof C.s[t]!=="object")C.s[t]={}});
 function sichere(){try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}}
@@ -2005,6 +2015,24 @@ zeigeListe();
   tab(TABS.indexOf(w)>=0?w:"vorort");
 })();
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("./sw.js").catch(function(){});
+/* 1.17.1: Auf dem iPhone bleibt die Home-Bildschirm-App im Speicher und zeigt die alte Fassung, bis sie beendet wird.
+   Beim Start und beim Zurückholen fragen, ob online eine neuere Fassung liegt, und dann „Neue Version – laden“ anbieten. */
+(function(){
+  var NV=document.getElementById("neuver"),zuletzt=0;
+  document.getElementById("bandver").textContent=VERSION;
+  function pruefe(){
+    if(!/^https?:$/.test(location.protocol)||document.visibilityState==="hidden"||Date.now()-zuletzt<60000)return;zuletzt=Date.now();
+    try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update().catch(function(){})}).catch(function(){})}catch(e){}
+    fetch("./index.html?versionspruefung="+Date.now(),{cache:"no-store"})   /* sw.js lässt diese Abfrage durch, sonst sammelt sich je Abfrage eine Kopie im Cache (Codex #20) */
+      .then(function(r){return r.ok?r.text():""}).then(function(t){
+      var m=t.match(/var VERSION="([\d.]+)"/);if(!m||m[1]===VERSION||!neuer(m[1],VERSION))return;
+      NV.textContent="Neue Version "+m[1]+" – laden";NV.hidden=false}).catch(function(){});
+  }
+  function neuer(a,b){a=a.split(".").map(Number);b=b.split(".").map(Number);for(var i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0)}return false}
+  NV.onclick=function(){location.reload()};
+  document.addEventListener("visibilitychange",pruefe);window.addEventListener("pageshow",pruefe);pruefe();
+  window.asbestkitVersionNeuer=neuer;
+})();
 })();
 </script>
 </body>
