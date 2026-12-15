@@ -45,9 +45,24 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto img[src^="blob:"]').length === 1);
     await page.keyboard.press('Escape');
     const knopf = page.locator('#vosichern');
+    // Objektwechsel offen (Codex #17): keine Sicherung unter fremder Projekt-Nr.
+    await page.fill('#voobjekt', 'Anderer Weg 2'); await page.locator('#voobjekt').dispatchEvent('change');
+    let dlFremd = false; const merk = () => { dlFremd = true; }; page.on('download', merk);
+    await knopf.click(); assert.match(await knopf.textContent(), /Erst Objektwechsel oben klären/);
+    await page.waitForTimeout(500); assert.equal(dlFremd, false); page.off('download', merk);
+    await page.fill('#voobjekt', 'Musterweg 1'); await page.locator('#voobjekt').dispatchEvent('change');
+    await page.waitForTimeout(2700);
     assert.equal(await knopf.isVisible(), true);
     const kb = await knopf.boundingBox(); assert.ok(kb.height >= 40, 'Knopf groß genug');
-    const [dl] = await Promise.all([page.waitForEvent('download'), knopf.click()]);
+    // Foto kommt während der Sicherung dazu (Codex #17): gemerkt wird der Stand beim Start
+    await page.evaluate(() => { const ab = Blob.prototype.arrayBuffer; window.__abAlt = ab; Blob.prototype.arrayBuffer = function () { const r = ab.call(this); return new Promise(ok => setTimeout(() => ok(r), 2500)); }; });
+    const warten = page.waitForEvent('download', {timeout: 15000}); await knopf.click();
+    await page.locator('.vz').nth(1).locator('.vz-auf').click();
+    await blatt.locator('input[data-foto="kamera"]').setInputFiles(await bild('image.jpg', '#4d453b'));
+    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto img[src^="blob:"]').length === 2);
+    await page.keyboard.press('Escape');
+    const dl = await warten;
+    await page.evaluate(() => { Blob.prototype.arrayBuffer = window.__abAlt; });
     assert.match(dl.suggestedFilename(), /^99\.9002_AsbestKit_Sicherung_\d{4}-\d{2}-\d{2}_\d{4}\.zip$/);
     const ziel = path.join(require('node:os').tmpdir(), 'ak-sicherung-test.zip'); await dl.saveAs(ziel);
     // mit Python prüfen: gültiges ZIP, Inhalte, JSON wie die Übergabe
@@ -64,15 +79,16 @@ print(json.dumps({"n":n,"format":d["format"],"fassung":d["fassung"],"fotos":[e["
     assert.deepEqual(z.jpg, ['ffd8', 'ffd8', 'ffd8']);
     await page.waitForFunction(() => /Gesichert: Datei, Liste und 3 Fotos/.test(document.getElementById('vosichern').textContent));
     // Sicherung ist keine Übergabe: Erinnerung bleibt, nichts als geteilt gemerkt
-    let v = await V(); assert.ok(v.gesichert); assert.equal(v.gesichertN, 3); assert.equal(v.uebergeben, undefined); assert.equal(v.fotosGeteilt, undefined);
-    const info = await page.textContent('#volkinfo');
-    assert.match(info, /Gesichert \(ZIP\): .*\./); assert.doesNotMatch(info, /neu sichern/); assert.match(info, /noch nicht geteilt|nur auf diesem Gerät/);
-    // neues Foto → „bitte neu sichern“
-    await page.locator('.vz').nth(1).locator('.vz-auf').click();
-    await blatt.locator('input[data-foto="kamera"]').setInputFiles(await bild('image.jpg', '#4d453b'));
-    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto img[src^="blob:"]').length === 2);
-    await page.keyboard.press('Escape');
-    assert.match(await page.textContent('#volkinfo'), /seitdem neue Fotos – bitte neu sichern/);
+    // das Foto 4 kam erst während der Sicherung → nicht in der ZIP, „bitte neu sichern“
+    let v = await V(); assert.ok(v.gesichert); assert.equal(v.fotoN, 4); assert.equal(v.gesichertN, 3); assert.equal(v.uebergeben, undefined); assert.equal(v.fotosGeteilt, undefined);
+    let info = await page.textContent('#volkinfo');
+    assert.match(info, /Gesichert \(ZIP\): .*seitdem neue Fotos – bitte neu sichern/); assert.match(info, /noch nicht geteilt|nur auf diesem Gerät/);
+    // neu sichern → aktuell
+    await page.waitForTimeout(2700);
+    const [dl2] = await Promise.all([page.waitForEvent('download'), knopf.click()]);
+    await page.waitForFunction(() => /4 Fotos/.test(document.getElementById('vosichern').textContent));
+    v = await V(); assert.equal(v.gesichertN, 4); info = await page.textContent('#volkinfo');
+    assert.match(info, /Gesichert \(ZIP\): /); assert.doesNotMatch(info, /neu sichern/);
     // Liste leeren nimmt die Sicherungs-Angabe mit
     await page.locator('#voleeren').click(); await page.locator('#voleeren').click();
     v = await V(); assert.equal(v.gesichert, undefined);

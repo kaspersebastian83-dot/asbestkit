@@ -1734,13 +1734,14 @@ function sicherungsName(){var d=new Date(),z=function(n){return String(n).padSta
 document.getElementById("vosichern").onclick=function(){
   var b=this;if(!b.dataset.t0)b.dataset.t0=b.textContent;function info(m){b.textContent=m;setTimeout(function(){b.textContent=b.dataset.t0},2600)}
   if(!V.e.length){info("Liste ist leer");return}
-  var fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(fd.fehlt){fotosNachladen(fd.fehlt);return}   /* nie eine Sicherung ohne einen Teil der Fotos */
+  if(V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}   /* Codex #17: nie unter fremder Projekt-Nr. */
+  var fN0=V.fotoN||0,fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(fd.fehlt){fotosNachladen(fd.fehlt);return}   /* nie eine Sicherung ohne einen Teil der Fotos */
   var d=uebergabeDaten(),uid0=V.uid,enc=new TextEncoder(),basis=(String(V.kopf.nr||"").trim().replace(/[^\w.\-]+/g,"_")||"Projekt")+"_AsbestKit_";
   var e=[{name:basis+"Probenahme.json",daten:enc.encode(JSON.stringify(d,null,1))},{name:basis+"Liste.txt",daten:enc.encode(text())}];
   b.textContent="Sicherung wird erstellt …";b.disabled=true;
   Promise.all(fd.dateien.map(function(f){return f.arrayBuffer().then(function(a){return {name:"Fotos/"+f.name,daten:new Uint8Array(a)}})})).then(function(fotos){
     herunterladen(zipBlob(e.concat(fotos)),sicherungsName());
-    if(V.uid===uid0){V.gesichert=new Date().toISOString();V.gesichertN=V.fotoN||0;sichere();lkInfo()}
+    if(V.uid===uid0){V.gesichert=new Date().toISOString();V.gesichertN=fN0;sichere();lkInfo()}
     b.disabled=false;info(fotos.length?"Gesichert: Datei, Liste und "+fotos.length+" Foto"+(fotos.length>1?"s":"")+" ✓":"Gesichert: Datei und Liste ✓");
   },function(){b.disabled=false;info("Sicherung ging nicht – ist der Speicher voll?")});
 };
