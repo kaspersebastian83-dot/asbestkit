@@ -73,6 +73,35 @@ const shots = process.env.SHOTS || '';
     assert.match(await page.locator('.vz').nth(1).textContent(), /Bindung und Zustand fehlen/);
     assert.match(await page.locator('.vz').nth(1).textContent(), /0\/8/);
     if (shots) await page.screenshot({path: path.join(shots, `liste-${name}.png`)});
+    // 1.13.0 Zähler je Mischprobe: 8 Einzelproben → 2 Beutel à 4; „+“ in der Liste füllt den nächsten offenen Beutel
+    const z2 = () => page.locator('.vz').nth(1);
+    for (let i = 0; i < 5; i++) await z2().locator('.vz-plus').click();
+    assert.match(await z2().locator('.vz-zahl').textContent(), /^5\/8✓ · 1\/4$/);
+    await z2().locator('.vz-auf').click();
+    assert.match(await blatt.locator('.vo-verpack').textContent(), /Jede Einzelprobe einzeln verpacken\. Gemischt wird im Labor/);
+    assert.equal(await page.locator('#voverpack').isVisible(), true);
+    const zb = blatt.locator('.zaehler.zb');
+    assert.equal(await zb.count(), 2);
+    assert.match(await zb.nth(0).textContent(), /Mischprobe 1✓ 4 von 4/);
+    assert.match(await zb.nth(1).textContent(), /Mischprobe 2.*1 von 4/);
+    await zb.nth(1).locator('[data-akt="plus"]').click();
+    await zb.nth(0).locator('[data-akt="minus"]').click();
+    assert.match(await blatt.locator('.zaehler.zb').nth(0).textContent(), /3 von 4/);
+    assert.match(await blatt.locator('.zaehler.zb').nth(1).textContent(), /2 von 4/);
+    let st = (await V()).e.find(x => x.name === 'Fliesenkleber');
+    assert.deepEqual(st.km, [3, 2]); assert.equal(st.k, 5);
+    // Stufe ändern: 98 % = 2 Einzelproben, 1 Beutel – Stand bleibt als Summe erhalten
+    await blatt.locator('[data-p="98"]').click();
+    assert.equal(await blatt.locator('.zaehler.zb').count(), 0);
+    assert.match(await blatt.locator('.zaehler .stand').textContent(), /✓ 5 von 2/);
+    await blatt.locator('[data-p="50"]').click();
+    st = (await V()).e.find(x => x.name === 'Fliesenkleber');
+    assert.equal(st.k, 5); assert.equal(st.km.reduce((a, b) => a + b, 0), 5);
+    for (let i = 0; i < 5; i++) await blatt.locator('.zaehler.zb').nth(1).locator('[data-akt="minus"]').click();
+    for (let i = 0; i < 5; i++) await blatt.locator('.zaehler.zb').nth(0).locator('[data-akt="minus"]').click();
+    assert.equal((await V()).e.find(x => x.name === 'Fliesenkleber').k, 0);
+    if (shots) await page.screenshot({path: path.join(shots, `beutel-${name}.png`)});
+    await page.keyboard.press('Escape');
     // Pille öffnet die offene Einheit
     await page.locator('#vooffen').click();
     assert.equal(await page.locator('#voblatt-t').textContent(), 'Einheit 2 bearbeiten');
@@ -93,6 +122,11 @@ const shots = process.env.SHOTS || '';
     await page.locator('#voprotfelder input[data-kk="probenehmer"]').fill('Abc');
     await page.locator('#voprotfelder input[data-kk="labor"]').fill('Testlabor');
     assert.match(await page.locator('#voprotstand').textContent(), /✓ Datum, Probenehmer, Labor/);
+    // 1.13.0: „Einzelproben einzeln verpackt“ (LabelKit 5.10.1) ist nicht vorgewählt, erst bewusstes Abhaken geht in die Übergabe
+    const einzeln = page.locator('#voprotfelder button[data-kk="verpackung"][data-o="Einzelproben einzeln verpackt"]');
+    assert.equal(await einzeln.getAttribute('aria-pressed'), 'false');
+    await einzeln.click();
+    assert.equal(await page.locator('#voprotfelder button[data-kk="verpackung"][data-o="Einzelproben einzeln verpackt"]').getAttribute('aria-pressed'), 'true');
     // Übergabe: Format unverändert (Fassung 1), Felder wie bisher
     await page.locator('.vo-kachel[data-art="a"]').click();
     const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => { navigator.canShare = undefined; document.getElementById('volabelkit').click(); })]);
@@ -103,7 +137,8 @@ const shots = process.env.SHOTS || '';
     assert.equal(d.einheiten.length, 2);
     assert.deepEqual(d.einheiten[0], {id: d.einheiten[0].id, bauteil: 'Wandputz', raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['brandbeaufschlagt'], foto: '', analog: '', bemerkung: '', stufe: 80, einzelproben: 4, mischproben: 1, entnommen: 4});
     assert.equal(d.einheiten[1].mischproben, 2);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.12.0');
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.13.0');
+    assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
     await page.locator('.vz').first().locator('.vz-plus').click();
@@ -125,6 +160,15 @@ const shots = process.env.SHOTS || '';
     assert.ok(plus.width >= 44 && plus.height >= 44);
     const breite = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(breite <= 390, 'kein waagerechtes Scrollen: ' + breite);
+    // „Liste leeren“ (neues Objekt): Verpackung bleibt, „Einzelproben einzeln verpackt“ muss neu abgehakt werden
+    await page.evaluate(() => { const b = document.getElementById('voleeren'); b.click(); b.click(); });
+    assert.deepEqual((await V()).kopf.verpackung, []);
+    // alter Protokollkopf ohne das Häkchen: beim Laden wird nichts nachgetragen
+    await page.evaluate(() => { const k = 'asbestkit-vorort-v1', v = JSON.parse(localStorage.getItem(k)); v.kopf.verpackung = ['PE-Beutel, doppelt']; localStorage.setItem(k, JSON.stringify(v)); });
+    await page.reload();
+    assert.deepEqual((await V()).kopf.verpackung, ['PE-Beutel, doppelt']);
+    await page.evaluate(() => { const b = document.getElementById('voleeren'); b.click(); b.click(); });
+    assert.deepEqual((await V()).kopf.verpackung, ['PE-Beutel, doppelt'], 'andere Verpackung bleibt nach „Liste leeren“');
     assert.deepEqual(errors, []);
     console.log(`vorort-handy-browser (${name}): OK`);
   } finally { await browser.close(); server.close(); }

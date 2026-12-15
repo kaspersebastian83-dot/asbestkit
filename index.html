@@ -49,7 +49,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver">Version 1.12.0</span></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver">Version 1.13.0</span></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -154,6 +154,16 @@ html.blatt-offen,html.blatt-offen body{overflow:hidden}
 .ve .pnzeile input{min-width:0}
 .ve .pnzeile .btn{grid-column:1/-1;padding:10px;min-height:44px}
 .ve .hinw{font-size:.86em;border-radius:8px;padding:7px 10px;margin-top:6px}
+.beutel{display:grid;gap:6px}
+.vo-verpack{display:flex;gap:8px;align-items:flex-start;background:var(--blue2);border:1px solid #c4cbe8;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:.9em;line-height:1.35;color:var(--ink)}
+.vo-verpack::before{content:"📦";flex:none}
+@media (prefers-color-scheme:dark){.vo-verpack{border-color:#3d4a7a}}
+.ve .zaehler.zb{grid-template-columns:52px 1fr 52px;padding:5px}
+.ve .zaehler.zb button{width:52px;height:52px}
+.ve .zaehler.zb .stand small{font-size:.74em;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.ve .zaehler.zb.voll{background:var(--ok)}
+.pf>span b.ok{color:var(--okl)}
+.vz-mp{display:block;font-size:.72em;font-weight:600;color:var(--mute);text-align:right}
 /* Fußleiste wie in LabelKit */
 .vofuss{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -2px 8px rgba(0,0,0,.06);padding:8px 12px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 .vofuss .in{max-width:900px;margin:0 auto;display:flex;gap:8px;align-items:center}
@@ -217,6 +227,7 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
   <div id="voproben">
     <h2 class="vo-frage">Welche Proben nimmst du?</h2>
     <div class="vo-kacheln" id="vokacheln" role="group" aria-label="Probenart"></div>
+    <div class="vo-verpack" id="voverpack" role="note"><span><b>Jede Einzelprobe einzeln verpacken.</b> Gemischt wird im Labor.</span></div>
     <div class="vo-liste" id="voliste"></div>
     <div id="voleer"></div>
     <div class="vo-neu" id="voneu"></div>
@@ -1076,7 +1087,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.12.0";
+var VERSION="1.13.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1102,13 +1113,15 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 var V;try{V=JSON.parse(localStorage.getItem(VKEY))}catch(e){}
 if(!V||!Array.isArray(V.e))V={projekt:"",e:[],n:0};
 /* 1.7.0: Protokollkopf wie der LabelKit-Feldbogen „Materialprobe Asbest“ (asbestmat). V.projekt = „Nr. Objekt“ bleibt für Checkliste und Text. */
+/* 1.13.0: „Einzelproben einzeln verpackt“ (wie LabelKit 5.10.1). Nie vorgewählt und nie nachgetragen: in die Übergabe nur nach bewusstem Abhaken (Wunsch Dr. S 15.12.2026). */
+var EINZELN="Einzelproben einzeln verpackt";
 var KOPF_MEHR={anlass:["nach Brandereignis","vor Sanierung / Rückbau"],schutz:["FFP3","Einwegschutzanzug","Handschuhe","Material befeuchtet"],
-  entnahme:["Bruchstück","Abkratzen / Spatel","Meißel / Messer"],verpackung:["PE-Beutel, doppelt","Schraubdose"],lage:["im Probenplan","Fotos","Skizze auf der Rückseite"]};
+  entnahme:["Bruchstück","Abkratzen / Spatel","Meißel / Messer"],verpackung:["PE-Beutel, doppelt","Schraubdose",EINZELN],lage:["im Probenplan","Fotos","Skizze auf der Rückseite"]};
 var BINDUNG=["fest gebunden","schwach gebunden","unklar"],ZUSTAND=["intakt","brandbeaufschlagt","geplatzt / zerstört","Bruchstücke im Brandschutt"];
 function heuteIso(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function leererKopf(alt){alt=alt||{};return {nr:"",objekt:"",datum:heuteIso(),auftraggeber:"",probenehmer:alt.probenehmer||"",labor:alt.labor||"",
   anlass:[],anlassSonstiges:"",baujahr:"",baujahrUnbekannt:false,schutz:(alt.schutz||[]).slice(),entnahme:(alt.entnahme||[]).slice(),entnahmeSonstiges:"",
-  verpackung:(alt.verpackung||[]).slice(),versiegelt:false,lage:[]}}
+  verpackung:(alt.verpackung||[]).filter(function(v){return v!==EINZELN}),versiegelt:false,lage:[]}}
 if(!V.kopf||typeof V.kopf!=="object"){
   V.kopf=leererKopf();
   var m0=String(V.projekt||"").trim().match(/^(\d{2}\.\d{3,4})\s*(.*)$/);   /* 1.6: „26.0999 Musterstraße 1“ in einem Feld */
@@ -1262,6 +1275,26 @@ function soll(x){
   if(x.typ==="a")return x.p?{n:STANDARD[x.p],mp:Math.ceil(STANDARD[x.p]/5)}:null;
   var r=pnRechne(pnZahl(x.vol));return r?{n:r.ep,mp:r.mp,r:r}:null;
 }
+/* 1.13.0 Zähler je Mischprobe (Asbest: Einzelproben einzeln verpackt, gemischt wird im Labor): Einzelproben gleichmäßig auf die Mischproben verteilt (8 → 4 + 4, 13 → 5 + 4 + 4).
+   x.km = entnommene Einzelproben je Mischprobe, x.k bleibt die Summe (geht unverändert als „entnommen“ in die Übergabe). */
+function beutelGroessen(n,mp){var g=[],b=Math.floor(n/mp),r=n%mp;for(var i=0;i<mp;i++)g.push(b+(i<r?1:0));return g}
+function summe(a){return a.reduce(function(t,v){return t+v},0)}
+function beutel(x,s){
+  s=s||soll(x);if(!s)return null;var g=beutelGroessen(s.n,s.mp),k=x.k||0,km=Array.isArray(x.km)?x.km.map(function(v){return Math.max(0,Math.floor(+v)||0)}):null;
+  if(km&&km.length!==g.length){   /* Stufe/Volumen geändert: Stand behalten, Überzähliges in den letzten Beutel */
+    if(km.length>g.length){var mehr=summe(km.slice(g.length));km=km.slice(0,g.length);km[km.length-1]+=mehr}else while(km.length<g.length)km.push(0);
+  }
+  if(!km||summe(km)!==k){var r=k;km=g.map(function(gi,i){var v=i===g.length-1?r:Math.min(r,gi);r-=v;return v})}   /* alter Stand ohne Beutel: der Reihe nach füllen */
+  return {g:g,km:km};
+}
+function zaehle(x,d,i){   /* d = +1/−1; i = Beutel oder undefiniert (dann nächster offener bzw. letzter gefüllter) */
+  var b=beutel(x);if(!b){x.k=Math.max(0,(x.k||0)+d);return}
+  var g=b.g,km=b.km;
+  if(i==null||!(i>=0&&i<g.length)){
+    if(d>0){i=0;while(i<g.length-1&&km[i]>=g[i])i++}else{i=km.length-1;while(i>0&&!km[i])i--}
+  }
+  km[i]=Math.max(0,km[i]+d);x.km=km;x.k=summe(km);
+}
 var GESCHOSS=["KG","EG","1. OG","2. OG","3. OG","DG","außen"],
     RAUM=["Flur","Treppenhaus","Küche","Bad","WC","Wohnen","Schlafen","Kinderzimmer","Abstellraum","Heizung","Technik","Dachboden","Fassade","Dach","Halle","Büro"],
     BEM=["unter Belag","mehrschichtig","verdeckt","schwer zugänglich","durchfeuchtet","nur Teilfläche beprobt"];
@@ -1304,7 +1337,8 @@ function zeileHtml(x){
   var h="<div class='vz ve s-"+st.s+"' data-id='"+x.id+"'>";
   h+="<button type='button' class='vz-auf' data-akt='auf' aria-label='"+esc(t+(nm?", "+nm:"")+" bearbeiten")+"'><b>"+t+"</b>"+(nm?" · "+esc(nm):"")+z2+"</button>";
   if(s){var f=k>=s.n;
-    h+="<span class='vz-zahl"+(f?" fertig":"")+"' aria-label='"+k+" von "+s.n+" entnommen'>"+(f?"✓ ":"")+k+"/"+s.n+"</span>";
+    var bt=beutel(x,s),bz=bt.g.length>1?"<small class='vz-mp'>"+bt.g.map(function(gi,i){return (bt.km[i]>=gi?"✓":bt.km[i]+"/"+gi)}).join(" · ")+"</small>":"";
+    h+="<span class='vz-zahl"+(f?" fertig":"")+"' aria-label='"+k+" von "+s.n+" entnommen"+(bt.g.length>1?", "+bt.g.map(function(gi,i){return "Mischprobe "+(i+1)+" "+bt.km[i]+" von "+gi}).join(", "):"")+"'>"+(f?"✓ ":"")+k+"/"+s.n+bz+"</span>";
     h+="<button type='button' class='vz-plus' data-akt='plus' aria-label='"+esc(t)+": eine Probe mehr entnommen'>+</button>";
   }else h+="<span></span><button type='button' class='vz-oeffnen' data-akt='auf' tabindex='-1' aria-hidden='true'>"+(x.typ==="a"?"Stufe?":"m³?")+"</button>";
   return h+"</div>";
@@ -1342,8 +1376,15 @@ function blattHtml(x){
     }
     h+="</div>";
   }
-  if(s){var k=x.k||0,f=k>=s.n;
-    h+="<div class='pf'><span>Entnommen</span><div class='zaehler'><button type='button' data-akt='minus' aria-label='Eine Probe weniger'>−</button><span class='stand"+(f?" fertig":"")+"' aria-live='polite'>"+(f?"✓ ":"")+k+" von "+s.n+"<small>Einzelproben entnommen</small></span><button type='button' data-akt='plus' aria-label='Eine Probe mehr'>+</button></div></div>";
+  if(s){var k=x.k||0,f=k>=s.n,bt=beutel(x,s);
+    if(x.typ==="a")h+="<div class='vo-verpack' role='note'><span><b>Jede Einzelprobe einzeln verpacken.</b> Gemischt wird im Labor, so kann es bei positivem Befund die Einzelproben nachuntersuchen.</span></div>";
+    if(bt.g.length===1)h+="<div class='pf'><span>Entnommen</span><div class='zaehler'><button type='button' data-akt='minus' aria-label='Eine Probe weniger'>−</button><span class='stand"+(f?" fertig":"")+"' aria-live='polite'>"+(f?"✓ ":"")+k+" von "+s.n+"<small>Einzelproben in Mischprobe 1</small></span><button type='button' data-akt='plus' aria-label='Eine Probe mehr'>+</button></div></div>";
+    else{
+      h+="<div class='pf'><span>Entnommen je Mischprobe <b class='"+(f?"ok":"")+"' style='letter-spacing:0;text-transform:none'>"+(f?"✓ ":"")+k+" von "+s.n+"</b></span><div class='beutel'>";
+      bt.g.forEach(function(gi,i){var v=bt.km[i],fb=v>=gi;
+        h+="<div class='zaehler zb"+(fb?" voll":"")+"'><button type='button' data-akt='minus' data-mp='"+i+"' aria-label='Mischprobe "+(i+1)+": eine Probe weniger'>−</button><span class='stand"+(fb?" fertig":"")+"' aria-live='polite'><small>Mischprobe "+(i+1)+"</small>"+(fb?"✓ ":"")+v+" von "+gi+"</span><button type='button' data-akt='plus' data-mp='"+i+"' aria-label='Mischprobe "+(i+1)+": eine Probe mehr'>+</button></div>"});
+      h+="</div><span class='tipp'>"+(x.typ==="a"?"Die Einzelproben einer Mischprobe gemeinsam kennzeichnen (z. B. Sammelbeutel).":"Nur Einzelproben dieses Haufwerks je Mischprobe.")+" „+“ in der Liste zählt bei der nächsten offenen Mischprobe.</span></div>";
+    }
   }
   if(x.typ==="a"){
     var nf=naechstesFoto(x),an=analogListe(x.analog),anderAuswahl=raeumeDerListe(x).filter(function(r){return r!==x.raum});
@@ -1422,7 +1463,7 @@ function schritte(){
 function zeige(fokusId){
   var l=vonArt(ART);
   L.innerHTML=l.map(zeileHtml).join("");
-  LE.hidden=l.length>0;
+  LE.hidden=l.length>0;document.getElementById("voverpack").hidden=ART!=="a";
   LE.textContent=ART==="a"?"Noch keine Asbest-Einheit. Unten „+ Einheit“ antippen oder Fundstellen aus der Checkliste übernehmen.":"Noch kein Haufwerk. Unten „+ Haufwerk“ antippen.";
   zeigeKacheln();zeigeNeu();
   document.getElementById("voende").hidden=V.e.length===0;
@@ -1487,8 +1528,9 @@ function klick(e){
     sichere();zeige();return;
   }
   if(b.dataset.p){x.p=+b.dataset.p;sichere();zeige();return}
-  if(a==="plus"){x.k=(x.k||0)+1;if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
-  else if(a==="minus"){x.k=Math.max(0,(x.k||0)-1)}
+  var mpi=b.dataset.mp!=null?+b.dataset.mp:null;
+  if(a==="plus"){zaehle(x,1,mpi);if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
+  else if(a==="minus"){zaehle(x,-1,mpi)}
   else if(a==="vol"){var m=pnZahl(x.t),d=pnZahl(x.d);if(m>0&&d>0)x.vol=String(Math.ceil(m/d*10-1e-9)/10).replace(".",",");else return}   /* aufrunden: knapp über einer Stufengrenze nie zu wenig Proben */
   else if(a==="weg"){
     if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich entfernen? Nochmal tippen";setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.textContent=titel(x)+" entfernen"}},4000);return}
@@ -1498,11 +1540,12 @@ function klick(e){
 }
 L.addEventListener("click",klick);
 BL.addEventListener("click",klick);
+function mpText(x,s){var b=beutel(x,s);return b&&b.g.length>1?" ("+b.g.map(function(gi,i){return "MP "+(i+1)+": "+b.km[i]+"/"+gi}).join(", ")+")":""}
 function text(){
   var t=["Probenplanung"+(V.projekt?" "+V.projekt:"")+" ("+new Date().toLocaleDateString("de-DE")+")"];
   V.e.forEach(function(x){var s=soll(x),n=x.name||(x.typ==="a"?"Asbest-Einheit":"Haufwerk");
-    if(x.typ==="a")t.push("- "+n+": Asbest, "+(x.p?x.p+" % → "+s.n+" Einzelproben, "+s.mp+" Mischprobe"+(s.mp>1?"n":""):"Stufe offen")+(s?", entnommen "+(x.k||0)+"/"+s.n:""));
-    else t.push("- "+n+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n:"Volumen offen"));
+    if(x.typ==="a")t.push("- "+n+": Asbest, "+(x.p?x.p+" % → "+s.n+" Einzelproben, "+s.mp+" Mischprobe"+(s.mp>1?"n":""):"Stufe offen")+(s?", entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):""));
+    else t.push("- "+n+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):"Volumen offen"));
   });
   t.push("Asbest: Standardumfang je Stufe nach GVSS-Expertenempfehlung 11/2025 (nach VDI 6202 Blatt 3). PN 98: Staffel LAGA PN 98.");
   return t.join("\n");
