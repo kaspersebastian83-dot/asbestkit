@@ -4,7 +4,7 @@ Schulungstool zur Probenplanung für Asbest nach Brandereignissen und für Schad
 
 - **Vor Ort (Handy):** je Asbest-Einheit (Standardumfang) oder Haufwerk (LAGA PN 98, Staffel wie im LabelKit-Probenrechner) die Probenzahl bestimmen und beim Entnehmen mitzählen; Liste teilen oder kopieren. Als App installierbar und offline nutzbar, startet installiert direkt in „Vor Ort“.
 - **Fallszenarien:** je Material entscheiden (beproben, ohne Probe einstufen, nicht beproben), Trefferwahrscheinlichkeit wählen, Probenzahl eintragen, Rückmeldung lesen.
-- **Probenzahl-Rechner (Handy):** Stufe antippen, Einzel- und Mischproben ablesen, entnommene Proben mitzählen, als Einheit nach „Vor Ort“ übernehmen.
+- **Probenzahl-Rechner (Handy):** Stufe antippen, Einzel- und Mischproben ablesen, entnommene Proben mitzählen, als Einheit nach „Vor Ort“ übernehmen. „Nach Fläche“ (vorläufig) zeigt die Probenzahl nach Fläche, Länge oder Stückzahl wie in der VDI 6202 Blatt 3.
 - **Gefährdungsbeurteilung:** Vorlage für die Probenahme an asbestverdächtigen Materialien. Büro-Grundvorlage vorausgefüllt, je Objekt ergänzen, drucken oder als PDF speichern. Der Entwurf bleibt nur im Browser.
 - **Merkblatt:** Ablauf, Regeln für Mischproben, Quellen.
 
@@ -12,14 +12,17 @@ Eine einzelne Datei (`index.html`) ohne externe Abhängigkeiten, dazu `manifest.
 
 ## Fachlicher Stand
 
-In den Fallszenarien gilt als richtige Probenzahl der Standardumfang aus der GVSS-Tabelle (98 % → 2, 80 % → 4, 50 % → 8, 20 % → 13 Einzelproben, bis 1.000 m²). Der Rechner zeigt daneben das Rechenmodell 1 − (1 − p)ⁿ, ohne Rundung verglichen und mit mindestens zwei Einzelproben je Einheit.
+In den Fallszenarien gilt als richtige Probenzahl der Standardumfang aus der GVSS-Tabelle (98 % → 2, 80 % → 4, 50 % → 8, 20 % → 13 Einzelproben). Die GVSS-Expertenempfehlung hat diese Tabelle für Abstandhalter in 1.000 m² Betonoberfläche ermittelt und nennt keine Regel für größere Flächen. Der Rechner zeigt daneben das Rechenmodell 1 − (1 − p)ⁿ, ohne Rundung verglichen und mit mindestens zwei Einzelproben je Einheit.
 
 Die Stufen 98, 80, 50 und 20 % und die Vergleichswerte stammen aus der GVSS-Expertenempfehlung (11/2025, nach VDI 6202 Blatt 3). Die Zuordnung der Stufen zu den Situationen in den Fällen und das Rechenmodell sind ein Büroansatz für die Schulung. Für Gutachten gilt der Volltext der VDI 6202 Blatt 3.
+
+„Nach Fläche“ (vorläufig): Die VDI 6202 Blatt 3 staffelt die Probenzahl je Verdachtsmoment und Material nach Fläche, Länge oder Stückzahl (Anhang A, Tabelle A 1). Der Rechner nutzt dafür nur Werte aus Veröffentlichungen, die die Richtlinie zitieren: Spachtel flächig und linienförmig sowie spezielle Mörtel aus dem IUTA-Schlussbericht IGF 19402 N, Tabelle 2 (nach dem Entwurf 10/2019), Putz nur für 50–250 m² und 250–1.000 m². Stufen ohne veröffentlichten Wert bleiben offen. Die Werte sind nicht am Original (Ausgabe 09/2021) geprüft und werden ersetzt, sobald das möglich ist. Die Tabelle wird bewusst nicht vollständig abgeschrieben.
 
 Die Fälle sind erfunden und enthalten keine Kundendaten.
 
 ## Versionen
 
+- **1.11.0** (15.12.2026): Probenzahl-Rechner mit neuer Karte „Nach Fläche“ (vorläufig): Material antippen (Spachtel flächig, Spachtel linienförmig, Putz, spezielle Mörtel punktuell), Fläche, Länge oder Stückzahl eingeben, Einzel- und Mischproben nach der VDI-Staffel ablesen; Staffel, Quelle und Vorbehalt eingeklappt darunter. Der Hinweis „bis 1.000 m²“ ist korrigiert: Die GVSS-Tabelle gilt für Abstandhalter, die Zahl der Stufen je Verdachtsmoment. Material und Menge bleiben auf dem Gerät (`asbestkit-rechner-v1`).
 - **1.10.0** (12.12.2026): Probenzahl-Rechner fürs Handy neu gebaut. Stufe antippen (vier große Kacheln), Einzel- und Mischproben stehen groß darunter. „Schon entnommen, alle negativ?“ zählt mit − und + und zeigt die Aussagesicherheit der bisherigen Proben und wie viele noch fehlen. „Als Einheit nach Vor Ort“ übernimmt Bauteil, Stufe und Zählerstand. Eigene Trefferwahrscheinlichkeit, Sicherheit je Probe und die Erklärung sind eingeklappt. Stufe und Zähler bleiben auf dem Gerät (`asbestkit-rechner-v1`).
 - **1.9.1** (08.12.2026): Reiter in neuer Reihenfolge: Vor Ort, Probenzahl-Rechner, Checkliste, Gefährdungsbeurteilung, Merkblatt, Fallszenarien. Beim ersten Öffnen startet die App in „Vor Ort“, danach im zuletzt benutzten Reiter.
 - **1.9.0** (08.12.2026): Probenehmer per Kürzel antippen. Die Kürzel lädt man einmal aus der Mitarbeiterliste der Projektzentrale (`_Spektron-Mitarbeiter.json` im Archivordner, nur aktive Personen, Kürzel wie am Ende der Projektordner) oder trägt sie von Hand ein. Sie bleiben nur auf dem Gerät (`asbestkit-kuerzel-v1`), im öffentlichen Code stehen keine Namen. Am Büro-PC wird „Ich bin …“ der Projektzentrale vorbelegt. Die Gefährdungsbeurteilung schlägt dieselben Kürzel vor. Handy-Durchsicht: Eingabefelder mit 16 px (iPhone zoomt beim Antippen nicht mehr hinein), Antippflächen mindestens 40 px, größere Haken in der Gefährdungsbeurteilung. Der Rechner meldet einen eigenen Wert außerhalb 1 bis 99. Der PN-98-Hinweis „Laborproben reduzierbar“ erscheint nur noch, wenn er wirklich weniger Laborproben nennt.
