@@ -120,6 +120,14 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     await page.locator('.vz').first().locator('.vz-auf').click();
     await blatt.locator('input[data-f="foto"]').fill('IMG 7');
     await page.keyboard.press('Escape');
+    // Objektwechsel offen (Codex #15): auch „Nur Fotos teilen“ ist gesperrt
+    await page.fill('#voobjekt', 'Anderer Weg 2'); await page.locator('#voobjekt').dispatchEvent('change');
+    await page.evaluate(() => { window.__geteilt = null; });
+    await page.locator('#vofotos').click();
+    assert.match(await page.locator('#vofotos').textContent(), /Erst Objektwechsel oben klären/);
+    assert.equal(await page.evaluate(() => window.__geteilt), null);
+    await page.fill('#voobjekt', 'Musterweg 1'); await page.locator('#voobjekt').dispatchEvent('change');
+    await page.waitForTimeout(2700);
     // nur Fotos teilen
     await page.evaluate(() => { window.__geteilt = null; });
     assert.equal(await page.locator('#vofotos').textContent(), 'Nur Fotos teilen (3)');

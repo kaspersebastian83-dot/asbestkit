@@ -1672,9 +1672,7 @@ document.getElementById("volabelkit").onclick=function(){uebergeben(this,false)}
 document.getElementById("vodatei").onclick=function(){uebergeben(this,true)};   /* 1.14.0 (Codex #15): Datei allein, wenn Datei + Fotos zu groß sind */
 function uebergeben(b,nurDatei){
   if(!b.dataset.t0)b.dataset.t0=b.textContent;function info(m){b.textContent=m;setTimeout(function(){b.textContent=b.dataset.t0},2600)}
-  if(!String(V.kopf.nr||"").trim()){info("Erst Projekt-Nr. eintragen");PN.focus();if(PN.scrollIntoView)PN.scrollIntoView({block:"center"});return}
-  // Liste gehört zu einem anderen Objekt: erst oben „Liste leeren“ oder „nur umbenannt“ wählen (Codex #8)
-  if(V.e.length&&V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}
+  if(gesperrt(info))return;
   var d=uebergabeDaten();if(!d.einheiten.length){info("Keine Asbest-Einheit mit Stufe");return}
   MERK.forEach(function(k){merke(k,V.kopf[k])});
   var stand0=uebergabeStand(d);
@@ -1692,6 +1690,12 @@ function uebergeben(b,nurDatei){
     geteilt(fd.nrs);fertig();info(fd.dateien.length?"Datei und "+fd.dateien.length+" Fotos gespeichert ✓":"Datei gespeichert ✓");
   }
 }
+/* Projekt-Nr. fehlt oder die Liste gehört zu einem anderen Objekt (Codex #8): weder Datei noch Fotos teilen (Codex #15: Fotos tragen die Projekt-Nr. im Namen) */
+function gesperrt(info){
+  if(!String(V.kopf.nr||"").trim()){info("Erst Projekt-Nr. eintragen");PN.focus();if(PN.scrollIntoView)PN.scrollIntoView({block:"center"});return true}
+  if(V.e.length&&V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return true}
+  return false;
+}
 function hinweisWeg(){var h=document.getElementById("vofotohinweis");if(h)h.remove()}
 function fotosNachladen(n){fotoHinweis(n+" Foto"+(n>1?"s werden":" wird")+" noch geladen – bitte gleich nochmal tippen.");
   fotosLaden(function(){var r=fotoDateien(V.e.filter(function(x){return x.typ==="a"})).fehlt;
@@ -1701,6 +1705,7 @@ function herunterladen(blob,name){var a=document.createElement("a");a.href=URL.c
 function fotoHinweis(t){var I=document.getElementById("volkinfo");if(!I)return;var p=document.getElementById("vofotohinweis");
   if(!p){p=document.createElement("p");p.id="vofotohinweis";p.setAttribute("role","status");p.style.cssText="margin:0 0 10px;color:var(--gelbt);font-weight:600;font-size:.86em";I.after(p)}p.textContent=t}
 document.getElementById("vofotos").onclick=function(){
+  var b=this;if(gesperrt(function(m){var o=b.textContent;b.textContent=m;setTimeout(function(){b.textContent=o},2600)}))return;
   var fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(fd.fehlt){fotosNachladen(fd.fehlt);return}if(!fd.dateien.length)return;
   if(navigator.canShare&&navigator.canShare({files:fd.dateien}))navigator.share({files:fd.dateien,title:"Fotos "+(V.kopf.nr||"")}).then(function(){geteilt(fd.nrs);lkInfo();hinweisWeg()},function(e){if(e&&e.name!=="AbortError")fotoHinweis("Teilen ging nicht (zu groß?). Bitte über die OneDrive- oder Teams-App versuchen.")});
   else{fd.dateien.forEach(function(f,i){setTimeout(function(){herunterladen(f,f.name)},300*i)});geteilt(fd.nrs);lkInfo()}
