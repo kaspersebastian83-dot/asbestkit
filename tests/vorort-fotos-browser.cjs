@@ -81,8 +81,19 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     await page.keyboard.press('Escape');
     assert.match(await page.locator('#volkinfo').textContent(), /3 Fotos gehen mit/);
     assert.match(await page.locator('#volkinfo').textContent(), /nur auf diesem Gerät/);
+    // Datei + Fotos zu groß zum Teilen (Codex #15): Hinweis, „Nur Datei teilen“ schickt die JSON allein
+    await page.evaluate(() => { window.__echt = navigator.share; navigator.share = async () => { throw new DOMException('zu groß', 'NotAllowedError'); }; });
+    await page.locator('#volabelkit').click();
+    await page.waitForFunction(() => /Nur Datei teilen/.test((document.getElementById('vofotohinweis') || {}).textContent || ''));
+    assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '3', 'nicht übergeben');
+    await page.evaluate(() => { navigator.share = window.__echt; });
+    await page.locator('#vodatei').click();
+    await page.waitForFunction(() => window.__geteilt);
+    assert.deepEqual((await page.evaluate(() => window.__geteilt)).map(f => f.name), ['99.9002_AsbestKit_Probenahme.json']);
+    await page.waitForFunction(() => !document.getElementById('vofotohinweis'));
+    assert.match(await page.locator('#volkinfo').textContent(), /nur auf diesem Gerät/, 'Fotos noch nicht geteilt: Erinnerung bleibt');
+    await page.evaluate(() => { window.__geteilt = null; });
     // An LabelKit: JSON + 3 Fotos in einem Rutsch
-    await page.waitForFunction(() => true);
     await page.locator('#volabelkit').click();
     await page.waitForFunction(() => window.__geteilt);
     const g = await page.evaluate(() => window.__geteilt);
