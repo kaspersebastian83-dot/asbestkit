@@ -133,6 +133,27 @@ html.blatt-offen,html.blatt-offen body{overflow:hidden}
 .vo-status.s-y{background:var(--gelbbg);color:var(--gelbt)}.vo-status.s-r{background:var(--bad);color:var(--badl)}
 .pf.fehlt>span:first-child{color:var(--gelbt)}
 .vo-weg{background:none;border:0;color:var(--badl);cursor:pointer;padding:10px 0;font:inherit;font-size:.92em;min-height:44px;text-decoration:underline}
+/* 1.14.0 Fotos je Einheit */
+.ak-fotobox{margin:4px 0 14px}
+.ak-fototitel{font-weight:600;font-size:.92em;margin-bottom:4px}
+.ak-kamera{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:12px;border:2px solid var(--blue);background:var(--blue2);color:var(--blue);font-weight:700;font-size:1.06em;cursor:pointer}
+.ak-kamera:focus-within,.ak-galerie:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.ak-galerie{position:relative;display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-size:.9em;text-decoration:underline;cursor:pointer}
+.ak-datei{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.ak-fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.ak-foto{position:relative;width:96px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--line2);background:var(--line)}
+.ak-foto .ak-fg{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.ak-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.ak-foto b{position:absolute;left:4px;top:4px;background:rgba(23,34,44,.8);color:#fff;font-size:11px;border-radius:5px;padding:1px 5px;pointer-events:none}
+.ak-foto .ak-fx{position:absolute;right:0;top:0;min-width:44px;height:44px;border:0;background:none;padding:3px;display:flex;justify-content:flex-end;align-items:flex-start;cursor:pointer}
+.ak-foto .ak-fx span{background:rgba(255,255,255,.92);color:#17222c;border-radius:11px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;padding:0 5px;font-weight:600}
+.ak-foto .ak-fx.sicher span{background:var(--pr,#c0392b);color:#fff}
+.ak-badge{display:inline-block;font-size:.72em;font-weight:600;color:var(--blue);background:var(--blue2);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+#akgross{position:fixed;inset:0;z-index:60;background:rgba(10,14,18,.94);display:flex;flex-direction:column}
+#akgross[hidden]{display:none}
+#akgross .akg-kopf{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:10px 12px;gap:10px}
+#akgross .akg-kopf button{min-width:48px;min-height:48px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:none;color:#fff;font-size:20px}
+#akgross img{flex:1;min-height:0;width:100%;object-fit:contain}
 .vo-optional{margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--line);font-size:.86em;color:var(--mute)}
 /* Inhalt der Karte */
 .ve .stufen4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0}
@@ -242,6 +263,7 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
     <div id="vosumme" style="font-weight:700;margin-bottom:4px"></div>
     <p class="mute" id="volkinfo" style="font-size:.86em;margin:0 0 10px"></p>
     <div class="leiste">
+      <button class="btn ghost" id="vofotos" hidden>Nur Fotos teilen</button>
       <button class="btn ghost" id="voteilen">Liste teilen / kopieren</button>
       <button class="btn ghost" id="voleeren" title="Leert die Vor-Ort-Liste und die Häkchen der Checkliste">Liste leeren</button>
     </div>
@@ -1087,7 +1109,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.13.0";
+var VERSION="1.14.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1329,13 +1351,59 @@ function vonArt(t){return V.e.filter(function(x){return x.typ===t})}
 function nummer(x){return vonArt(x.typ).indexOf(x)+1}
 function titel(x){return (x.typ==="a"?"Einheit ":"Haufwerk ")+nummer(x)}
 function finde(id){for(var i=0;i<V.e.length;i++)if(V.e[i].id===id)return V.e[i];return null}
+/* 1.14.0 Fotos je Asbest-Einheit (Wunsch Dr. S 15.12.2026, Variante B): Aufnahme im Browser, Ablage nur auf diesem Gerät (IndexedDB „asbestkit-fotos“).
+   x.fotos = Foto-Nummern der Liste (V.fotoN zählt hoch, „Liste leeren“ beginnt neu). Dateiname <Nr>_AsbestKit_<Kennung>_E<Einheit>_Foto_<NN>.<Endung>,
+   Kennung = letzte 5 Zeichen von V.uid: LabelKit merkt sich die uid je Probe (asbestKit.datei), FotoKit ordnet darüber zu.
+   Die Übergabedatei bleibt Fassung 1, „foto“ nennt die Nummern. Blobs liegen zusätzlich in FBLOB, damit „Teilen“ ohne Warten startet (Nutzergeste). */
+var FDB=null,FBLOB={},FURL={};
+function fdb(){if(!FDB)FDB=new Promise(function(ok,err){if(!window.indexedDB){err(new Error("kein IndexedDB"));return}
+  var r=indexedDB.open("asbestkit-fotos",1);r.onupgradeneeded=function(){r.result.createObjectStore("fotos",{keyPath:"key"})};r.onsuccess=function(){ok(r.result)};r.onerror=function(){err(r.error)}});return FDB}
+function ftx(modus,fn){return fdb().then(function(db){return new Promise(function(ok,err){var t=db.transaction("fotos",modus),res=fn(t.objectStore("fotos"));
+  t.oncomplete=function(){ok(res&&typeof IDBRequest!=="undefined"&&res instanceof IDBRequest?res.result:res)};t.onerror=function(){err(t.error)};t.onabort=function(){err(t.error)}})})}
+function uidSicher(){if(!V.uid){V.uid="ak-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);sichere()}return V.uid}
+function fKey(nr){return V.uid+"#"+nr}
+function fotosVon(x){return Array.isArray(x.fotos)?x.fotos:[]}
+function alleFotos(){var n=0;V.e.forEach(function(x){n+=fotosVon(x).length});return n}
+function fEndung(typ){return /png/.test(typ)?"png":/hei[cf]/.test(typ)?"heic":/webp/.test(typ)?"webp":"jpg"}
+function fName(x,nr,typ){return (String(V.kopf.nr||"").trim().replace(/[^\w.\-]+/g,"_")||"Projekt")+"_AsbestKit_"+V.uid.slice(-5)+"_E"+x.id+"_Foto_"+String(nr).padStart(2,"0")+"."+fEndung(typ||"")}
+function fotoText(x){var a=fotosVon(x).slice().sort(function(p,q){return p-q}).join(", "),m=String(x.foto||"").trim();return a&&m?a+"; "+m:a||m}
+function fotoMeldung(t){var s=document.getElementById("voblatt-st");if(s){s.className="vo-status s-r";s.textContent=t}}
+function fotosLaden(){if(!V.uid||!alleFotos())return;ftx("readonly",function(s){return s.getAll()}).then(function(l){(l||[]).forEach(function(o){if(o&&o.uid===V.uid&&o.blob)FBLOB[o.key]=o.blob});fotoBilder(document)},function(){})}
+function fotosDazu(x,files){
+  files=[].slice.call(files||[]).filter(function(f){return f&&(!f.type||/^image\//.test(f.type))});if(!files.length)return;
+  uidSicher();
+  var neu=files.map(function(f){V.fotoN=(V.fotoN||0)+1;return {key:fKey(V.fotoN),uid:V.uid,einheit:x.id,nr:V.fotoN,typ:f.type||"image/jpeg",blob:f,zeit:new Date().toISOString()}});
+  sichere();
+  ftx("readwrite",function(s){neu.forEach(function(o){s.put(o)})}).then(function(){
+    if(!Array.isArray(x.fotos))x.fotos=[];neu.forEach(function(o){x.fotos.push(o.nr);FBLOB[o.key]=o.blob});sichere();zeige();
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+  },function(){fotoMeldung("Foto konnte nicht gespeichert werden – ist der Speicher voll?")});
+}
+function fotoLoeschen(keys){keys.forEach(function(k){if(FURL[k]){URL.revokeObjectURL(FURL[k]);delete FURL[k]}delete FBLOB[k]});
+  if(keys.length)ftx("readwrite",function(s){keys.forEach(function(k){s.delete(k)})}).catch(function(){})}
+function fotoWeg(x,nr){x.fotos=fotosVon(x).filter(function(n){return n!==nr});fotoLoeschen([fKey(nr)]);sichere();zeige();
+  var f=BI.querySelector(".ak-fx")||BI.querySelector("input[data-foto='kamera']");if(f)f.focus({preventScroll:true})}   /* Fokus nicht verlieren (Esc, Tab) */
+function fotoBilder(root){(root||document).querySelectorAll("img[data-fkey]").forEach(function(img){var k=img.dataset.fkey;
+  if(!FURL[k]&&FBLOB[k])FURL[k]=URL.createObjectURL(FBLOB[k]);
+  if(FURL[k]){if(img.getAttribute("src")!==FURL[k])img.src=FURL[k];return}
+  ftx("readonly",function(s){return s.get(k)}).then(function(o){if(o&&o.blob){FBLOB[k]=o.blob;FURL[k]=URL.createObjectURL(o.blob);if(img.isConnected)img.src=FURL[k]}},function(){})})}
+var GR=document.createElement("div");GR.id="akgross";GR.hidden=true;GR.setAttribute("role","dialog");GR.setAttribute("aria-modal","true");GR.setAttribute("aria-label","Foto");
+GR.innerHTML="<div class='akg-kopf'><b></b><button type='button' aria-label='Foto schließen'>✕</button></div><img alt=''>";document.body.appendChild(GR);
+function grossZu(){if(GR.hidden)return;GR.hidden=true;var z=GR._zurueck;if(z&&z.isConnected)z.focus({preventScroll:true})}
+GR.addEventListener("click",grossZu);GR.addEventListener("keydown",function(e){if(e.key==="Escape"||e.key==="Tab"){e.preventDefault();e.stopPropagation();if(e.key==="Escape")grossZu()}});
+function fotoGross(x,nr,von){var k=fKey(nr);GR.querySelector("b").textContent=titel(x)+" · Foto "+nr;var img=GR.querySelector("img");img.dataset.fkey=k;img.removeAttribute("src");fotoBilder(GR);
+  GR._zurueck=von;GR.hidden=false;GR.querySelector("button").focus({preventScroll:true})}
+function fotoDateien(einheiten){var ids={},out=[],fehlt=0;einheiten.forEach(function(e){ids[e.id]=1});
+  V.e.forEach(function(x){if(!ids[x.id])return;fotosVon(x).forEach(function(nr){var b=FBLOB[fKey(nr)];if(!b){fehlt++;return}
+    try{out.push(new File([b],fName(x,nr,b.type),{type:b.type||"image/jpeg"}))}catch(e){fehlt++}})});
+  return {dateien:out,fehlt:fehlt}}
 function zeileHtml(x){
   var s=soll(x),st=stand(x),k=x.k||0,t=titel(x),nm=nameVon(x),z2;
   if(st.s!=="g")z2="<span class='z2 warn'>"+esc(st.text)+"</span>";
   else if(x.typ==="a")z2="<span class='z2'>"+esc([String(x.raum||"").trim(),x.p+" %",(x.bindung||"").replace(" gebunden",""),(x.zustand||[]).join(", ")].filter(Boolean).join(" · "))+(s.mp>1?" → "+s.mp+" Laborproben":"")+"</span>";
   else z2="<span class='z2'>"+esc(fmt(pnZahl(x.vol)))+" m³ → "+s.n+" Einzel-, "+s.mp+" Mischproben</span>";
   var h="<div class='vz ve s-"+st.s+"' data-id='"+x.id+"'>";
-  h+="<button type='button' class='vz-auf' data-akt='auf' aria-label='"+esc(t+(nm?", "+nm:"")+" bearbeiten")+"'><b>"+t+"</b>"+(nm?" · "+esc(nm):"")+z2+"</button>";
+  h+="<button type='button' class='vz-auf' data-akt='auf' aria-label='"+esc(t+(nm?", "+nm:"")+" bearbeiten")+"'><b>"+t+"</b>"+(fotosVon(x).length?"<span class='ak-badge' aria-label='"+fotosVon(x).length+" Foto"+(fotosVon(x).length>1?"s":"")+"'>📷 "+fotosVon(x).length+"</span>":"")+(nm?" · "+esc(nm):"")+z2+"</button>";
   if(s){var f=k>=s.n;
     var bt=beutel(x,s),bz=bt.g.length>1?"<small class='vz-mp'>"+bt.g.map(function(gi,i){return (bt.km[i]>=gi?"✓":bt.km[i]+"/"+gi)}).join(" · ")+"</small>":"";
     h+="<span class='vz-zahl"+(f?" fertig":"")+"' aria-label='"+k+" von "+s.n+" entnommen"+(bt.g.length>1?", "+bt.g.map(function(gi,i){return "Mischprobe "+(i+1)+" "+bt.km[i]+" von "+gi}).join(", "):"")+"'>"+(f?"✓ ":"")+k+"/"+s.n+bz+"</span>";
@@ -1352,6 +1420,13 @@ function blattHtml(x){
   h+="<div class='blatt-koerper ve' data-id='"+x.id+"'>";
   h+="<span class='vo-status s-"+st.s+"' id='voblatt-st'>"+(st.s==="g"?"✓ Vollständig":st.s==="y"?"Fast fertig – "+esc(st.text):esc(st.text))+"</span>";
   if(x.typ==="a"){
+    var fl0=fotosVon(x);
+    h+="<div class='ak-fotobox'><div class='ak-fototitel'>Fotos dieser Einheit</div>"
+      +"<label class='ak-kamera'><input type='file' class='ak-datei' accept='image/*' capture='environment' data-foto='kamera'>📷 Foto aufnehmen</label>"
+      +(fl0.length?"<div class='ak-fotos'>"+fl0.map(function(nr){return "<div class='ak-foto'><button type='button' class='ak-fg' data-fgross='"+nr+"' aria-label='Foto "+nr+" groß zeigen'><img data-fkey='"+esc(fKey(nr))+"' alt=''></button><b>Foto "+nr+"</b>"
+        +"<button type='button' class='ak-fx' data-fweg='"+nr+"' aria-label='Foto "+nr+" löschen'><span>✕</span></button></div>"}).join("")+"</div>":"")
+      +"<label class='ak-galerie'><input type='file' class='ak-datei' accept='image/*' multiple data-foto='galerie'>oder aus der Galerie wählen</label>"
+      +"<div class='tipp'>"+(fl0.length?"Im Protokoll steht die Foto-Nr. "+fl0.join(", ")+" von selbst. ":"z. B. Übersicht und Entnahmestelle. ")+"Fotos bleiben nur auf diesem Gerät, bis sie mit „An LabelKit →“ geteilt werden.</div></div>";
     var rt=raumTeile(x.raum),andere=raeumeDerListe(x);
     /* häufige Räume zuerst, der Rest hinter „mehr …“ (sonst schiebt die Raumliste am Handy alles nach unten) */
     var alle=RAUM_ALLE||(rt.rm&&RAUM_KURZ.indexOf(rt.rm)<0&&RAUM.indexOf(rt.rm)>=0),rl=alle?RAUM_KURZ.concat(RAUM.filter(function(r){return RAUM_KURZ.indexOf(r)<0})):RAUM_KURZ;
@@ -1389,7 +1464,7 @@ function blattHtml(x){
   if(x.typ==="a"){
     var nf=naechstesFoto(x),an=analogListe(x.analog),anderAuswahl=raeumeDerListe(x).filter(function(r){return r!==x.raum});
     h+="<div class='vo-optional'>Weitere Angaben fürs Protokoll (freiwillig)</div>";
-    h+=feldF("Foto-Nr.","<div style='display:flex;gap:6px;align-items:center'>"+inp("foto","","numeric","Foto-Nr.")+(nf&&String(x.foto||"")!==String(nf)?"<div class='vs' style='margin:0'><button type='button' data-ufoto='"+nf+"'>"+nf+" (nächste)</button></div>":"")+"</div>");
+    h+=feldF(fl0.length?"Foto-Nr. andere Kamera":"Foto-Nr. (andere Kamera)","<div style='display:flex;gap:6px;align-items:center'>"+inp("foto","","numeric","Foto-Nr.")+(nf&&String(x.foto||"")!==String(nf)?"<div class='vs' style='margin:0'><button type='button' data-ufoto='"+nf+"'>"+nf+" (nächste)</button></div>":"")+"</div>");
     h+=feldF("Gleiches Material auch in",(anderAuswahl.length?vsHtml("data-uan","analog",anderAuswahl,an):"")+inp("analog",anderAuswahl.length?"oder tippen":"z. B. OG Flur","","Gleiches Material auch in"));
     h+=feldF("Bemerkung",vsHtml("data-ubem","bem",BEM,bemListe(x.bem))+inp("bem","antippen oder tippen","","Bemerkung")+"<div class='tipp'>Längeres lieber diktieren: Mikrofon auf der Handy-Tastatur.</div>");
   }
@@ -1408,7 +1483,7 @@ function zeigeBlatt(){
   var x=BLATT!=null?finde(BLATT):null;
   if(!x){if(!BL.hidden){BL.hidden=true;document.documentElement.classList.remove("blatt-offen")}BLATT=null;return}
   var kb=BI.querySelector(".blatt-koerper"),top=kb&&+kb.dataset.id===x.id?kb.scrollTop:0,fk=fokusSchluessel(document.activeElement);
-  BI.innerHTML=blattHtml(x);
+  BI.innerHTML=blattHtml(x);fotoBilder(BI);
   var kn=BI.querySelector(".blatt-koerper");if(kn)kn.scrollTop=top;
   if(fk){var e=BI.querySelector(fk);if(e)e.focus({preventScroll:true})}
   BL.hidden=false;document.documentElement.classList.add("blatt-offen");
@@ -1506,6 +1581,7 @@ function eingabe(e){
   var of=V.e.filter(function(y){return stand(y).s!=="g"}).length;OF.hidden=!of;OF.textContent=of+" offen →";schritte();
 }
 BL.addEventListener("input",eingabe);
+BL.addEventListener("change",function(e){var t=e.target;if(!t.dataset||!t.dataset.foto)return;var x=eintrag(t);if(x)fotosDazu(x,t.files);try{t.value=""}catch(_){}});
 function klick(e){
   var b=e.target.closest("button");if(!b||!e.currentTarget.contains(b))return;
   var a=b.dataset.akt;
@@ -1514,6 +1590,11 @@ function klick(e){
   if(a==="zurueck"||a==="weiter"){var c=x||finde(BLATT),l=vonArt(c.typ),j=l.indexOf(c)+(a==="weiter"?1:-1);if(l[j]){BLATT=l[j].id;zeigeBlatt();var kn=BI.querySelector(".blatt-koerper");if(kn)kn.scrollTop=0}return}
   if(!x)return;
   if(a==="auf"){oeffne(x.id);return}
+  if(b.dataset.fgross){fotoGross(x,+b.dataset.fgross,b);return}
+  if(b.dataset.fweg){var fn=+b.dataset.fweg,sp=b.querySelector("span");
+    if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.classList.add("sicher");sp.textContent="Löschen?";b.setAttribute("aria-label","Foto "+fn+" wirklich löschen? Nochmal tippen");
+      setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.classList.remove("sicher");sp.textContent="✕";b.setAttribute("aria-label","Foto "+fn+" löschen")}},4000);return}
+    fotoWeg(x,fn);return}
   if(b.dataset.rmehr){RAUM_ALLE=true;zeigeBlatt();var r1=BI.querySelector("[data-urm][data-w='"+RAUM.filter(function(r){return RAUM_KURZ.indexOf(r)<0})[0]+"']");if(r1)r1.focus({preventScroll:true});return}
   if(b.dataset.ug){x.raum=x.raum===b.dataset.w?"":b.dataset.w;sichere();zeige();return}
   if(b.dataset.ugs||b.dataset.urm){var t=raumTeile(x.raum);
@@ -1534,7 +1615,7 @@ function klick(e){
   else if(a==="vol"){var m=pnZahl(x.t),d=pnZahl(x.d);if(m>0&&d>0)x.vol=String(Math.ceil(m/d*10-1e-9)/10).replace(".",",");else return}   /* aufrunden: knapp über einer Stufengrenze nie zu wenig Proben */
   else if(a==="weg"){
     if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich entfernen? Nochmal tippen";setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.textContent=titel(x)+" entfernen"}},4000);return}
-    V.e=V.e.filter(function(y){return y!==x});sichere();schliesse();return;
+    fotoLoeschen(fotosVon(x).map(fKey));V.e=V.e.filter(function(y){return y!==x});sichere();schliesse();return;
   }else return;
   sichere();zeige();
 }
@@ -1544,7 +1625,7 @@ function mpText(x,s){var b=beutel(x,s);return b&&b.g.length>1?" ("+b.g.map(funct
 function text(){
   var t=["Probenplanung"+(V.projekt?" "+V.projekt:"")+" ("+new Date().toLocaleDateString("de-DE")+")"];
   V.e.forEach(function(x){var s=soll(x),n=x.name||(x.typ==="a"?"Asbest-Einheit":"Haufwerk");
-    if(x.typ==="a")t.push("- "+n+": Asbest, "+(x.p?x.p+" % → "+s.n+" Einzelproben, "+s.mp+" Mischprobe"+(s.mp>1?"n":""):"Stufe offen")+(s?", entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):""));
+    if(x.typ==="a")t.push("- "+n+": Asbest, "+(x.p?x.p+" % → "+s.n+" Einzelproben, "+s.mp+" Mischprobe"+(s.mp>1?"n":""):"Stufe offen")+(s?", entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):"")+(fotosVon(x).length?", Foto "+fotosVon(x).join(", "):""));
     else t.push("- "+n+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):"Volumen offen"));
   });
   t.push("Asbest: Standardumfang je Stufe nach GVSS-Expertenempfehlung 11/2025 (nach VDI 6202 Blatt 3). PN 98: Staffel LAGA PN 98.");
@@ -1554,11 +1635,11 @@ function text(){
    LabelKit „Aus AsbestKit übernehmen“ legt daraus ein Feldprotokoll „Materialprobe Asbest“ und je Mischprobe eine Asbestprobe an. */
 function deDatum(iso){var m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+"."+m[2]+"."+m[1]:String(iso||"")}
 function uebergabeDaten(){
-  if(!V.uid){V.uid="ak-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);sichere()}
+  uidSicher();
   var K=V.kopf,ein=[];
   V.e.forEach(function(x){if(x.typ!=="a"||!x.p)return;var s=soll(x);
     ein.push({id:x.id,bauteil:String(x.name||"").trim(),raum:String(x.raum||"").trim(),bindung:x.bindung||"",zustand:(x.zustand||[]).slice(),
-      foto:String(x.foto||"").trim(),analog:String(x.analog||"").trim(),bemerkung:String(x.bem||"").trim(),
+      foto:fotoText(x),analog:String(x.analog||"").trim(),bemerkung:String(x.bem||"").trim(),
       stufe:x.p,einzelproben:s.n,mischproben:s.mp,entnommen:x.k||0})});
   return {format:"asbestkit-probenahme",fassung:1,id:V.uid,erstellt:new Date().toISOString(),app:"AsbestKit "+VERSION,
     kopf:{projektNr:String(K.nr||"").trim(),objekt:String(K.objekt||"").trim(),datum:deDatum(K.datum),auftraggeber:K.auftraggeber||"",probenehmer:K.probenehmer||"",labor:K.labor||"",
@@ -1572,11 +1653,16 @@ function lkInfo(){
   var I=document.getElementById("volkinfo");if(!I)return;
   var a=V.e.filter(function(x){return x.typ==="a"}),ok=a.filter(function(x){return x.p}),pn=V.e.length-a.length,t=[];
   var mp=ok.reduce(function(s,x){return s+soll(x).mp},0);
-  t.push(ok.length?ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+mp+" Laborprobe"+(mp>1?"n":"")+" (je Mischprobe eine)":"Noch keine Asbest-Einheit mit Stufe.");
+  t.push(ok.length?ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+mp+" Laborprobe"+(mp>1?"n":"")+" (je Mischprobe eine).":"Noch keine Asbest-Einheit mit Stufe.");
   if(a.length>ok.length)t.push((a.length-ok.length)+" ohne Stufe werden nicht übergeben.");
   if(pn)t.push("Haufwerke PN 98 kommen in einem späteren Schritt dazu.");
-  if(V.uebergeben)t.push("Zuletzt übergeben: "+new Date(V.uebergeben).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+(V.uebergabeStand===uebergabeStand()?".":", seitdem geändert – bitte neu übergeben."));
+  var nf=0;ok.forEach(function(x){nf+=fotosVon(x).length});
+  if(nf)t.push(nf+" Foto"+(nf>1?"s gehen":" geht")+" mit (für die Mail oft zu groß, besser Teams oder OneDrive).");
+  var aktuell=!!V.uebergeben&&V.uebergabeStand===uebergabeStand();
+  if(V.uebergeben)t.push("Zuletzt übergeben: "+new Date(V.uebergeben).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+(aktuell?".":", seitdem geändert – bitte neu übergeben."));
+  if(alleFotos()&&!aktuell)t.push("Die Fotos sind nur auf diesem Gerät und nicht in der Galerie – bitte noch heute übergeben.");
   I.textContent=t.join(" ");
+  var FB=document.getElementById("vofotos");if(FB){var na=alleFotos();FB.hidden=!na;FB.textContent="Nur Fotos teilen ("+na+")"}
 }
 document.getElementById("volabelkit").onclick=function(){
   var b=this;function info(m){var o="An LabelKit →";b.textContent=m;setTimeout(function(){b.textContent=o},2600)}
@@ -1589,12 +1675,25 @@ document.getElementById("volabelkit").onclick=function(){
   var name=String(V.kopf.nr).trim().replace(/[^\w.\-]+/g,"_")+"_AsbestKit_Probenahme.json",json=JSON.stringify(d,null,1);
   function fertig(){V.uebergeben=new Date().toISOString();V.uebergabeStand=stand0;sichere();lkInfo();schritte()}
   var file=null;try{file=new File([json],name,{type:"application/json"})}catch(e){}
-  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:name}).then(fertig,function(){});
+  var fd=fotoDateien(d.einheiten),alle=file?[file].concat(fd.dateien):[];   /* 1.14.0: Fotos gehen mit (Blobs liegen schon bereit, sonst verfällt die Geste) */
+  if(fd.fehlt)fotoHinweis(fd.fehlt+" Foto"+(fd.fehlt>1?"s sind":" ist")+" noch nicht geladen – gleich nochmal „Nur Fotos teilen“ antippen.");
+  if(file&&navigator.canShare&&navigator.canShare({files:alle})){
+    navigator.share({files:alle,title:name}).then(fertig,function(e){if(e&&e.name!=="AbortError"&&fd.dateien.length)fotoHinweis("Teilen ging nicht (zu groß?). Erst die Datei allein, dann „Nur Fotos teilen“ versuchen.")});
+  }else if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:name}).then(function(){fertig();if(fd.dateien.length)fotoHinweis("Fotos bitte mit „Nur Fotos teilen“ nachschicken.")},function(){});
   }else{
-    var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([json],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();
-    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);fertig();info("Datei gespeichert ✓");
+    herunterladen(new Blob([json],{type:"application/json"}),name);fd.dateien.forEach(function(f,i){setTimeout(function(){herunterladen(f,f.name)},300*(i+1))});
+    fertig();info(fd.dateien.length?"Datei und "+fd.dateien.length+" Fotos gespeichert ✓":"Datei gespeichert ✓");
   }
+};
+function herunterladen(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
+function fotoHinweis(t){var I=document.getElementById("volkinfo");if(!I)return;var p=document.getElementById("vofotohinweis");
+  if(!p){p=document.createElement("p");p.id="vofotohinweis";p.setAttribute("role","status");p.style.cssText="margin:0 0 10px;color:var(--gelbt);font-weight:600;font-size:.86em";I.after(p)}p.textContent=t}
+document.getElementById("vofotos").onclick=function(){
+  var fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(!fd.dateien.length){fotoHinweis("Keine Fotos geladen.");return}
+  if(navigator.canShare&&navigator.canShare({files:fd.dateien}))navigator.share({files:fd.dateien,title:"Fotos "+(V.kopf.nr||"")}).catch(function(e){if(e&&e.name!=="AbortError")fotoHinweis("Teilen ging nicht (zu groß?). Bitte über die OneDrive- oder Teams-App versuchen.")});
+  else fd.dateien.forEach(function(f,i){setTimeout(function(){herunterladen(f,f.name)},300*i)});
 };
 document.getElementById("voteilen").onclick=function(){
   var b=this,s=text();
@@ -1604,7 +1703,7 @@ document.getElementById("voteilen").onclick=function(){
 };
 document.getElementById("voleeren").onclick=function(){
   var b=this;
-  if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich alles leeren?";setTimeout(function(){b.dataset.sicher="";b.textContent="Liste leeren"},4000);return}
+  if(b.dataset.sicher!=="1"){b.dataset.sicher="1";var nf=alleFotos();b.textContent=nf?"Wirklich alles leeren, auch "+nf+" Foto"+(nf>1?"s":"")+"?":"Wirklich alles leeren?";setTimeout(function(){b.dataset.sicher="";b.textContent="Liste leeren"},4000);return}
   b.dataset.sicher="";b.textContent="Liste leeren";leeren(false);
 };
 /* Liste leeren: Einträge, Häkchen der Checkliste und alles Objektbezogene im Protokoll. Probenehmer, Labor, Schutz, Entnahme, Verpackung bleiben.
@@ -1612,12 +1711,13 @@ document.getElementById("voleeren").onclick=function(){
 function leeren(neuesObjekt){
   var alt=V.kopf,k=leererKopf(alt);
   if(neuesObjekt){k.nr=alt.nr;k.objekt=alt.objekt}
+  Object.keys(FURL).forEach(function(u){URL.revokeObjectURL(FURL[u])});FURL={};FBLOB={};ftx("readwrite",function(s){s.clear()}).catch(function(){});   /* 1.14.0: Fotos gehören zur Liste */
   V={projekt:"",e:[],n:V.n||0,kopf:k,verlauf:V.verlauf||{}};V.projekt=projektText();V.listeObjekt=V.projekt;
   PN.value=k.nr;PO.value=k.objekt;sichere();zeigeKopf();zeige();
   if(window.asbestkitChecklisteLeeren)window.asbestkitChecklisteLeeren();   /* 1.6.1: Häkchen der Checkliste gehören zum Objekt */
   objektGeaendert();
 }
-zeige();
+zeige();fotosLaden();
 })();
 
 /* Checkliste */
