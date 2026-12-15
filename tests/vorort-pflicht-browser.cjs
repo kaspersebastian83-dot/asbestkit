@@ -1,0 +1,81 @@
+// AsbestKit 1.17.0 – Pflichtfelder in „Vor Ort“ gelb wie in LabelKit: leer gelb, ausgefüllt normal, nichts blockiert.
+// node tests/vorort-pflicht-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const playwright = require('playwright');
+const name = process.argv[2] || 'chromium';
+const shots = process.env.SHOTS || '';
+(async () => {
+  const root = path.join(__dirname, '..');
+  const server = http.createServer((q, r) => {
+    let p = q.url.split('?')[0]; if (p === '/') p = '/index.html';
+    const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
+    r.writeHead(200, {'content-type': p.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'}); r.end(fs.readFileSync(f));
+  });
+  await new Promise(res => server.listen(0, '127.0.0.1', res));
+  const browser = await playwright[name].launch();
+  try {
+    const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 1, colorScheme: 'light'});
+    const page = await ctx.newPage(), errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/?ansicht=vorort`);
+    const gelb = loc => loc.evaluate(e => getComputedStyle(e).backgroundColor === 'rgb(255, 248, 225)');
+    // Projekt-Nr. leer → gelb, ausgefüllt → normal
+    assert.equal(await gelb(page.locator('#vonr')), true, 'Projekt-Nr. leer gelb');
+    await page.fill('#vonr', '99.9003');
+    assert.equal(await gelb(page.locator('#vonr')), false, 'Projekt-Nr. ausgefüllt normal');
+    await page.fill('#vonr', '');
+    assert.equal(await gelb(page.locator('#vonr')), true);
+    await page.fill('#vonr', '99.9003'); await page.fill('#voobjekt', 'Musterweg 3'); await page.locator('#voobjekt').dispatchEvent('change');
+    // neue Einheit: alle Pflichtfelder gelb, schon vor der Stufe
+    await page.getByRole('button', {name: '+ Einheit', exact: true}).click();
+    const blatt = page.locator('#voblatt');
+    const pf = l => blatt.locator('.pf', {has: page.locator(`xpath=./span[1][normalize-space(text())="${l}"]`)});
+    assert.match(await page.locator('#voblatt-st').textContent(), /Stufe fehlt/);
+    for (const l of ['Raum / Ort', 'Bauteil / Material', 'Trefferwahrscheinlichkeit', 'Bindung', 'Zustand'])
+      assert.match(await pf(l).getAttribute('class'), /\bfehlt\b/, l + ' gelb');
+    assert.equal(await gelb(blatt.locator('input[data-f="raum"]')), true);
+    assert.equal(await gelb(pf('Bindung')), true, 'Auswahlfeld als Fläche gelb');
+    assert.doesNotMatch(await pf('Foto-Nr. (andere Kamera)').getAttribute('class'), /fehlt/, 'freiwillig bleibt normal');
+    if (shots) await page.screenshot({path: path.join(shots, `pflicht-neu-${name}.png`)});
+    // beim Tippen geht Gelb sofort weg (Karte zeichnet nicht neu)
+    await blatt.locator('input[data-f="name"]').fill('Fliesenkleber');
+    assert.doesNotMatch(await pf('Bauteil / Material').getAttribute('class'), /fehlt/);
+    assert.equal(await gelb(blatt.locator('input[data-f="name"]')), false);
+    await blatt.locator('[data-p="80"]').click();
+    assert.doesNotMatch(await pf('Trefferwahrscheinlichkeit').getAttribute('class'), /fehlt/);
+    assert.match(await page.locator('#voblatt-st').textContent(), /Fast fertig – Raum, Bindung und Zustand fehlen/);
+    await blatt.locator('[data-uk="bindung"][data-o="fest gebunden"]').click();
+    assert.equal(await gelb(pf('Bindung')), false);
+    assert.equal(await gelb(pf('Zustand')), true);
+    if (shots) await page.screenshot({path: path.join(shots, `pflicht-halb-${name}.png`)});
+    await blatt.locator('[data-ugs="raum"][data-w="EG"]').click();
+    await blatt.locator('[data-urm="raum"][data-w="Flur"]').click();
+    await blatt.locator('[data-uk="zustand"][data-o="intakt"]').click();
+    assert.match(await page.locator('#voblatt-st').textContent(), /Vollständig/);
+    assert.equal(await blatt.locator('.pf.fehlt').count(), 0, 'nichts mehr gelb');
+    await blatt.getByRole('button', {name: '✓ Fertig'}).click();
+    // Protokollkopf: Datum vorbelegt, Labor und Probenehmer leer → gelb
+    await page.locator('#voprot > summary').click();
+    const kopf = k => page.locator(`#voprotfelder [data-pflicht="${k}"]`);
+    assert.doesNotMatch(await kopf('datum').getAttribute('class'), /fehlt/);
+    assert.match(await kopf('labor').getAttribute('class'), /fehlt/);
+    assert.match(await kopf('probenehmer').getAttribute('class'), /fehlt/);
+    assert.equal(await gelb(page.locator('input[data-kk="labor"]')), true);
+    await page.fill('input[data-kk="labor"]', 'Musterlabor');
+    assert.doesNotMatch(await kopf('labor').getAttribute('class'), /fehlt/);
+    await page.fill('input[data-kk="datum"]', '');
+    assert.match(await kopf('datum').getAttribute('class'), /fehlt/);
+    if (shots) await page.screenshot({path: path.join(shots, `pflicht-kopf-${name}.png`)});
+    // Haufwerk: Bezeichnung und Volumen gelb, nur das Volumen-Eingabefeld
+    await page.locator('#vokacheln [data-art="p"]').click();
+    await page.getByRole('button', {name: '+ Haufwerk', exact: true}).click();
+    assert.match(await pf('Bezeichnung').getAttribute('class'), /fehlt/);
+    assert.equal(await gelb(blatt.locator('input[data-f="vol"]')), true);
+    assert.equal(await gelb(blatt.locator('input[data-f="t"]')), false);
+    await blatt.locator('input[data-f="vol"]').fill('50');
+    assert.equal(await gelb(blatt.locator('input[data-f="vol"]')), false);
+    assert.deepEqual(errors, []);
+    console.log(`ok ${name}: Pflichtfelder gelb wie LabelKit`);
+  } finally { await browser.close(); server.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
