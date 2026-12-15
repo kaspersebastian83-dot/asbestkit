@@ -161,9 +161,15 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     await blatt.locator('[data-akt="weg"]').click(); await blatt.locator('[data-akt="weg"]').click();
     await page.waitForFunction(() => new Promise(ok => { const r = indexedDB.open('asbestkit-fotos', 1); r.onsuccess = () => { const q = r.result.transaction('fotos').objectStore('fotos').count(); q.onsuccess = () => { ok(q.result === 2); r.result.close(); }; }; }));
     // Liste leeren fragt mit Fotozahl und löscht alle Fotos
+    // Codex #15: Liste geleert, während die Downloads noch laufen → die neue Liste erbt kein „geteilt“
+    await page.evaluate(() => { navigator.canShare = () => false; });
+    await page.locator('#vofotos').click();
     await page.locator('#voleeren').click();
     assert.equal(await page.locator('#voleeren').textContent(), 'Wirklich alles leeren, auch 2 Fotos?');
     await page.locator('#voleeren').click();
+    await page.waitForTimeout(1200);
+    assert.equal((await V()).fotosGeteilt, undefined);
+    assert.equal((await V()).uebergeben, undefined);
     await page.waitForFunction(() => new Promise(ok => { const r = indexedDB.open('asbestkit-fotos', 1); r.onsuccess = () => { const q = r.result.transaction('fotos').objectStore('fotos').count(); q.onsuccess = () => { ok(q.result === 0); r.result.close(); }; }; }));
     v = await V(); assert.equal(v.uid, undefined); assert.equal(v.fotoN, undefined);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);

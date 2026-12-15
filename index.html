@@ -1368,7 +1368,7 @@ function alleFotos(){var n=0;V.e.forEach(function(x){n+=fotosVon(x).length});ret
 function fEndung(typ){return /png/.test(typ)?"png":/hei[cf]/.test(typ)?"heic":/webp/.test(typ)?"webp":"jpg"}
 function fName(x,nr,typ){return (String(V.kopf.nr||"").trim().replace(/[^\w.\-]+/g,"_")||"Projekt")+"_AsbestKit_"+V.uid.slice(-5)+"_E"+x.id+"_Foto_"+String(nr).padStart(2,"0")+"."+fEndung(typ||"")}
 /* Welche Fotos schon geteilt wurden (Nummern, nur was wirklich mitging – Codex #15). „Liste leeren“ setzt zurück. */
-function geteilt(nrs){var g=Array.isArray(V.fotosGeteilt)?V.fotosGeteilt:[];nrs.forEach(function(n){if(g.indexOf(n)<0)g.push(n)});V.fotosGeteilt=g;sichere()}
+function geteilt(nrs,uid){if(uid!==undefined&&V.uid!==uid)return;var g=Array.isArray(V.fotosGeteilt)?V.fotosGeteilt:[];nrs.forEach(function(n){if(g.indexOf(n)<0)g.push(n)});V.fotosGeteilt=g;sichere()}
 function ungeteilt(){var g=Array.isArray(V.fotosGeteilt)?V.fotosGeteilt:[],n=0;V.e.forEach(function(x){if(x.typ==="a")fotosVon(x).forEach(function(nr){if(g.indexOf(nr)<0)n++})});return n}
 function fotoText(x){var a=fotosVon(x).slice().sort(function(p,q){return p-q}).join(", "),m=String(x.foto||"").trim();return a&&m?a+"; "+m:a||m}
 function fotoMeldung(t){var s=document.getElementById("voblatt-st");if(s){s.className="vo-status s-r";s.textContent=t}}
@@ -1677,18 +1677,19 @@ function uebergeben(b,nurDatei){
   MERK.forEach(function(k){merke(k,V.kopf[k])});
   var stand0=uebergabeStand(d);
   var name=String(V.kopf.nr).trim().replace(/[^\w.\-]+/g,"_")+"_AsbestKit_Probenahme.json",json=JSON.stringify(d,null,1);
-  function fertig(){V.uebergeben=new Date().toISOString();V.uebergabeStand=stand0;sichere();lkInfo();schritte();hinweisWeg()}
+  var uid0=V.uid;   /* Liste kann inzwischen geleert sein (Codex #15): dann nichts mehr als übergeben/geteilt merken */
+  function fertig(){if(V.uid!==uid0)return;V.uebergeben=new Date().toISOString();V.uebergabeStand=stand0;sichere();lkInfo();schritte();hinweisWeg()}
   var file=null;try{file=new File([json],name,{type:"application/json"})}catch(e){}
   var fd=nurDatei?{dateien:[],nrs:[],fehlt:0}:fotoDateien(d.einheiten),alle=file?[file].concat(fd.dateien):[];   /* 1.14.0: Fotos gehen mit (Blobs liegen schon bereit, sonst verfällt die Geste) */
   if(fd.fehlt){fotosNachladen(fd.fehlt);return}   /* nie nur einen Teil der Fotos schicken (Codex #15) */
   if(file&&navigator.canShare&&navigator.canShare({files:alle})){
-    navigator.share({files:alle,title:name}).then(function(){geteilt(fd.nrs);fertig()},function(e){if(e&&e.name!=="AbortError"&&fd.dateien.length)fotoHinweis("Teilen ging nicht (zu groß?). Bitte erst „Nur Datei teilen“, dann „Nur Fotos teilen“.")});
+    navigator.share({files:alle,title:name}).then(function(){geteilt(fd.nrs,uid0);fertig()},function(e){if(e&&e.name!=="AbortError"&&fd.dateien.length)fotoHinweis("Teilen ging nicht (zu groß?). Bitte erst „Nur Datei teilen“, dann „Nur Fotos teilen“.")});
   }else if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
     navigator.share({files:[file],title:name}).then(function(){fertig();if(fd.dateien.length)fotoHinweis("Fotos bitte mit „Nur Fotos teilen“ nachschicken.")},function(){});
   }else{
     herunterladen(new Blob([json],{type:"application/json"}),name);
     if(fd.dateien.length)b.textContent="Fotos werden gespeichert …";
-    nacheinander(fd.dateien,300,function(){geteilt(fd.nrs);fertig();info(fd.dateien.length?"Datei und "+fd.dateien.length+" Fotos gespeichert ✓":"Datei gespeichert ✓")});   /* erst „geteilt“, wenn alle Downloads angestoßen sind (Codex #15) */
+    nacheinander(fd.dateien,300,function(){geteilt(fd.nrs,uid0);fertig();info(fd.dateien.length?"Datei und "+fd.dateien.length+" Fotos gespeichert ✓":"Datei gespeichert ✓")});   /* erst „geteilt“, wenn alle Downloads angestoßen sind (Codex #15) */
   }
 }
 /* Projekt-Nr. fehlt oder die Liste gehört zu einem anderen Objekt (Codex #8): weder Datei noch Fotos teilen (Codex #15: Fotos tragen die Projekt-Nr. im Namen) */
@@ -1710,9 +1711,9 @@ function fotoHinweis(t){var I=document.getElementById("volkinfo");if(!I)return;v
   if(!p){p=document.createElement("p");p.id="vofotohinweis";p.setAttribute("role","status");p.style.cssText="margin:0 0 10px;color:var(--gelbt);font-weight:600;font-size:.86em";I.after(p)}p.textContent=t}
 document.getElementById("vofotos").onclick=function(){
   var b=this;if(gesperrt(function(m){var o=b.textContent;b.textContent=m;setTimeout(function(){b.textContent=o},2600)}))return;
-  var fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(fd.fehlt){fotosNachladen(fd.fehlt);return}if(!fd.dateien.length)return;
-  if(navigator.canShare&&navigator.canShare({files:fd.dateien}))navigator.share({files:fd.dateien,title:"Fotos "+(V.kopf.nr||"")}).then(function(){geteilt(fd.nrs);lkInfo();hinweisWeg()},function(e){if(e&&e.name!=="AbortError")fotoHinweis("Teilen ging nicht (zu groß?). Bitte über die OneDrive- oder Teams-App versuchen.")});
-  else{var o=b.textContent;b.textContent="Fotos werden gespeichert …";nacheinander(fd.dateien,0,function(){geteilt(fd.nrs);lkInfo();hinweisWeg();b.textContent=o})}
+  var fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"})),uid0=V.uid;if(fd.fehlt){fotosNachladen(fd.fehlt);return}if(!fd.dateien.length)return;
+  if(navigator.canShare&&navigator.canShare({files:fd.dateien}))navigator.share({files:fd.dateien,title:"Fotos "+(V.kopf.nr||"")}).then(function(){geteilt(fd.nrs,uid0);lkInfo();hinweisWeg()},function(e){if(e&&e.name!=="AbortError")fotoHinweis("Teilen ging nicht (zu groß?). Bitte über die OneDrive- oder Teams-App versuchen.")});
+  else{var o=b.textContent;b.textContent="Fotos werden gespeichert …";nacheinander(fd.dateien,0,function(){geteilt(fd.nrs,uid0);lkInfo();hinweisWeg();b.textContent=o})}
 };
 document.getElementById("voteilen").onclick=function(){
   var b=this,s=text();
