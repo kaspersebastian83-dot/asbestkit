@@ -1,0 +1,131 @@
+// AsbestKit 1.12.0 – „Vor Ort“ im LabelKit-Aussehen am Handy: Liste, Mitzählen, Bearbeiten-Karte, Übergabedatei unverändert.
+// node tests/vorort-handy-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const playwright = require('playwright');
+const name = process.argv[2] || 'chromium';
+const shots = process.env.SHOTS || '';
+(async () => {
+  const root = path.join(__dirname, '..');
+  const server = http.createServer((q, r) => {
+    let p = q.url.split('?')[0]; if (p === '/') p = '/index.html';
+    const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
+    r.writeHead(200, {'content-type': p.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'}); r.end(fs.readFileSync(f));
+  });
+  await new Promise(res => server.listen(0, '127.0.0.1', res));
+  const browser = await playwright[name].launch();
+  try {
+    const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 1, acceptDownloads: true});
+    const page = await ctx.newPage(), errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/?ansicht=vorort`);
+    const V = () => page.evaluate(() => JSON.parse(localStorage.getItem('asbestkit-vorort-v1')));
+    // leer: Fußleiste weg, Leer-Hinweis da, Schritt 1 aktiv
+    assert.equal(await page.locator('#vofuss').isVisible(), false);
+    assert.equal(await page.locator('#voleer').isVisible(), true);
+    assert.equal(await page.locator('#voschritte [data-schritt="1"]').getAttribute('aria-current'), 'step');
+    await page.fill('#vonr', '99.9002'); await page.fill('#voobjekt', 'Musterweg 1'); await page.locator('#voobjekt').dispatchEvent('change');
+    assert.equal(await page.locator('#bandobjekt').textContent(), '99.9002 Musterweg 1');
+    // + Einheit öffnet die Karte
+    await page.getByRole('button', {name: '+ Einheit', exact: true}).click();
+    const blatt = page.locator('#voblatt');
+    assert.equal(await blatt.isVisible(), true);
+    assert.equal(await page.locator('#voblatt-t').textContent(), 'Einheit 1 bearbeiten');
+    assert.match(await page.locator('#voblatt-st').textContent(), /Stufe fehlt/);
+    await blatt.locator('[data-ugs="raum"][data-w="EG"]').click();
+    await blatt.locator('[data-urm="raum"][data-w="Flur"]').click();
+    await blatt.locator('input[data-f="name"]').fill('Wandputz');
+    assert.match(await page.locator('#voblatt-u').textContent(), /Wandputz/);
+    await blatt.locator('[data-p="80"]').click();
+    await blatt.locator('[data-uk="bindung"][data-o="fest gebunden"]').click();
+    assert.match(await page.locator('#voblatt-st').textContent(), /Fast fertig – Zustand fehlt/);
+    await blatt.locator('[data-uk="zustand"][data-o="brandbeaufschlagt"]').click();
+    assert.match(await page.locator('#voblatt-st').textContent(), /Vollständig/);
+    await blatt.locator('.zaehler [data-akt="plus"]').click();
+    if (shots) await page.screenshot({path: path.join(shots, `karte-${name}.png`)});
+    // Fertig schließt, Liste zeigt die Zeile grün
+    await blatt.getByRole('button', {name: '✓ Fertig'}).click();
+    assert.equal(await blatt.isVisible(), false);
+    const z1 = page.locator('.vz').first();
+    assert.match(await z1.getAttribute('class'), /s-g/);
+    assert.match(await z1.textContent(), /Einheit 1 · Wandputz/);
+    assert.match(await z1.textContent(), /EG Flur · 80 % · fest · brandbeaufschlagt/);
+    assert.match(await z1.textContent(), /1\/4/);
+    // Mitzählen direkt in der Liste
+    await z1.locator('.vz-plus').click(); await z1.locator('.vz-plus').click(); await z1.locator('.vz-plus').click();
+    assert.match(await page.locator('.vz').first().textContent(), /✓ 4\/4/);
+    // zweite Einheit im selben Raum, offen lassen → gelbe Pille
+    await page.getByRole('button', {name: /gleicher Raum/}).click();
+    assert.equal(await blatt.locator('input[data-f="raum"]').inputValue(), 'EG Flur');
+    await blatt.locator('input[data-f="name"]').fill('Fliesenkleber');
+    await blatt.locator('[data-p="50"]').click();
+    // Zurück springt zu Einheit 1, Weiter wieder zu 2
+    await blatt.getByRole('button', {name: '← Zurück'}).click();
+    assert.equal(await page.locator('#voblatt-t').textContent(), 'Einheit 1 bearbeiten');
+    await blatt.getByRole('button', {name: 'Weiter →'}).click();
+    assert.equal(await page.locator('#voblatt-t').textContent(), 'Einheit 2 bearbeiten');
+    // Zurück-Taste des Handys (Verlauf) schließt die Karte
+    await page.goBack();
+    await page.waitForFunction(() => document.getElementById('voblatt').hidden);
+    assert.equal(await page.locator('#tab-vorort').isVisible(), true, 'bleibt in Vor Ort');
+    assert.equal(await page.locator('#vooffen').textContent(), '1 offen →');
+    assert.match(await page.locator('.vo-kachel[data-art="a"]').textContent(), /2\s*1 offen/);
+    assert.match(await page.locator('.vz').nth(1).textContent(), /Bindung und Zustand fehlen/);
+    assert.match(await page.locator('.vz').nth(1).textContent(), /0\/8/);
+    if (shots) await page.screenshot({path: path.join(shots, `liste-${name}.png`)});
+    // Pille öffnet die offene Einheit
+    await page.locator('#vooffen').click();
+    assert.equal(await page.locator('#voblatt-t').textContent(), 'Einheit 2 bearbeiten');
+    await blatt.locator('[data-akt="zu"].bx').click();
+    // Haufwerk PN 98 über die Kachel
+    await page.locator('.vo-kachel[data-art="p"]').click();
+    assert.equal(await page.locator('.vz').count(), 0);
+    await page.getByRole('button', {name: '+ Haufwerk', exact: true}).click();
+    await blatt.locator('input[data-f="name"]').fill('Haufwerk A');
+    await blatt.locator('input[data-f="vol"]').fill('120');
+    assert.equal(await blatt.locator('input[data-f="vol"]').inputValue(), '120');
+    assert.match(await blatt.textContent(), /20Einzelproben/);
+    await page.keyboard.press('Escape');
+    assert.match(await page.locator('.vz').first().textContent(), /120 m³ → 20 Einzel-, 5 Mischproben/);
+    // Protokollkopf: Schritt 2 wird fertig mit Datum, Probenehmer, Labor
+    await page.locator('#voschritte [data-schritt="2"]').click();
+    assert.equal(await page.locator('#voprot').evaluate(d => d.open), true);
+    await page.locator('#voprotfelder input[data-kk="probenehmer"]').fill('Abc');
+    await page.locator('#voprotfelder input[data-kk="labor"]').fill('Testlabor');
+    assert.match(await page.locator('#voprotstand').textContent(), /✓ Datum, Probenehmer, Labor/);
+    // Übergabe: Format unverändert (Fassung 1), Felder wie bisher
+    await page.locator('.vo-kachel[data-art="a"]').click();
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => { navigator.canShare = undefined; document.getElementById('volabelkit').click(); })]);
+    assert.equal(dl.suggestedFilename(), '99.9002_AsbestKit_Probenahme.json');
+    const d = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+    assert.equal(d.format, 'asbestkit-probenahme'); assert.equal(d.fassung, 1);
+    assert.deepEqual(Object.keys(d), ['format', 'fassung', 'id', 'erstellt', 'app', 'kopf', 'einheiten']);
+    assert.equal(d.einheiten.length, 2);
+    assert.deepEqual(d.einheiten[0], {id: d.einheiten[0].id, bauteil: 'Wandputz', raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['brandbeaufschlagt'], foto: '', analog: '', bemerkung: '', stufe: 80, einzelproben: 4, mischproben: 1, entnommen: 4});
+    assert.equal(d.einheiten[1].mischproben, 2);
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.12.0');
+    assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
+    // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
+    await page.locator('.vz').first().locator('.vz-plus').click();
+    assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '3');
+    assert.match(await page.locator('#volkinfo').textContent(), /seitdem geändert/);
+    await page.locator('.vz').first().locator('.vz-auf').click();
+    await blatt.locator('.zaehler [data-akt="minus"]').click();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓', 'gleicher Stand wie übergeben');
+    // Entfernen in der Karte mit Rückfrage
+    await page.locator('.vz').nth(1).locator('.vz-auf').click();
+    await blatt.locator('[data-akt="weg"]').click();
+    assert.equal((await V()).e.length, 3);
+    await blatt.locator('[data-akt="weg"]').click();
+    assert.equal(await blatt.isVisible(), false);
+    assert.equal((await V()).e.filter(x => x.typ === 'a').length, 1);
+    // Antippflächen: Mitzähl-Knopf und Kacheln mindestens 44 px
+    const plus = await page.locator('.vz-plus').first().boundingBox();
+    assert.ok(plus.width >= 44 && plus.height >= 44);
+    const breite = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(breite <= 390, 'kein waagerechtes Scrollen: ' + breite);
+    assert.deepEqual(errors, []);
+    console.log(`vorort-handy-browser (${name}): OK`);
+  } finally { await browser.close(); server.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

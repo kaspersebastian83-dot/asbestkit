@@ -5,25 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AsbestKit">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>AsbestKit</title>
-<meta name="theme-color" content="#1d4f91">
+<meta name="theme-color" content="#17222c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:search" content="Schulungstool zur Probenplanung für Asbest nach Brandereignissen und für Schadstoffkataster. Man arbeitet Fallszenarien durch, entscheidet je Material über Beprobung, Trefferwahrscheinlichkeit und Probenzahl und bekommt eine Rückmeldung. Dazu ein Probenzahl-Rechner und ein Merkblatt. Schlichtes blau-weißes Layout, deutschsprachig.">
 <style>
-:root{--bg:#f3f6fb;--card:#fff;--ink:#16263a;--mute:#5b6b7e;--line:#d6dfeb;--blue:#1d4f91;--blue2:#e6eefa;--ok:#e2f3e5;--okl:#2f7d43;--bad:#fbe8e5;--badl:#b0483a;--warn:#fff3d4;--warnl:#8a6a12}
-@media (prefers-color-scheme:dark){:root{--bg:#101820;--card:#18232f;--ink:#e6edf5;--mute:#9fb0c3;--line:#2c3b4c;--blue:#7fb0ee;--blue2:#1f3149;--ok:#1c3524;--okl:#8fd3a0;--bad:#3d211d;--badl:#f0a195;--warn:#3a3118;--warnl:#e6cb7a}}
+:root{--bg:#f3f5f7;--card:#fff;--ink:#17222c;--mute:#5b6b78;--line:#dfe6ec;--line2:#b9c8d3;--blue:#5469b8;--blue2:#eef0f9;--hdr:#17222c;--gelb:#e4c04a;--gelbbg:#fff9e0;--gelbt:#8a6d00;--pg:#27ae60;--py:#f39c12;--pr:#e74c3c;--ok:#e2f3e5;--okl:#2f7d43;--bad:#fbe8e5;--badl:#b0483a;--warn:#fff3d4;--warnl:#8a6a12}
+@media (prefers-color-scheme:dark){:root{--bg:#101820;--card:#18232f;--ink:#e6edf5;--mute:#9fb0c3;--line:#2c3b4c;--line2:#3d5064;--blue:#9aa8e6;--blue2:#252f4d;--hdr:#0b1117;--gelbbg:#3a3118;--gelbt:#e6cb7a;--ok:#1c3524;--okl:#8fd3a0;--bad:#3d211d;--badl:#f0a195;--warn:#3a3118;--warnl:#e6cb7a}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
 h1,h2,h3{line-height:1.25;margin:0 0 .5em}
 button,select,input{font:inherit;color:inherit}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px 48px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
-.btn{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:600}
 @media (prefers-color-scheme:dark){.btn{color:#0d1620}}
-.btn.ghost{background:transparent;color:var(--blue);border:1px solid var(--blue)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line2)}
 .mute{color:var(--mute);font-size:.92em}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -33,86 +33,157 @@ button,select,input{font:inherit;color:inherit}
 <body>
 
 <style>
-header{background:var(--card);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
-@media (max-width:700px){header{position:sticky;top:0;z-index:5}.brand{padding:8px 0 2px}.brand b{font-size:1.15em}}
-@media (max-width:520px){.brand span.mute{display:none}}
-header .wrap{padding-bottom:0}
-.brand{display:flex;align-items:baseline;gap:10px;padding:16px 0 10px;flex-wrap:wrap}
-.brand b{font-size:1.35em;color:var(--blue)}
-.tabs{display:flex;gap:4px;overflow-x:auto}
-.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;white-space:nowrap;color:var(--mute);font-weight:600}
+/* 1.12.0 Kopfband wie in LabelKit: dunkles Band mit App-Name und Objekt, darunter die Reiter */
+header{background:var(--card);border-bottom:1px solid var(--line)}
+@media (max-width:700px){header{position:sticky;top:0;z-index:5}}
+.band{background:var(--hdr);color:#fff;padding-top:env(safe-area-inset-top)}
+.band .wrap{display:flex;align-items:center;gap:12px;min-height:50px;padding-bottom:0}
+.band b{font-size:1.1em;letter-spacing:.01em}
+.band #bandobjekt{flex:1;min-width:0;color:#b9c8d3;font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band .ver{color:#8a9aa6;font-size:.8em;white-space:nowrap}
+@media (max-width:520px){.band .ver{display:none}}
+header>.wrap{padding-bottom:0}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:11px 12px;cursor:pointer;white-space:nowrap;color:var(--mute);font-weight:600}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
-<header><div class="wrap">
-  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.11.0</span></div>
-  <div class="tabs" role="tablist">
+<header>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver">Version 1.12.0</span></div></div>
+  <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
     <button role="tab" id="tabbtn-cl" aria-controls="tab-cl" data-tab="cl" aria-selected="false">Checkliste</button>
     <button role="tab" id="tabbtn-gb" aria-controls="tab-gb" data-tab="gb" aria-selected="false">Gefährdungsbeurteilung</button>
     <button role="tab" id="tabbtn-merkblatt" aria-controls="tab-merkblatt" data-tab="merkblatt" aria-selected="false">Merkblatt</button>
     <button role="tab" id="tabbtn-faelle" aria-controls="tab-faelle" data-tab="faelle" aria-selected="false">Fallszenarien</button>
-  </div>
-</div></header>
+  </div></div>
+</header>
 
 <main class="wrap">
 
 <!-- Vor Ort -->
 <style>
-#tab-vorort .kopfz{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-#tab-vorort input[type=text]{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--card);width:100%}
-#tab-vorort .neu{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-top:10px}
-#tab-vorort .neu .btn{padding:14px 10px;font-size:1em}
-.ve{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:10px;padding:12px;margin:12px 0}
-.ve.pn{display:block;border-left-color:var(--warnl)}
-.ve .kopf{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.ve .art{font-size:.78em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
-.ve .weg{background:none;border:0;color:var(--badl);cursor:pointer;padding:8px 4px;font-size:.88em;min-height:36px}
-.ve .stufen4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
-.ve .stufen4 button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 2px;cursor:pointer;line-height:1.2;min-width:0}
+/* 1.12.0 „Vor Ort“ wie die Probenanlage in LabelKit, fürs Handy: Schritte ①②③, Kacheln je Probenart, kurze Liste mit
+   Farbpunkt und Mitzähl-Knopf, Bearbeiten-Karte über den ganzen Bildschirm (Zurück / Weiter), feste Fußleiste „An LabelKit →“. */
+#tab-vorort{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#tab-vorort .card{padding:14px}
+#tab-vorort .kopfz{display:grid;gap:8px;grid-template-columns:minmax(7.5em,1fr) 2.2fr}
+#tab-vorort input[type=text]{font:inherit;color:var(--ink);border:1.5px solid var(--line2);border-radius:10px;padding:10px;background:var(--card);width:100%;min-height:44px}
+.vo-lbl,.pf>span:first-child{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.kopfz label{display:grid;gap:4px}
+/* drei Schritte */
+.schritte{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:4px 0 10px}
+.schritte button{display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:4px 4px;border-radius:10px;font:inherit;font-size:.92em;color:var(--mute);cursor:pointer;min-height:40px}
+.schritte .kr{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--card);color:var(--mute)}
+.schritte button[aria-current=step]{color:var(--ink);font-weight:700}
+.schritte button[aria-current=step] .kr{background:var(--blue);border-color:var(--blue);color:#fff}
+.schritte button.fertig .kr{border-color:var(--okl);color:var(--okl)}
+.schritte .str{width:14px;height:2px;background:var(--line2);flex:none}
+.vo-frage{font-size:1.25em;font-weight:700;margin:0 0 8px;line-height:1.2}
+/* Kacheln je Probenart */
+.vo-kacheln{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.vo-kachel{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:46px;padding:5px 12px;border-radius:10px;border:2px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.vo-kachel[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);background:var(--blue2);cursor:default}
+.vo-kachel .n{font-size:.8em;font-weight:600;color:var(--okl);background:var(--ok);border-radius:999px;padding:1px 8px}
+.vo-kachel .of{font-size:.8em;font-weight:600;color:var(--gelbt)}
+/* Liste */
+.vo-liste{display:grid;gap:8px}
+.vz{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--pg);border-radius:12px;padding:6px 8px 6px 4px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.vz.s-y{border-left-color:var(--py)}.vz.s-r{border-left-color:var(--pr)}
+.vz-auf{background:none;border:0;font:inherit;color:var(--ink);text-align:left;padding:6px 8px;cursor:pointer;min-width:0;border-radius:8px;min-height:52px}
+.vz-auf b{font-size:1.02em}
+.vz-auf .z2{display:block;font-size:.86em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-auf .z2.warn{color:var(--gelbt);font-weight:600}.vz.s-r .vz-auf .z2.warn{color:var(--badl)}
+.vz-zahl{font-weight:700;min-width:2.8em;text-align:right;white-space:nowrap}
+.vz-zahl.fertig{color:var(--okl)}
+.vz-plus{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--blue);background:var(--card);color:var(--blue);font-size:1.6em;line-height:1;cursor:pointer}
+.vz-plus:active{background:var(--blue2)}
+.vz-oeffnen{width:52px;height:52px;border-radius:50%;border:1.5px dashed var(--line2);background:none;color:var(--mute);font:inherit;font-size:.78em;font-weight:600;cursor:pointer}
+#voleer{text-align:center;color:var(--mute);padding:18px 6px;background:var(--card);border:1px dashed var(--line2);border-radius:12px}
+.vo-neu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.vo-neu .btn{min-height:48px;padding:8px 10px;font-size:1em;line-height:1.2}
+.vo-neu .btn small{display:block;font-weight:400;font-size:.8em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vo-neu .btn:only-child{grid-column:1/-1}
+/* Protokollkopf (Schritt 2) */
+details.prot2>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;padding:4px 0;min-height:40px}
+details.prot2>summary::-webkit-details-marker{display:none}
+details.prot2>summary::after{content:"▾";margin-left:auto;color:var(--mute)}
+details.prot2[open]>summary::after{content:"▴"}
+details.prot2>summary .kr{width:26px;height:26px;border-radius:50%;border:2px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:var(--mute)}
+#voprotstand{font-weight:400;font-size:.88em;color:var(--mute)}
+#voprotstand.ok{color:var(--okl)}
+details.prot2[open]>summary{margin-bottom:8px}
+/* Bearbeiten-Karte: am Handy ganzer Bildschirm, am PC rechts wie „Probe bearbeiten“ in LabelKit */
+html.blatt-offen,html.blatt-offen body{overflow:hidden}
+.blatt{position:fixed;inset:0;z-index:40;display:flex;justify-content:flex-end;background:rgba(23,34,44,.4)}
+.blatt-in{background:var(--card);width:100%;max-width:460px;height:100%;display:flex;flex-direction:column;box-shadow:-12px 0 40px -12px rgba(0,0,0,.4)}
+.blatt-kopf{background:var(--blue);color:#fff;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+@media (prefers-color-scheme:dark){.blatt-kopf{background:#3a4785}}
+.blatt-kopf>div{flex:1;min-width:0}
+.blatt-kopf b{display:block;font-size:1.08em}
+.blatt-kopf small{display:block;opacity:.88;font-size:.84em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blatt-kopf .bx{width:44px;height:44px;border-radius:10px;border:1.5px solid rgba(255,255,255,.6);background:none;color:#fff;font-size:1.25em;cursor:pointer;flex:none}
+.blatt-koerper{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 14px 16px}
+.blatt-fuss{border-top:1px solid var(--line);padding:10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.blatt-fuss .btn{min-height:48px;font-size:1em}
+.blatt-fuss .haupt{grid-column:1/-1;min-height:52px;font-size:1.08em;font-weight:700}
+.blatt-fuss .btn:disabled{opacity:.45;cursor:default}
+.vo-status{display:inline-block;border-radius:999px;padding:3px 11px;font-size:.84em;font-weight:700;margin:2px 0 6px;background:var(--ok);color:var(--okl)}
+.vo-status.s-y{background:var(--gelbbg);color:var(--gelbt)}.vo-status.s-r{background:var(--bad);color:var(--badl)}
+.pf.fehlt>span:first-child{color:var(--gelbt)}
+.vo-weg{background:none;border:0;color:var(--badl);cursor:pointer;padding:10px 0;font:inherit;font-size:.92em;min-height:44px;text-decoration:underline}
+.vo-optional{margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--line);font-size:.86em;color:var(--mute)}
+/* Inhalt der Karte */
+.ve .stufen4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0}
+.ve .stufen4 button{border:1.5px solid var(--line2);background:var(--card);border-radius:10px;padding:9px 2px;cursor:pointer;line-height:1.2;min-width:0;color:var(--ink)}
 .ve .stufen4 button b{display:block;font-size:1.15em}
 .ve .stufen4 button small{display:block;color:var(--mute);font-size:.72em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ve .stufen4 button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);color:var(--blue)}
-.ve .zahl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
-.ve .zahl div{background:var(--bg);border-radius:8px;padding:8px 10px;line-height:1.25}
-.ve .zahl b{display:block;font-size:1.9em;color:var(--blue);line-height:1.1}
-.ve .zahl span{display:block;color:var(--mute);font-size:.88em}
-.ve .zaehler{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px;margin-top:8px}
-.ve .zaehler button{width:52px;height:52px;border-radius:50%;border:1px solid var(--blue);background:var(--card);color:var(--blue);font-size:1.5em;cursor:pointer}
-.ve .zaehler .stand{font-weight:600;text-align:center;line-height:1.25}
-.ve .zaehler .stand small{display:block;font-weight:400;color:var(--mute);font-size:.8em}
+.ve .stufen4 button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);color:var(--blue)}
+.ve .zahl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 0}
+.ve .zahl div{background:var(--bg);border-radius:10px;padding:7px 10px;line-height:1.25}
+.ve .zahl b{display:block;font-size:1.6em;color:var(--blue);line-height:1.1}
+.ve .zahl span{display:block;color:var(--mute);font-size:.86em}
+.ve .zaehler{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:8px;background:var(--bg);border-radius:12px;padding:6px}
+.ve .zaehler button{width:56px;height:56px;border-radius:50%;border:1.5px solid var(--blue);background:var(--card);color:var(--blue);font-size:1.5em;cursor:pointer}
+.ve .zaehler .stand{font-weight:700;text-align:center;line-height:1.25;font-size:1.05em}
+.ve .zaehler .stand small{display:block;font-weight:400;color:var(--mute);font-size:.78em}
 .ve .zaehler .stand.fertig{color:var(--okl)}
-.ve .pnzeile{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:center;margin:8px 0}
+.ve .pnzeile{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:center;margin:2px 0 8px}
 .ve .pnzeile .voll{grid-column:1/-1}
 .ve .pnzeile input{min-width:0}
-.ve .pnzeile .btn{grid-column:1/-1;padding:10px}
+.ve .pnzeile .btn{grid-column:1/-1;padding:10px;min-height:44px}
 .ve .hinw{font-size:.86em;border-radius:8px;padding:7px 10px;margin-top:6px}
-#voende .leiste{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-details.prot{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:0 10px}
-details.prot>summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--blue)}
-details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
-.pf{display:grid;gap:3px;font-size:.88em;color:var(--mute);margin:0 0 10px}
-.pf input[type=text],.pf input[type=date]{font:inherit;font-size:1.05em;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px;background:var(--card);width:100%}
+/* Fußleiste wie in LabelKit */
+.vofuss{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -2px 8px rgba(0,0,0,.06);padding:8px 12px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.vofuss .in{max-width:900px;margin:0 auto;display:flex;gap:8px;align-items:center}
+.vofuss .pille{height:44px;border-radius:22px;border:0;background:var(--gelb);color:#17222c;font:inherit;font-size:.92em;font-weight:700;padding:0 14px;white-space:nowrap;cursor:pointer}
+.vofuss .haupt{flex:1;min-height:50px;border-radius:12px;font-size:1.08em;font-weight:700}
+/* Protokollkopf: Felder, Chips, Vorschläge */
+.pf{display:grid;gap:4px;font-size:.88em;color:var(--mute);margin:0 0 12px}
+.pf input[type=text],.pf input[type=date]{font:inherit;font-size:1.05em;color:var(--ink);border:1.5px solid var(--line2);border-radius:10px;padding:9px;background:var(--card);width:100%;min-height:44px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer;font-size:.95em}
-.chips button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);color:var(--blue);font-weight:600}
+.chips button{border:1.5px solid var(--line2);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;cursor:pointer;font-size:.98em;min-height:40px}
+.chips button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);color:var(--blue);font-weight:700}
 .pf2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.vs{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
-.vs button{border:1px dashed var(--line);background:var(--bg,#f6f8fb);color:var(--ink);border-radius:999px;padding:6px 11px;cursor:pointer;font-size:.92em}
-.vs button[aria-pressed=true]{border-style:solid;border-color:var(--blue);color:var(--blue);background:var(--blue2);font-weight:600}
+.vs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.vs button{border:1.5px dashed var(--line2);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.95em;min-height:40px}
+.vs button[aria-pressed=true]{border-style:solid;border-color:var(--blue);color:var(--blue);background:var(--blue2);font-weight:700}
 .vs .vsl{font-size:.82em;color:var(--mute);align-self:center;margin-right:2px}
 .pf input[inputmode=numeric]{max-width:9em}
-.tipp{font-size:.8em;color:var(--mute);margin-top:3px}
-.kv{margin:6px 0 4px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg,#f6f8fb);font-size:.95em;color:var(--ink)}
+.tipp{font-size:.82em;color:var(--mute);margin-top:3px}
+.kv{margin:6px 0 4px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.95em;color:var(--ink)}
 .kv .zeile{display:flex;gap:6px;margin-top:8px}.kv .zeile input{flex:1;min-width:0}
 .kv ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .kv li{border:1px solid var(--line);border-radius:999px;padding:4px 4px 4px 10px;background:var(--card);display:flex;align-items:center;gap:4px}
 .kv li button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:1em;padding:2px 6px}
 .linkbtn{border:0;background:none;color:var(--blue);cursor:pointer;padding:6px 0;font:inherit;font-size:.9em;text-decoration:underline}
+details.prot{margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+details.prot>summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--blue)}
+details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
 /* 1.9.0 Handy: Eingabefelder mit 16 px (sonst zoomt iOS beim Antippen hinein), Antippflächen mindestens 40 px */
 @media (max-width:700px),(pointer:coarse){
   input[type=text],input[type=number],input[type=date],select,textarea{font-size:16px!important}
-  .vs button,.chips button{min-height:40px}
   .linkbtn{min-height:40px}
   details>summary{padding-top:9px!important;padding-bottom:9px!important}
   #tab-gb .chk{padding:7px 0;margin:0}
@@ -121,44 +192,56 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
   #tab-cl .typen button small{font-size:.82em!important}
   .tipp{font-size:.86em}
 }
-.pf2+.vs{margin:-4px 0 10px}
-#voende .leiste .btn{padding:12px 8px}
+.pf2+.vs{margin:-6px 0 12px}
+#voende .leiste{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#voende .leiste .btn{padding:12px 8px;min-height:48px}
 #voende details{margin-top:10px;font-size:.88em;color:var(--mute)}
 #voende summary{cursor:pointer;padding:4px 0}
-#voleer{text-align:center;color:var(--mute);padding:18px 6px}
-@media (max-width:520px){.wrap{padding:0 10px calc(40px + env(safe-area-inset-bottom))}#tab-vorort .card{padding:12px}#tab-vorort h2{font-size:1.2em}}
+@media (max-width:520px){.wrap{padding:0 10px calc(40px + env(safe-area-inset-bottom))}#tab-vorort .card{padding:12px}}
+@media (max-width:380px){#tab-vorort .kopfz{grid-template-columns:1fr}}
+@media print{.vofuss,.blatt{display:none!important}}
 </style>
 <section id="tab-vorort" role="tabpanel" aria-labelledby="tabbtn-vorort" hidden>
-  <div class="card">
-    <h2 style="margin-bottom:6px">Vor Ort: Proben planen und abhaken</h2>
-    <p class="mute" style="margin-top:0">Probenzahl bestimmen und beim Entnehmen mitzählen. Die Liste bleibt nur auf diesem Gerät.</p>
+  <div class="card" style="margin-bottom:10px">
     <div class="kopfz">
-      <label class="mute" style="display:grid;gap:3px;font-size:.88em">Projekt-Nr.<input type="text" id="vonr" inputmode="decimal" autocomplete="off" placeholder="z. B. 26.0999"></label>
-      <label class="mute" style="display:grid;gap:3px;font-size:.88em">Objekt<input type="text" id="voobjekt" autocomplete="off" placeholder="z. B. Musterstraße 1, Aachen"></label>
+      <label><span class="vo-lbl">Projekt-Nr.</span><input type="text" id="vonr" inputmode="decimal" autocomplete="off" placeholder="z. B. 26.0999"></label>
+      <label><span class="vo-lbl">Objekt</span><input type="text" id="voobjekt" autocomplete="off" placeholder="z. B. Musterstraße 1, Aachen"></label>
     </div>
     <div class="fb warn" id="vofremd" hidden></div>
-    <details id="voprot" class="prot">
-      <summary>Probenahmeprotokoll <span class="mute">(für LabelKit)</span></summary>
+  </div>
+  <nav class="schritte" id="voschritte" aria-label="Schritte">
+    <button type="button" data-schritt="1"><span class="kr">1</span>Proben</button><span class="str" aria-hidden="true"></span>
+    <button type="button" data-schritt="2"><span class="kr">2</span>Protokoll</button><span class="str" aria-hidden="true"></span>
+    <button type="button" data-schritt="3"><span class="kr">3</span>An LabelKit</button>
+  </nav>
+  <div id="voproben">
+    <h2 class="vo-frage">Welche Proben nimmst du?</h2>
+    <div class="vo-kacheln" id="vokacheln" role="group" aria-label="Probenart"></div>
+    <div class="vo-liste" id="voliste"></div>
+    <div id="voleer"></div>
+    <div class="vo-neu" id="voneu"></div>
+  </div>
+  <div class="card" id="voprotkarte">
+    <details id="voprot" class="prot2">
+      <summary><span class="kr">2</span>Probenahmeprotokoll <span id="voprotstand"></span></summary>
       <div id="voprotfelder"></div>
     </details>
-    <div class="neu">
-      <button class="btn" id="voneuA">+ Asbest-Einheit</button>
-      <button class="btn ghost" id="voneuP">+ Haufwerk PN 98</button>
-    </div>
   </div>
-  <div id="voliste"></div>
-  <div id="voleer">Noch keine Einträge. Oben eine Asbest-Einheit oder ein Haufwerk anlegen.</div>
   <div class="card" id="voende" hidden>
-    <div id="vosumme" style="font-weight:600;margin-bottom:8px"></div>
-    <div class="leiste" style="grid-template-columns:1fr">
-      <button class="btn" id="volabelkit">Probenahme an LabelKit</button>
-    </div>
-    <p class="mute" id="volkinfo" style="font-size:.86em;margin:6px 0 10px"></p>
+    <div id="vosumme" style="font-weight:700;margin-bottom:4px"></div>
+    <p class="mute" id="volkinfo" style="font-size:.86em;margin:0 0 10px"></p>
     <div class="leiste">
       <button class="btn ghost" id="voteilen">Liste teilen / kopieren</button>
       <button class="btn ghost" id="voleeren" title="Leert die Vor-Ort-Liste und die Häkchen der Checkliste">Liste leeren</button>
     </div>
     <details><summary>Grundlage</summary>Asbest: Standardumfang je Stufe nach GVSS-Expertenempfehlung 11/2025, Tabelle 1 (dort für Abstandhalter in 1.000 m² Betonoberfläche nach VDI 6202 Blatt 3 ermittelt). Für große Flächen im Probenzahl-Rechner „Nach Fläche“ prüfen. PN 98: Staffel nach LAGA PN 98 wie im LabelKit-Probenrechner.</details>
+  </div>
+  <div class="vofuss" id="vofuss" hidden><div class="in">
+    <button type="button" class="pille" id="vooffen" hidden></button>
+    <button type="button" class="btn haupt" id="volabelkit">An LabelKit →</button>
+  </div></div>
+  <div class="blatt" id="voblatt" hidden>
+    <div class="blatt-in" role="dialog" aria-modal="true" aria-labelledby="voblatt-t"></div>
   </div>
 </section>
 
@@ -993,7 +1076,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.11.0";
+var VERSION="1.12.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1038,7 +1121,7 @@ V.projekt=projektText();
 function sichere(){try{localStorage.setItem(VKEY,JSON.stringify(V))}catch(e){}}
 var L=document.getElementById("voliste"),PN=document.getElementById("vonr"),PO=document.getElementById("voobjekt");
 PN.value=V.kopf.nr||"";PO.value=V.kopf.objekt||"";
-function kopfEingabe(){V.kopf.nr=PN.value;V.kopf.objekt=PO.value;V.projekt=projektText();sichere()}
+function kopfEingabe(){V.kopf.nr=PN.value;V.kopf.objekt=PO.value;V.projekt=projektText();sichere();schritte()}
 PN.oninput=kopfEingabe;PO.oninput=kopfEingabe;
 PN.onchange=PO.onchange=function(){kopfEingabe();listeObjektPruefen();objektGeaendert()};
 /* Objekt, zu dem Vor-Ort-Liste und Checkliste gehören (1.6.1) */
@@ -1171,7 +1254,9 @@ PF.addEventListener("click",function(e){
 })();
 kuerzelDatalist();
 zeigeKopf();
-var OFFEN={};
+/* 1.12.0: Schritt ② (Datum, Probenehmer, Labor) nach jeder Änderung im Protokollkopf neu bewerten */
+PF.addEventListener("input",function(){schritte()});
+PF.addEventListener("click",function(){setTimeout(schritte,0)});
 
 function soll(x){
   if(x.typ==="a")return x.p?{n:STANDARD[x.p],mp:Math.ceil(STANDARD[x.p]/5)}:null;
@@ -1188,79 +1273,207 @@ function naechstesFoto(x){var m=0;V.e.forEach(function(y){if(y===x)return;var n=
 function analogListe(t){return String(t||"").split(",").map(function(s){return s.trim()}).filter(Boolean)}
 function bemListe(t){return String(t||"").split(";").map(function(s){return s.trim()}).filter(Boolean)}
 function umschalten(liste,w){var i=liste.indexOf(w);if(i>=0)liste.splice(i,1);else liste.push(w);return liste}
-function karte(x){
-  var s=soll(x),h="<div class='ve"+(x.typ==="p"?" pn":"")+"' data-id='"+x.id+"'>";
-  h+="<div class='kopf'><div class='art'>"+(x.typ==="a"?"Asbest-Einheit":"Haufwerk nach LAGA PN 98")+"</div><button type='button' class='weg' data-akt='weg'>Entfernen</button></div>";
-  h+="<input type='text' data-f='name' value='"+esc(x.name)+"' placeholder='"+(x.typ==="a"?"z. B. Wandputz EG":"z. B. Haufwerk A, Bauschutt")+"' aria-label='Bezeichnung' style='margin-top:2px'>";
+/* 1.12.0 Vor Ort wie die LabelKit-Probenanlage: Liste je Probenart (Kachel), Zeile mit Farbpunkt und Mitzähl-Knopf,
+   Bearbeiten-Karte (BLATT = id des geöffneten Eintrags). Ansicht (a/p) und offene Karte sind nur Oberfläche, nicht in der Übergabe. */
+var LE=document.getElementById("voleer"),KA=document.getElementById("vokacheln"),NE=document.getElementById("voneu"),
+    BL=document.getElementById("voblatt"),BI=BL.querySelector(".blatt-in"),FU=document.getElementById("vofuss"),OF=document.getElementById("vooffen");
+var ART=V.ansicht==="p"?"p":"a",BLATT=null,RAUM_ALLE=false,RAUM_KURZ=["Flur","Treppenhaus","Küche","Bad","Wohnen","Heizung","Technik","Dachboden"];
+function nameVon(x){return String(x.name||"").trim()}
+function fehltText(f){return f.length===1?f[0]+" fehlt":f.slice(0,-1).join(", ")+" und "+f[f.length-1]+" fehlen"}
+/** Vollständigkeit wie in LabelKit: g grün (alles da), y gelb (Angaben fehlen), r rot (wird so nicht übergeben bzw. keine Probenzahl). */
+function stand(x){
+  var f=[];
   if(x.typ==="a"){
-    h+="<div class='stufen4' role='group' aria-label='Trefferwahrscheinlichkeit'>";
-    [[98,"einheitlich"],[80,"flächig"],[50,"Teilflächen"],[20,"fleckig"]].forEach(function(st){
-      h+="<button type='button' data-p='"+st[0]+"' aria-pressed='"+(x.p===st[0])+"'><b>"+st[0]+" %</b><small>"+st[1]+"</small></button>"});
-    h+="</div>";
+    if(!x.p)return {s:"r",f:["Stufe"],text:"Stufe fehlt – wird nicht übergeben"};
+    if(!nameVon(x))f.push("Bauteil");if(!String(x.raum||"").trim())f.push("Raum");if(!x.bindung)f.push("Bindung");if(!(x.zustand&&x.zustand.length))f.push("Zustand");
   }else{
-    h+="<div class='pnzeile'><input class='voll' type='text' inputmode='decimal' data-f='vol' value='"+esc(x.vol)+"' placeholder='Volumen in m³' aria-label='Volumen in m³'><span class='mute voll' style='font-size:.86em'>oder aus Masse und Dichte:</span><input type='text' inputmode='decimal' data-f='t' value='"+esc(x.t)+"' placeholder='Masse t' aria-label='Masse in t'><span class='mute'>t ÷</span><input type='text' inputmode='decimal' data-f='d' value='"+esc(x.d||"1,8")+"' placeholder='Dichte' aria-label='Dichte in t/m³'><span class='mute'>t/m³</span><span></span><button type='button' class='btn ghost' data-akt='vol'>Volumen berechnen</button></div>";
+    if(!soll(x))return {s:"r",f:["Volumen"],text:"Volumen fehlt"};
+    if(!nameVon(x))f.push("Bezeichnung");
   }
-  if(s){
-    h+="<div class='zahl'><div><b>"+s.n+"</b><span>Einzelproben</span></div><div><b>"+s.mp+"</b><span>"+(x.typ==="p"?"Mischprobe"+(s.mp>1?"n":"")+" = Laborprobe"+(s.mp>1?"n":""):"Mischprobe"+(s.mp>1?"n":"")+" (je max. 5 Einzelproben)")+"</span></div></div>";
-    if(x.typ==="p"&&s.r.ex)h+="<div class='hinw fb warn'>Über 700 m³: fortgeschrieben mit +1 Mischprobe und +4 Einzelproben je angefangene 100 m³. Bitte fachlich prüfen.</div>";
-    if(x.typ==="p"&&s.r.red!=null&&s.r.red<s.mp)h+="<div class='hinw fb' style='background:var(--blue2)'>Über 500 m³ und nachweislich gleichartig: Laborproben auf "+s.r.red+" reduzierbar (begründungs- und meist zustimmungspflichtig).</div>";
-    var k=x.k||0,f=k>=s.n;
-    h+="<div class='zaehler'><button type='button' data-akt='minus' aria-label='Eine Probe weniger'>−</button><span class='stand"+(f?" fertig":"")+"' aria-live='polite'>"+(f?"✓ ":"")+k+" von "+s.n+"<small>entnommen</small></span><button type='button' data-akt='plus' aria-label='Eine Probe mehr'>+</button></div>";
-  }else h+="<p class='mute' style='margin:8px 0 0'>"+(x.typ==="a"?"Stufe wählen: Wie einheitlich ist das Material?":"Volumen in m³ eingeben oder aus Masse und Dichte berechnen.")+"</p>";
+  return f.length?{s:"y",f:f,text:fehltText(f)}:{s:"g",f:[],text:""};
+}
+function vonArt(t){return V.e.filter(function(x){return x.typ===t})}
+function nummer(x){return vonArt(x.typ).indexOf(x)+1}
+function titel(x){return (x.typ==="a"?"Einheit ":"Haufwerk ")+nummer(x)}
+function finde(id){for(var i=0;i<V.e.length;i++)if(V.e[i].id===id)return V.e[i];return null}
+function zeileHtml(x){
+  var s=soll(x),st=stand(x),k=x.k||0,t=titel(x),nm=nameVon(x),z2;
+  if(st.s!=="g")z2="<span class='z2 warn'>"+esc(st.text)+"</span>";
+  else if(x.typ==="a")z2="<span class='z2'>"+esc([String(x.raum||"").trim(),x.p+" %",(x.bindung||"").replace(" gebunden",""),(x.zustand||[]).join(", ")].filter(Boolean).join(" · "))+(s.mp>1?" → "+s.mp+" Laborproben":"")+"</span>";
+  else z2="<span class='z2'>"+esc(fmt(pnZahl(x.vol)))+" m³ → "+s.n+" Einzel-, "+s.mp+" Mischproben</span>";
+  var h="<div class='vz ve s-"+st.s+"' data-id='"+x.id+"'>";
+  h+="<button type='button' class='vz-auf' data-akt='auf' aria-label='"+esc(t+(nm?", "+nm:"")+" bearbeiten")+"'><b>"+t+"</b>"+(nm?" · "+esc(nm):"")+z2+"</button>";
+  if(s){var f=k>=s.n;
+    h+="<span class='vz-zahl"+(f?" fertig":"")+"' aria-label='"+k+" von "+s.n+" entnommen'>"+(f?"✓ ":"")+k+"/"+s.n+"</span>";
+    h+="<button type='button' class='vz-plus' data-akt='plus' aria-label='"+esc(t)+": eine Probe mehr entnommen'>+</button>";
+  }else h+="<span></span><button type='button' class='vz-oeffnen' data-akt='auf' tabindex='-1' aria-hidden='true'>"+(x.typ==="a"?"Stufe?":"m³?")+"</button>";
+  return h+"</div>";
+}
+function blattHtml(x){
+  var s=soll(x),st=stand(x),liste=vonArt(x.typ),i=liste.indexOf(x),nm=nameVon(x),h="";
+  var fl=function(k){return st.f.indexOf(k)>=0?" fehlt":""};
+  var feldF=function(l,inner,k){return "<div class='pf"+(k?fl(k):"")+"'><span>"+l+"</span>"+inner+"</div>"};
+  var inp=function(k,ph,im,lbl){return "<input type='text' data-f='"+k+"' value='"+esc(x[k])+"'"+(ph?" placeholder='"+esc(ph)+"'":"")+(im?" inputmode='"+im+"'":"")+(lbl?" aria-label='"+esc(lbl)+"'":"")+" enterkeyhint='done' autocomplete='off'>"};
+  h+="<div class='blatt-kopf'><div><b id='voblatt-t'>"+titel(x)+" bearbeiten</b><small id='voblatt-u'>"+(i+1)+" von "+liste.length+(nm?" · "+esc(nm):"")+"</small></div><button type='button' class='bx' data-akt='zu' aria-label='Schließen'>✕</button></div>";
+  h+="<div class='blatt-koerper ve' data-id='"+x.id+"'>";
+  h+="<span class='vo-status s-"+st.s+"' id='voblatt-st'>"+(st.s==="g"?"✓ Vollständig":st.s==="y"?"Fast fertig – "+esc(st.text):esc(st.text))+"</span>";
   if(x.typ==="a"){
-    var inp=function(k,ph,im){return "<input type='text' data-f='"+k+"' value='"+esc(x[k])+"'"+(ph?" placeholder='"+esc(ph)+"'":"")+(im?" inputmode='"+im+"'":"")+" enterkeyhint='done' autocomplete='off'>"};
-    var voll=x.raum||x.bindung||(x.zustand&&x.zustand.length);
     var rt=raumTeile(x.raum),andere=raeumeDerListe(x);
-    h+="<details class='prot' data-prot='"+x.id+"'"+(OFFEN[x.id]?" open":"")+"><summary>Angaben fürs Protokoll"+(voll?" <span class='mute'>✓</span>":"")+"</summary>";
-    /* 1.8.0 Handy: Raum aus Geschoss + Raum antippen, zuletzt benutzte Räume dieser Liste; Tippen nur für Besonderes */
-    h+=feld("Raum / Ort",inp("raum","antippen oder tippen")+
-      vsHtml("data-ug","raum",andere,x.raum,"wie:")+
-      vsHtml("data-ugs","raum",GESCHOSS,rt.gs)+vsHtml("data-urm","raum",RAUM,rt.rm));
-    h+=feld("Bindung",chipsHtml("uk","bindung",BINDUNG,x.bindung||"",true));
-    h+=feld("Zustand",chipsHtml("uk","zustand",ZUSTAND,x.zustand||[]));
-    var nf=naechstesFoto(x);
-    h+=feld("Foto-Nr.","<div style='display:flex;gap:6px;align-items:center'>"+inp("foto","","numeric")+(nf&&String(x.foto||"")!==String(nf)?"<div class='vs' style='margin:0'><button type='button' data-ufoto='"+nf+"'>"+nf+" (nächste)</button></div>":"")+"</div>");
-    var an=analogListe(x.analog),anderAuswahl=andere.filter(function(r){return r!==x.raum});
-    h+=feld("Gleiches Material auch in",(anderAuswahl.length?vsHtml("data-uan","analog",anderAuswahl,an):"")+inp("analog",anderAuswahl.length?"oder tippen":"z. B. OG Flur"));
-    h+=feld("Bemerkung",vsHtml("data-ubem","bem",BEM,bemListe(x.bem))+inp("bem","antippen oder tippen")+"<div class='tipp'>Längeres lieber diktieren: Mikrofon auf der Handy-Tastatur.</div>");
-    h+="</details>";
+    /* häufige Räume zuerst, der Rest hinter „mehr …“ (sonst schiebt die Raumliste am Handy alles nach unten) */
+    var alle=RAUM_ALLE||(rt.rm&&RAUM_KURZ.indexOf(rt.rm)<0&&RAUM.indexOf(rt.rm)>=0),rl=alle?RAUM_KURZ.concat(RAUM.filter(function(r){return RAUM_KURZ.indexOf(r)<0})):RAUM_KURZ;
+    var rh=vsHtml("data-urm","raum",rl,rt.rm);if(!alle)rh=rh.replace(/<\/div>$/,"<button type='button' data-rmehr='1' aria-expanded='false'>mehr …</button></div>");
+    h+=feldF("Raum / Ort",inp("raum","antippen oder tippen","","Raum / Ort")+vsHtml("data-ug","raum",andere,x.raum,"wie:")+vsHtml("data-ugs","raum",GESCHOSS,rt.gs)+rh,"Raum");
+    h+=feldF("Bauteil / Material",inp("name","z. B. Wandputz, Rohrdämmung","","Bauteil / Material"),"Bauteil");
+    h+="<div class='pf"+fl("Stufe")+"'><span>Trefferwahrscheinlichkeit</span><div class='stufen4' role='group' aria-label='Trefferwahrscheinlichkeit'>";
+    [[98,"einheitlich"],[80,"flächig"],[50,"Teilflächen"],[20,"fleckig"]].forEach(function(p){h+="<button type='button' data-p='"+p[0]+"' aria-pressed='"+(x.p===p[0])+"'><b>"+p[0]+" %</b><small>"+p[1]+"</small></button>"});
+    h+="</div>";
+    if(s)h+="<div class='zahl'><div><b>"+s.n+"</b><span>Einzelproben</span></div><div><b>"+s.mp+"</b><span>Mischprobe"+(s.mp>1?"n":"")+" (je max. 5 Einzelproben)</span></div></div>";
+    else h+="<span class='tipp'>Wie einheitlich ist das Material? Daraus folgt die Probenzahl.</span>";
+    h+="</div>";
+    h+=feldF("Bindung",chipsHtml("uk","bindung",BINDUNG,x.bindung||"",true),"Bindung");
+    h+=feldF("Zustand",chipsHtml("uk","zustand",ZUSTAND,x.zustand||[]),"Zustand");
+  }else{
+    h+=feldF("Bezeichnung",inp("name","z. B. Haufwerk A, Bauschutt","","Bezeichnung"),"Bezeichnung");
+    h+="<div class='pf"+fl("Volumen")+"'><span>Volumen</span><div class='pnzeile'><input class='voll' type='text' inputmode='decimal' data-f='vol' value='"+esc(x.vol)+"' placeholder='Volumen in m³' aria-label='Volumen in m³'><span class='mute voll' style='font-size:.9em'>oder aus Masse und Dichte:</span><input type='text' inputmode='decimal' data-f='t' value='"+esc(x.t)+"' placeholder='Masse t' aria-label='Masse in t'><span class='mute'>t ÷</span><input type='text' inputmode='decimal' data-f='d' value='"+esc(x.d||"1,8")+"' placeholder='Dichte' aria-label='Dichte in t/m³'><span class='mute'>t/m³</span><span></span><button type='button' class='btn ghost' data-akt='vol'>Volumen berechnen</button></div>";
+    if(s){
+      h+="<div class='zahl'><div><b>"+s.n+"</b><span>Einzelproben</span></div><div><b>"+s.mp+"</b><span>Mischprobe"+(s.mp>1?"n":"")+" = Laborprobe"+(s.mp>1?"n":"")+"</span></div></div>";
+      if(s.r.ex)h+="<div class='hinw fb warn'>Über 700 m³: fortgeschrieben mit +1 Mischprobe und +4 Einzelproben je angefangene 100 m³. Bitte fachlich prüfen.</div>";
+      if(s.r.red!=null&&s.r.red<s.mp)h+="<div class='hinw fb' style='background:var(--blue2)'>Über 500 m³ und nachweislich gleichartig: Laborproben auf "+s.r.red+" reduzierbar (begründungs- und meist zustimmungspflichtig).</div>";
+    }
+    h+="</div>";
   }
+  if(s){var k=x.k||0,f=k>=s.n;
+    h+="<div class='pf'><span>Entnommen</span><div class='zaehler'><button type='button' data-akt='minus' aria-label='Eine Probe weniger'>−</button><span class='stand"+(f?" fertig":"")+"' aria-live='polite'>"+(f?"✓ ":"")+k+" von "+s.n+"<small>Einzelproben entnommen</small></span><button type='button' data-akt='plus' aria-label='Eine Probe mehr'>+</button></div></div>";
+  }
+  if(x.typ==="a"){
+    var nf=naechstesFoto(x),an=analogListe(x.analog),anderAuswahl=raeumeDerListe(x).filter(function(r){return r!==x.raum});
+    h+="<div class='vo-optional'>Weitere Angaben fürs Protokoll (freiwillig)</div>";
+    h+=feldF("Foto-Nr.","<div style='display:flex;gap:6px;align-items:center'>"+inp("foto","","numeric","Foto-Nr.")+(nf&&String(x.foto||"")!==String(nf)?"<div class='vs' style='margin:0'><button type='button' data-ufoto='"+nf+"'>"+nf+" (nächste)</button></div>":"")+"</div>");
+    h+=feldF("Gleiches Material auch in",(anderAuswahl.length?vsHtml("data-uan","analog",anderAuswahl,an):"")+inp("analog",anderAuswahl.length?"oder tippen":"z. B. OG Flur","","Gleiches Material auch in"));
+    h+=feldF("Bemerkung",vsHtml("data-ubem","bem",BEM,bemListe(x.bem))+inp("bem","antippen oder tippen","","Bemerkung")+"<div class='tipp'>Längeres lieber diktieren: Mikrofon auf der Handy-Tastatur.</div>");
+  }
+  h+="<button type='button' class='vo-weg' data-akt='weg'>"+titel(x)+" entfernen</button>";
   h+="</div>";
+  h+="<div class='blatt-fuss'><button type='button' class='btn ghost' data-akt='zurueck'"+(i<=0?" disabled":"")+">← Zurück</button><button type='button' class='btn ghost' data-akt='weiter'"+(i>=liste.length-1?" disabled":"")+">Weiter →</button><button type='button' class='btn haupt' data-akt='zu'>✓ Fertig</button></div>";
   return h;
 }
+/* Fokus und Scrollstand der Karte über das Neuzeichnen retten (Chips zeichnen neu) */
+function fokusSchluessel(el){
+  if(!el||!BI.contains(el)||el===BI)return null;var a=[];
+  for(var i=0;i<el.attributes.length;i++){var n=el.attributes[i].name;if(n.indexOf("data-")===0)a.push("["+n+"=\""+String(el.attributes[i].value).replace(/["\\]/g,"\\$&")+"\"]")}
+  return a.length?el.tagName.toLowerCase()+a.join(""):null;
+}
+function zeigeBlatt(){
+  var x=BLATT!=null?finde(BLATT):null;
+  if(!x){if(!BL.hidden){BL.hidden=true;document.documentElement.classList.remove("blatt-offen")}BLATT=null;return}
+  var kb=BI.querySelector(".blatt-koerper"),top=kb&&+kb.dataset.id===x.id?kb.scrollTop:0,fk=fokusSchluessel(document.activeElement);
+  BI.innerHTML=blattHtml(x);
+  var kn=BI.querySelector(".blatt-koerper");if(kn)kn.scrollTop=top;
+  if(fk){var e=BI.querySelector(fk);if(e)e.focus({preventScroll:true})}
+  BL.hidden=false;document.documentElement.classList.add("blatt-offen");
+}
+function blattKopf(){   /* beim Tippen: nur Titelzeile, Status und Liste, Karte selbst nicht neu zeichnen (Tastatur bleibt) */
+  var x=finde(BLATT);if(!x)return;var st=stand(x),liste=vonArt(x.typ),u=document.getElementById("voblatt-u"),s=document.getElementById("voblatt-st");
+  if(u)u.textContent=(liste.indexOf(x)+1)+" von "+liste.length+(nameVon(x)?" · "+nameVon(x):"");
+  if(s){s.className="vo-status s-"+st.s;s.textContent=st.s==="g"?"✓ Vollständig":st.s==="y"?"Fast fertig – "+st.text:st.text}
+  BI.querySelectorAll(".pf").forEach(function(p){var l=p.firstElementChild&&p.firstElementChild.textContent;
+    var k={"Raum / Ort":"Raum","Bauteil / Material":"Bauteil","Bezeichnung":"Bezeichnung","Volumen":"Volumen"}[l];if(k)p.classList.toggle("fehlt",st.f.indexOf(k)>=0)});
+}
+var zuletztFokus=null;
+function oeffne(id){
+  if(BLATT==null){zuletztFokus=document.activeElement;try{history.pushState({akBlatt:1},"")}catch(e){}}
+  BLATT=id;zeigeBlatt();
+  var kn=BI.querySelector(".blatt-koerper");if(kn)kn.scrollTop=0;
+  var b=BI.querySelector(".bx");if(b)b.focus({preventScroll:true});
+}
+function schliesse(ausVerlauf){
+  if(BLATT==null)return;var id=BLATT;BLATT=null;zeigeBlatt();zeige();
+  if(!ausVerlauf&&history.state&&history.state.akBlatt){try{history.back()}catch(e){}}
+  var z=L.querySelector(".vz[data-id='"+id+"'] .vz-auf")||zuletztFokus;if(z&&z.focus)z.focus({preventScroll:true});
+}
+window.addEventListener("popstate",function(){if(BLATT!=null)schliesse(true)});
+BL.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){e.preventDefault();schliesse();return}
+  if(e.key==="Tab"){var f=[].filter.call(BI.querySelectorAll("button:not([disabled]),input"),function(n){return n.offsetParent!==null});if(!f.length)return;
+    if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}}
+});
+BL.addEventListener("click",function(e){if(e.target===BL)schliesse()});   /* am PC: Klick neben die Karte */
+function zeigeKacheln(){
+  KA.innerHTML=[["a","Asbest"],["p","Haufwerk PN 98"]].map(function(k){
+    var l=vonArt(k[0]),of=l.filter(function(x){return stand(x).s!=="g"}).length;
+    return "<button type='button' class='vo-kachel' data-art='"+k[0]+"' aria-pressed='"+(ART===k[0])+"'>"+k[1]+(l.length?" <span class='n'>"+l.length+"</span>":"")+(of?" <span class='of'>"+of+" offen</span>":"")+"</button>";
+  }).join("");
+}
+function zeigeNeu(){
+  if(ART==="p"){NE.innerHTML="<button type='button' class='btn' data-neu='p'>+ Haufwerk</button>";return}
+  var l=vonArt("a"),r=l.length?String(l[l.length-1].raum||"").trim():"";
+  NE.innerHTML="<button type='button' class='btn' data-neu='a'>+ Einheit</button>"+(r?"<button type='button' class='btn ghost' data-neu='raum'>+ gleicher Raum<small>"+esc(r)+"</small></button>":"");
+}
+function schritte(){
+  var a=vonArt("a"),K=V.kopf;
+  var f1=a.length>0&&a.every(function(x){return stand(x).s==="g"}),f2=!!(K.datum&&String(K.probenehmer||"").trim()&&String(K.labor||"").trim()),f3=!!V.uebergeben&&V.uebergabeStand===uebergabeStand();   /* Haken nur, solange die Datei noch dem Stand entspricht (Codex #13) */
+  var akt=!f1?1:!f2?2:!f3?3:0;
+  [f1,f2,f3].forEach(function(f,i){var b=document.querySelector("#voschritte [data-schritt='"+(i+1)+"']");b.classList.toggle("fertig",f);
+    if(akt===i+1)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");b.querySelector(".kr").textContent=f?"✓":String(i+1)});
+  var ps=document.getElementById("voprotstand"),fe=[];if(!K.datum)fe.push("Datum");if(!String(K.probenehmer||"").trim())fe.push("Probenehmer");if(!String(K.labor||"").trim())fe.push("Labor");
+  ps.className=fe.length?"":"ok";ps.textContent=fe.length?fehltText(fe):"✓ Datum, Probenehmer, Labor";
+  var bo=document.getElementById("bandobjekt");if(bo)bo.textContent=window.asbestkitObjekt()||"Probenplanung Asbest und Schadstoffe";
+}
 function zeige(fokusId){
-  L.innerHTML=V.e.map(karte).join("");
-  document.getElementById("voleer").hidden=V.e.length>0;
+  var l=vonArt(ART);
+  L.innerHTML=l.map(zeileHtml).join("");
+  LE.hidden=l.length>0;
+  LE.textContent=ART==="a"?"Noch keine Asbest-Einheit. Unten „+ Einheit“ antippen oder Fundstellen aus der Checkliste übernehmen.":"Noch kein Haufwerk. Unten „+ Haufwerk“ antippen.";
+  zeigeKacheln();zeigeNeu();
   document.getElementById("voende").hidden=V.e.length===0;
+  FU.hidden=V.e.length===0;
   var ges=0,ent=0;V.e.forEach(function(x){var s=soll(x);if(s){ges+=s.n;ent+=Math.min(x.k||0,s.n)}});
   document.getElementById("vosumme").textContent=V.e.length+(V.e.length>1?" Einträge":" Eintrag")+" · entnommen "+ent+" von "+ges+" Einzelproben";
-  if(fokusId){var i=L.querySelector(".ve[data-id='"+fokusId+"'] input[data-f=name]");if(i)i.focus()}
-  zeigeFremd();lkInfo();
+  var of=V.e.filter(function(x){return stand(x).s!=="g"}).length;OF.hidden=!of;OF.textContent=of+" offen →";
+  zeigeFremd();lkInfo();schritte();
+  if(BLATT!=null)zeigeBlatt();
+  if(fokusId)oeffne(fokusId);
 }
-L.addEventListener("toggle",function(e){var d=e.target;if(d.dataset&&d.dataset.prot)OFFEN[d.dataset.prot]=d.open},true);
-function eintrag(el){var id=+el.closest(".ve").dataset.id;for(var i=0;i<V.e.length;i++)if(V.e[i].id===id)return V.e[i]}
+function eintrag(el){var v=el.closest(".ve");return v?finde(+v.dataset.id):null}
 function listeStart(){if(!V.e.length)V.listeObjekt=window.asbestkitObjekt()}
-function neu(typ){listeStart();V.n=(V.n||0)+1;var x={id:V.n,typ:typ,name:"",k:0};if(typ==="a")x.p=null;else{x.vol="";x.t="";x.d="1,8"}V.e.push(x);sichere();zeige(x.id);
-  var k=L.querySelector(".ve[data-id='"+x.id+"']");if(k&&k.scrollIntoView)k.scrollIntoView({block:"center"})}
-document.getElementById("voneuA").onclick=function(){neu("a")};
+function neu(typ,vorlage){listeStart();V.n=(V.n||0)+1;var x={id:V.n,typ:typ,name:"",k:0};if(typ==="a"){x.p=null;if(vorlage)x.raum=vorlage.raum}else{x.vol="";x.t="";x.d="1,8"}
+  V.e.push(x);ART=V.ansicht=typ;sichere();zeige(x.id)}
+KA.addEventListener("click",function(e){var b=e.target.closest("button[data-art]");if(!b)return;ART=V.ansicht=b.dataset.art;sichere();zeige()});
+NE.addEventListener("click",function(e){var b=e.target.closest("button[data-neu]");if(!b)return;var w=b.dataset.neu;
+  if(w==="raum"){var l=vonArt("a");neu("a",l[l.length-1])}else neu(w)});
+OF.onclick=function(){var x=V.e.filter(function(y){return stand(y).s!=="g"})[0];if(!x)return;if(x.typ!==ART){ART=V.ansicht=x.typ;sichere();zeige()}oeffne(x.id)};
+document.getElementById("voschritte").addEventListener("click",function(e){var b=e.target.closest("button[data-schritt]");if(!b)return;var n=b.dataset.schritt,ziel;
+  if(n==="1")ziel=document.getElementById("voproben");
+  else if(n==="2"){var d=document.getElementById("voprot");d.open=true;ziel=d}
+  else ziel=document.getElementById("voende").hidden?document.getElementById("voproben"):document.getElementById("voende");
+  if(ziel&&ziel.scrollIntoView)ziel.scrollIntoView({block:"start",behavior:"smooth"})});
 /* Übernahme aus der Checkliste: je Fundstelle eine Asbest-Einheit, vorhandene Namen nicht doppelt */
 window.asbestkitVorOrtUebernehmen=function(namen){
   var da={},n=0;listeStart();V.e.forEach(function(x){da[x.name]=1});
   namen.forEach(function(nm){if(da[nm])return;V.n=(V.n||0)+1;V.e.push({id:V.n,typ:"a",name:nm,k:0,p:null});da[nm]=1;n++});
-  if(n){sichere();zeige()}return n;
+  if(n){ART=V.ansicht="a";sichere();zeige()}return n;
 };
 /* 1.10.0: Einheit aus dem Probenzahl-Rechner (Stufe und Zählerstand kommen mit) */
 window.asbestkitVorOrtEinheit=function(o){
   if(!o||!STANDARD[o.p])return false;listeStart();V.n=(V.n||0)+1;
-  V.e.push({id:V.n,typ:"a",name:String(o.name||""),k:Math.max(0,Math.floor(+o.k)||0),p:+o.p});sichere();zeige();return true;
+  V.e.push({id:V.n,typ:"a",name:String(o.name||""),k:Math.max(0,Math.floor(+o.k)||0),p:+o.p});ART=V.ansicht="a";sichere();zeige();return true;
 };
-document.getElementById("voneuP").onclick=function(){neu("p")};
-L.addEventListener("input",function(e){
-  var f=e.target.dataset.f;if(!f)return;var x=eintrag(e.target);x[f]=e.target.value;sichere();
-  if(f==="vol"){var pos=e.target.selectionStart,id=x.id;zeige();var inp=L.querySelector(".ve[data-id='"+id+"'] input[data-f=vol]");if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(_){}}}
-});
-L.addEventListener("click",function(e){
-  var b=e.target.closest("button");if(!b||!L.contains(b))return;var x=eintrag(b);
+function eingabe(e){
+  var f=e.target.dataset.f;if(!f)return;var x=eintrag(e.target);if(!x)return;x[f]=e.target.value;sichere();
+  if(f==="vol"){var pos=e.target.selectionStart;zeige();var inp=BI.querySelector("input[data-f=vol]");if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(_){}}return}
+  L.innerHTML=vonArt(ART).map(zeileHtml).join("");zeigeKacheln();blattKopf();
+  var of=V.e.filter(function(y){return stand(y).s!=="g"}).length;OF.hidden=!of;OF.textContent=of+" offen →";schritte();
+}
+BL.addEventListener("input",eingabe);
+function klick(e){
+  var b=e.target.closest("button");if(!b||!e.currentTarget.contains(b))return;
+  var a=b.dataset.akt;
+  if(a==="zu"){schliesse();return}
+  var x=eintrag(b);
+  if(a==="zurueck"||a==="weiter"){var c=x||finde(BLATT),l=vonArt(c.typ),j=l.indexOf(c)+(a==="weiter"?1:-1);if(l[j]){BLATT=l[j].id;zeigeBlatt();var kn=BI.querySelector(".blatt-koerper");if(kn)kn.scrollTop=0}return}
+  if(!x)return;
+  if(a==="auf"){oeffne(x.id);return}
+  if(b.dataset.rmehr){RAUM_ALLE=true;zeigeBlatt();var r1=BI.querySelector("[data-urm][data-w='"+RAUM.filter(function(r){return RAUM_KURZ.indexOf(r)<0})[0]+"']");if(r1)r1.focus({preventScroll:true});return}
   if(b.dataset.ug){x.raum=x.raum===b.dataset.w?"":b.dataset.w;sichere();zeige();return}
   if(b.dataset.ugs||b.dataset.urm){var t=raumTeile(x.raum);
     if(b.dataset.ugs)t.gs=t.gs===b.dataset.w?"":b.dataset.w;else t.rm=t.rm===b.dataset.w?"":b.dataset.w;
@@ -1274,16 +1487,17 @@ L.addEventListener("click",function(e){
     sichere();zeige();return;
   }
   if(b.dataset.p){x.p=+b.dataset.p;sichere();zeige();return}
-  var a=b.dataset.akt;
-  if(a==="plus"){x.k=(x.k||0)+1}
+  if(a==="plus"){x.k=(x.k||0)+1;if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
   else if(a==="minus"){x.k=Math.max(0,(x.k||0)-1)}
   else if(a==="vol"){var m=pnZahl(x.t),d=pnZahl(x.d);if(m>0&&d>0)x.vol=String(Math.ceil(m/d*10-1e-9)/10).replace(".",",");else return}   /* aufrunden: knapp über einer Stufengrenze nie zu wenig Proben */
   else if(a==="weg"){
-    if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich entfernen?";setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.textContent="Entfernen"}},4000);return}
-    V.e=V.e.filter(function(y){return y!==x});
+    if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich entfernen? Nochmal tippen";setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.textContent=titel(x)+" entfernen"}},4000);return}
+    V.e=V.e.filter(function(y){return y!==x});sichere();schliesse();return;
   }else return;
   sichere();zeige();
-});
+}
+L.addEventListener("click",klick);
+BL.addEventListener("click",klick);
 function text(){
   var t=["Probenplanung"+(V.projekt?" "+V.projekt:"")+" ("+new Date().toLocaleDateString("de-DE")+")"];
   V.e.forEach(function(x){var s=soll(x),n=x.name||(x.typ==="a"?"Asbest-Einheit":"Haufwerk");
@@ -1309,6 +1523,8 @@ function uebergabeDaten(){
       entnahme:K.entnahme.slice(),entnahmeSonstiges:K.entnahmeSonstiges||"",verpackung:K.verpackung.slice(),versiegelt:!!K.versiegelt,lage:K.lage.slice()},
     einheiten:ein};
 }
+/** Inhalt der Übergabe ohne id/erstellt – zum Vergleich mit der zuletzt übergebenen Datei */
+function uebergabeStand(d){d=d||uebergabeDaten();return JSON.stringify([d.kopf,d.einheiten])}
 function lkInfo(){
   var I=document.getElementById("volkinfo");if(!I)return;
   var a=V.e.filter(function(x){return x.typ==="a"}),ok=a.filter(function(x){return x.p}),pn=V.e.length-a.length,t=[];
@@ -1316,18 +1532,19 @@ function lkInfo(){
   t.push(ok.length?ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+mp+" Laborprobe"+(mp>1?"n":"")+" (je Mischprobe eine)":"Noch keine Asbest-Einheit mit Stufe.");
   if(a.length>ok.length)t.push((a.length-ok.length)+" ohne Stufe werden nicht übergeben.");
   if(pn)t.push("Haufwerke PN 98 kommen in einem späteren Schritt dazu.");
-  if(V.uebergeben)t.push("Zuletzt übergeben: "+new Date(V.uebergeben).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+".");
+  if(V.uebergeben)t.push("Zuletzt übergeben: "+new Date(V.uebergeben).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+(V.uebergabeStand===uebergabeStand()?".":", seitdem geändert – bitte neu übergeben."));
   I.textContent=t.join(" ");
 }
 document.getElementById("volabelkit").onclick=function(){
-  var b=this;function info(m){var o="Probenahme an LabelKit";b.textContent=m;setTimeout(function(){b.textContent=o},2600)}
-  if(!String(V.kopf.nr||"").trim()){info("Erst Projekt-Nr. eintragen");PN.focus();return}
+  var b=this;function info(m){var o="An LabelKit →";b.textContent=m;setTimeout(function(){b.textContent=o},2600)}
+  if(!String(V.kopf.nr||"").trim()){info("Erst Projekt-Nr. eintragen");PN.focus();if(PN.scrollIntoView)PN.scrollIntoView({block:"center"});return}
   // Liste gehört zu einem anderen Objekt: erst oben „Liste leeren“ oder „nur umbenannt“ wählen (Codex #8)
   if(V.e.length&&V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}
   var d=uebergabeDaten();if(!d.einheiten.length){info("Keine Asbest-Einheit mit Stufe");return}
   MERK.forEach(function(k){merke(k,V.kopf[k])});
+  var stand0=uebergabeStand(d);
   var name=String(V.kopf.nr).trim().replace(/[^\w.\-]+/g,"_")+"_AsbestKit_Probenahme.json",json=JSON.stringify(d,null,1);
-  function fertig(){V.uebergeben=new Date().toISOString();sichere();lkInfo()}
+  function fertig(){V.uebergeben=new Date().toISOString();V.uebergabeStand=stand0;sichere();lkInfo();schritte()}
   var file=null;try{file=new File([json],name,{type:"application/json"})}catch(e){}
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
     navigator.share({files:[file],title:name}).then(fertig,function(){});
