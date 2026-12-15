@@ -265,6 +265,7 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
     <div class="leiste">
       <button class="btn ghost" id="vodatei" hidden>Nur Datei teilen</button>
       <button class="btn ghost" id="vofotos" hidden>Nur Fotos teilen</button>
+      <button class="btn ghost" id="vosichern" title="Speichert Übergabedatei, Liste und alle Fotos als eine ZIP-Datei auf dem Gerät (Downloads bzw. Dateien)">Sichern (ZIP)</button>
       <button class="btn ghost" id="voteilen">Liste teilen / kopieren</button>
       <button class="btn ghost" id="voleeren" title="Leert die Vor-Ort-Liste und die Häkchen der Checkliste">Liste leeren</button>
     </div>
@@ -1110,7 +1111,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.14.0";
+var VERSION="1.16.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1669,6 +1670,7 @@ function lkInfo(){
   if(nf)t.push(nf+" Foto"+(nf>1?"s gehen":" geht")+" mit (für die Mail oft zu groß, besser Teams oder OneDrive).");
   var aktuell=!!V.uebergeben&&V.uebergabeStand===uebergabeStand();
   if(V.uebergeben)t.push("Zuletzt übergeben: "+new Date(V.uebergeben).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+(aktuell?".":", seitdem geändert – bitte neu übergeben."));
+  if(V.gesichert)t.push("Gesichert (ZIP): "+new Date(V.gesichert).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+((V.fotoN||0)>(V.gesichertN||0)?", seitdem neue Fotos – bitte neu sichern.":"."));
   var ng=ungeteilt();if(ng)t.push((ng===alleFotos()?"Die Fotos sind":ng+" Foto"+(ng>1?"s sind":" ist")+" noch nicht geteilt und")+" nur auf diesem Gerät, nicht in der Galerie – bitte noch heute übergeben.");
   I.textContent=t.join(" ");
   var FB=document.getElementById("vofotos"),FD=document.getElementById("vodatei"),na=alleFotos();if(FB){FB.hidden=!na;FB.textContent="Nur Fotos teilen ("+na+")"}if(FD)FD.hidden=!na;
@@ -1707,6 +1709,41 @@ function hinweisWeg(){var h=document.getElementById("vofotohinweis");if(h)h.remo
 function fotosNachladen(n){fotoHinweis(n+" Foto"+(n>1?"s werden":" wird")+" noch geladen – bitte gleich nochmal tippen.");
   fotosLaden(function(){var r=fotoDateien(V.e.filter(function(x){return x.typ==="a"})).fehlt;
     fotoHinweis(r?r+" Foto"+(r>1?"s fehlen":" fehlt")+" im Speicher des Geräts und kann nicht geteilt werden.":"Alle Fotos geladen – jetzt nochmal tippen.")})}
+/* 1.16.0 Sicherung (Wunsch Dr. S 15.12.2026: Fotos „irgendwie auch als Export speichern“): eine ZIP-Datei mit Übergabedatei (Fassung 1),
+   der Liste als Text und allen Fotos der Liste, gespeichert wie ein Download (Android: Downloads, iPhone: Dateien). Zählt nicht als
+   „übergeben“ oder „geteilt“ – die Erinnerung bleibt, bis die Fotos wirklich ans Büro gehen. ZIP ohne Kompression (Fotos sind schon komprimiert). */
+var CRC=null;
+function crc32(u){if(!CRC){CRC=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CRC[n]=c>>>0}}
+  var r=0xFFFFFFFF;for(var i=0;i<u.length;i++)r=CRC[(r^u[i])&255]^(r>>>8);return (r^0xFFFFFFFF)>>>0}
+function zipBlob(eintraege){   /* eintraege: [{name, daten: Uint8Array}] → Blob application/zip */
+  var enc=new TextEncoder(),teile=[],zentral=[],ofs=0,d=new Date();
+  var zeit=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),datum=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  eintraege.forEach(function(e){var nm=enc.encode(e.name),crc=crc32(e.daten),n=e.daten.length;
+    var l=new DataView(new ArrayBuffer(30));l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x0800,true);l.setUint16(8,0,true);
+    l.setUint16(10,zeit,true);l.setUint16(12,datum,true);l.setUint32(14,crc,true);l.setUint32(18,n,true);l.setUint32(22,n,true);l.setUint16(26,nm.length,true);l.setUint16(28,0,true);
+    teile.push(l.buffer,nm,e.daten);
+    var z=new DataView(new ArrayBuffer(46));z.setUint32(0,0x02014b50,true);z.setUint16(4,20,true);z.setUint16(6,20,true);z.setUint16(8,0x0800,true);z.setUint16(10,0,true);
+    z.setUint16(12,zeit,true);z.setUint16(14,datum,true);z.setUint32(16,crc,true);z.setUint32(20,n,true);z.setUint32(24,n,true);z.setUint16(28,nm.length,true);z.setUint32(42,ofs,true);
+    zentral.push(z.buffer,nm);ofs+=30+nm.length+n});
+  var groesse=zentral.reduce(function(s,b){return s+b.byteLength},0),ende=new DataView(new ArrayBuffer(22));
+  ende.setUint32(0,0x06054b50,true);ende.setUint16(8,eintraege.length,true);ende.setUint16(10,eintraege.length,true);ende.setUint32(12,groesse,true);ende.setUint32(16,ofs,true);
+  return new Blob(teile.concat(zentral,[ende.buffer]),{type:"application/zip"});
+}
+function sicherungsName(){var d=new Date(),z=function(n){return String(n).padStart(2,"0")};
+  return (String(V.kopf.nr||"").trim().replace(/[^\w.\-]+/g,"_")||"Projekt")+"_AsbestKit_Sicherung_"+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"_"+z(d.getHours())+z(d.getMinutes())+".zip"}
+document.getElementById("vosichern").onclick=function(){
+  var b=this;if(!b.dataset.t0)b.dataset.t0=b.textContent;function info(m){b.textContent=m;setTimeout(function(){b.textContent=b.dataset.t0},2600)}
+  if(!V.e.length){info("Liste ist leer");return}
+  var fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(fd.fehlt){fotosNachladen(fd.fehlt);return}   /* nie eine Sicherung ohne einen Teil der Fotos */
+  var d=uebergabeDaten(),uid0=V.uid,enc=new TextEncoder(),basis=(String(V.kopf.nr||"").trim().replace(/[^\w.\-]+/g,"_")||"Projekt")+"_AsbestKit_";
+  var e=[{name:basis+"Probenahme.json",daten:enc.encode(JSON.stringify(d,null,1))},{name:basis+"Liste.txt",daten:enc.encode(text())}];
+  b.textContent="Sicherung wird erstellt …";b.disabled=true;
+  Promise.all(fd.dateien.map(function(f){return f.arrayBuffer().then(function(a){return {name:"Fotos/"+f.name,daten:new Uint8Array(a)}})})).then(function(fotos){
+    herunterladen(zipBlob(e.concat(fotos)),sicherungsName());
+    if(V.uid===uid0){V.gesichert=new Date().toISOString();V.gesichertN=V.fotoN||0;sichere();lkInfo()}
+    b.disabled=false;info(fotos.length?"Gesichert: Datei, Liste und "+fotos.length+" Foto"+(fotos.length>1?"s":"")+" ✓":"Gesichert: Datei und Liste ✓");
+  },function(){b.disabled=false;info("Sicherung ging nicht – ist der Speicher voll?")});
+};
 /* Fotos im Abstand von 300 ms herunterladen (Browser blocken sonst Mehrfach-Downloads); dann() erst nach dem letzten */
 function nacheinander(dateien,start,dann){var i=0;function weiter(){if(i>=dateien.length){dann();return}var f=dateien[i++];herunterladen(f,f.name);setTimeout(weiter,300)}
   if(!dateien.length){dann();return}setTimeout(weiter,start)}
