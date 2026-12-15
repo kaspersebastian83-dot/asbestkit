@@ -156,6 +156,17 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     await blatt.locator('.ak-fx').last().click(); await blatt.locator('.ak-fx').last().click();
     await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto').length === 2);
     await page.keyboard.press('Escape');
+    // Codex #15: zweiter Tab hat schon die nächste Nummer belegt → nichts überschreiben, nächste freie Nummer nehmen
+    const vt = await V(), fremd = vt.uid + '#' + (vt.fotoN + 1);
+    await page.evaluate(k => new Promise(ok => { const r = indexedDB.open('asbestkit-fotos', 1); r.onsuccess = () => { const t = r.result.transaction('fotos', 'readwrite'); t.objectStore('fotos').put({key: k, nr: 0, blob: new Blob(['x']), typ: 'image/jpeg'}); t.oncomplete = () => { r.result.close(); ok(); }; }; }), fremd);
+    await page.locator('.vz').first().locator('.vz-auf').click();
+    await blatt.locator('input[data-foto="galerie"]').setInputFiles(await bild('tab.jpg', '#00aa33'));
+    await page.waitForFunction(n => (JSON.parse(localStorage.getItem('asbestkit-vorort-v1')).fotoN === n), vt.fotoN + 2);
+    assert.equal(await page.evaluate(k => new Promise(ok => { const r = indexedDB.open('asbestkit-fotos', 1); r.onsuccess = () => { const q = r.result.transaction('fotos').objectStore('fotos').get(k); q.onsuccess = () => { ok(q.result.nr); r.result.close(); }; }; }), fremd), 0, 'Foto des anderen Tabs bleibt');
+    await page.evaluate(k => new Promise(ok => { const r = indexedDB.open('asbestkit-fotos', 1); r.onsuccess = () => { const t = r.result.transaction('fotos', 'readwrite'); t.objectStore('fotos').delete(k); t.oncomplete = () => { r.result.close(); ok(); }; }; }), fremd);
+    await blatt.locator('.ak-fx').last().click(); await blatt.locator('.ak-fx').last().click();
+    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto').length === 2);
+    await page.keyboard.press('Escape');
     // Einheit entfernen löscht ihre Fotos
     await page.locator('.vz').nth(1).locator('.vz-auf').click();
     await blatt.locator('[data-akt="weg"]').click(); await blatt.locator('[data-akt="weg"]').click();

@@ -1376,9 +1376,14 @@ function fotosLaden(dann){if(!V.uid||!alleFotos()){if(dann)dann();return}ftx("re
 function fotosDazu(x,files){
   files=[].slice.call(files||[]).filter(function(f){return f&&(!f.type||/^image\//.test(f.type))});if(!files.length)return;
   uidSicher();
-  var neu=files.map(function(f){V.fotoN=(V.fotoN||0)+1;return {key:fKey(V.fotoN),uid:V.uid,einheit:x.id,nr:V.fotoN,typ:f.type||"image/jpeg",blob:f,zeit:new Date().toISOString()}});
-  sichere();
-  ftx("readwrite",function(s){neu.forEach(function(o){s.put(o)})}).then(function(){
+  var uid=V.uid,neu=[];
+  /* Nummern in derselben Schreib-Transaktion vergeben (Codex #15): ist die Liste in zwei Tabs offen, sieht jeder die Nummern des anderen,
+     add() statt put() überschreibt nie ein vorhandenes Foto */
+  ftx("readwrite",function(s){var r=s.getAllKeys(IDBKeyRange.bound(uid+"#",uid+"#\uffff"));
+    r.onsuccess=function(){var max=V.fotoN||0;(r.result||[]).forEach(function(k){var n=+String(k).slice(uid.length+1);if(n>max)max=n});
+      files.forEach(function(f){max++;var o={key:uid+"#"+max,uid:uid,einheit:x.id,nr:max,typ:f.type||"image/jpeg",blob:f,zeit:new Date().toISOString()};neu.push(o);s.add(o)})}}).then(function(){
+    if(V.uid!==uid)return;   /* Liste inzwischen geleert */
+    neu.forEach(function(o){if(o.nr>(V.fotoN||0))V.fotoN=o.nr});
     if(!Array.isArray(x.fotos))x.fotos=[];neu.forEach(function(o){x.fotos.push(o.nr);FBLOB[o.key]=o.blob});sichere();zeige();
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
   },function(){fotoMeldung("Foto konnte nicht gespeichert werden – ist der Speicher voll?")});
