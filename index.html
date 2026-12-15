@@ -1411,7 +1411,7 @@ function zeigeNeu(){
 }
 function schritte(){
   var a=vonArt("a"),K=V.kopf;
-  var f1=a.length>0&&a.every(function(x){return stand(x).s==="g"}),f2=!!(K.datum&&String(K.probenehmer||"").trim()&&String(K.labor||"").trim()),f3=!!V.uebergeben;
+  var f1=a.length>0&&a.every(function(x){return stand(x).s==="g"}),f2=!!(K.datum&&String(K.probenehmer||"").trim()&&String(K.labor||"").trim()),f3=!!V.uebergeben&&V.uebergabeStand===uebergabeStand();   /* Haken nur, solange die Datei noch dem Stand entspricht (Codex #13) */
   var akt=!f1?1:!f2?2:!f3?3:0;
   [f1,f2,f3].forEach(function(f,i){var b=document.querySelector("#voschritte [data-schritt='"+(i+1)+"']");b.classList.toggle("fertig",f);
     if(akt===i+1)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");b.querySelector(".kr").textContent=f?"✓":String(i+1)});
@@ -1523,6 +1523,8 @@ function uebergabeDaten(){
       entnahme:K.entnahme.slice(),entnahmeSonstiges:K.entnahmeSonstiges||"",verpackung:K.verpackung.slice(),versiegelt:!!K.versiegelt,lage:K.lage.slice()},
     einheiten:ein};
 }
+/** Inhalt der Übergabe ohne id/erstellt – zum Vergleich mit der zuletzt übergebenen Datei */
+function uebergabeStand(d){d=d||uebergabeDaten();return JSON.stringify([d.kopf,d.einheiten])}
 function lkInfo(){
   var I=document.getElementById("volkinfo");if(!I)return;
   var a=V.e.filter(function(x){return x.typ==="a"}),ok=a.filter(function(x){return x.p}),pn=V.e.length-a.length,t=[];
@@ -1530,7 +1532,7 @@ function lkInfo(){
   t.push(ok.length?ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+mp+" Laborprobe"+(mp>1?"n":"")+" (je Mischprobe eine)":"Noch keine Asbest-Einheit mit Stufe.");
   if(a.length>ok.length)t.push((a.length-ok.length)+" ohne Stufe werden nicht übergeben.");
   if(pn)t.push("Haufwerke PN 98 kommen in einem späteren Schritt dazu.");
-  if(V.uebergeben)t.push("Zuletzt übergeben: "+new Date(V.uebergeben).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+".");
+  if(V.uebergeben)t.push("Zuletzt übergeben: "+new Date(V.uebergeben).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+(V.uebergabeStand===uebergabeStand()?".":", seitdem geändert – bitte neu übergeben."));
   I.textContent=t.join(" ");
 }
 document.getElementById("volabelkit").onclick=function(){
@@ -1540,8 +1542,9 @@ document.getElementById("volabelkit").onclick=function(){
   if(V.e.length&&V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}
   var d=uebergabeDaten();if(!d.einheiten.length){info("Keine Asbest-Einheit mit Stufe");return}
   MERK.forEach(function(k){merke(k,V.kopf[k])});
+  var stand0=uebergabeStand(d);
   var name=String(V.kopf.nr).trim().replace(/[^\w.\-]+/g,"_")+"_AsbestKit_Probenahme.json",json=JSON.stringify(d,null,1);
-  function fertig(){V.uebergeben=new Date().toISOString();sichere();lkInfo();schritte()}
+  function fertig(){V.uebergeben=new Date().toISOString();V.uebergabeStand=stand0;sichere();lkInfo();schritte()}
   var file=null;try{file=new File([json],name,{type:"application/json"})}catch(e){}
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
     navigator.share({files:[file],title:name}).then(fertig,function(){});

@@ -105,6 +105,14 @@ const shots = process.env.SHOTS || '';
     assert.equal(d.einheiten[1].mischproben, 2);
     assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.12.0');
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
+    // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
+    await page.locator('.vz').first().locator('.vz-plus').click();
+    assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '3');
+    assert.match(await page.locator('#volkinfo').textContent(), /seitdem geändert/);
+    await page.locator('.vz').first().locator('.vz-auf').click();
+    await blatt.locator('.zaehler [data-akt="minus"]').click();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓', 'gleicher Stand wie übergeben');
     // Entfernen in der Karte mit Rückfrage
     await page.locator('.vz').nth(1).locator('.vz-auf').click();
     await blatt.locator('[data-akt="weg"]').click();
