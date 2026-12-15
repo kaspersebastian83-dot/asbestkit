@@ -45,7 +45,7 @@ const shots = process.env.SHOTS || '';
     assert.match(await page.locator('#voblatt-st').textContent(), /Fast fertig – Zustand und Matrix fehlen/);
     await blatt.locator('[data-uk="zustand"][data-o="brandbeaufschlagt"]').click();
     assert.match(await page.locator('#voblatt-st').textContent(), /Fast fertig – Matrix fehlt/);
-    // 1.18.0: Matrix-Vorschlag aus dem Bauteil, nur angeboten
+    // 1.18.0/1.19.0: Matrix-Vorschlag aus dem Text, nur angeboten; ohne Chip fehlt die Matrix
     assert.equal(await blatt.locator('[data-umx].vorschlag').getAttribute('data-umx'), 'Putze / Spachtelmassen');
     assert.equal(await blatt.locator('.chips [data-umx][aria-pressed="true"]').count(), 0, 'nie vorgewählt');
     await blatt.locator('[data-umx].vorschlag').click();
@@ -139,6 +139,10 @@ const shots = process.env.SHOTS || '';
     assert.equal(await page.locator('#voprotfelder button[data-kk="verpackung"][data-o="Einzelproben einzeln verpackt"]').getAttribute('aria-pressed'), 'true');
     // Übergabe: Format unverändert (Fassung 1), Felder wie bisher
     await page.locator('.vo-kachel[data-art="a"]').click();
+    // 1.19.0: Einheit 2 als „anderes …“ (Material ohne passende Matrix) – Text bleibt Bauteil, kein Feld matrix
+    await page.locator('.vz').nth(1).locator('.vz-auf').click();
+    await blatt.locator('[data-mxanders]').click();
+    await blatt.getByRole('button', {name: '✓ Fertig'}).click();
     const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => { navigator.canShare = undefined; document.getElementById('volabelkit').click(); })]);
     assert.equal(dl.suggestedFilename(), '99.9002_AsbestKit_Probenahme.json');
     const d = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
@@ -147,6 +151,7 @@ const shots = process.env.SHOTS || '';
     assert.equal(d.einheiten.length, 2);
     assert.deepEqual(d.einheiten[0], {id: d.einheiten[0].id, bauteil: 'Wandputz', raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['brandbeaufschlagt'], foto: '', analog: '', bemerkung: '', stufe: 80, einzelproben: 4, mischproben: 1, entnommen: 4, jeMischprobe: [4], matrix: 'Putze / Spachtelmassen'});
     assert.equal('matrix' in d.einheiten[1], false, 'ohne Wahl kein Feld matrix');
+    assert.equal(d.einheiten[1].bauteil, 'Fliesenkleber');
     assert.equal(d.einheiten[1].mischproben, 2); assert.equal(d.einheiten[1].jeMischprobe.length, 2);   // 1.15.0: Beutel-Zähler als Zusatzfeld
     // 1.15.0: Proben für den Auftrag – Einzelproben einzeln, je Mischprobe eine „leere“ Probe
     assert.equal(await page.locator('#voauftrag summary').textContent(), 'Proben für den Auftrag (' + (d.einheiten[0].einzelproben + 1 + d.einheiten[1].einzelproben + 2) + ')');
@@ -155,7 +160,7 @@ const shots = process.env.SHOTS || '';
     assert.match(zeilen[1], /^Probe 5Mischprobe aus Proben 1–4 ohne Etikett, wird untersucht$/);
     assert.match(zeilen[3], /Mischprobe aus Proben 6–\d+ \(1\/2\)/);
     assert.match(await page.locator('#volkinfo').textContent(), /→ \d+ Einzelproben und 3 Mischproben im Auftrag/);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.18.0');
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.19.0');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
