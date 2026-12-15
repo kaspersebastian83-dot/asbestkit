@@ -23,6 +23,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || !req.url.startsWith(SCOPE)) return;
+  if (new URL(req.url).searchParams.has('versionspruefung')) return;   // 1.17.1: Versionsabfrage nie in den Cache (Codex #20)
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const key = req.mode === 'navigate' ? INDEX : req;

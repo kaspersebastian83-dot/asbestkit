@@ -24,7 +24,7 @@ const name = process.argv[2] || 'chromium';
     const page = await ctx.newPage(), errors = [];
     page.on('pageerror', e => errors.push(e.message));
     // neuere Fassung online vortäuschen (nur die Versionsabfrage)
-    await page.route(/index\.html\?v=\d+/, r => r.fulfill({status: 200, contentType: 'text/html', body: '<script>var VERSION="9.0.0";</script>'}));
+    await page.route(/index\.html\?versionspruefung=\d+/, r => r.fulfill({status: 200, contentType: 'text/html', body: '<script>var VERSION="9.0.0";</script>'}));
     await page.goto(`${base}/?ansicht=vorort`);
     assert.equal(await page.inputValue('#vonr'), '99.9004', 'Komma beim Laden zum Punkt');
     assert.equal(await page.locator('#bandobjekt').textContent(), '99.9004 Musterweg 4');

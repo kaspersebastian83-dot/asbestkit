@@ -2023,7 +2023,8 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.s
   function pruefe(){
     if(!/^https?:$/.test(location.protocol)||document.visibilityState==="hidden"||Date.now()-zuletzt<60000)return;zuletzt=Date.now();
     try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update().catch(function(){})}).catch(function(){})}catch(e){}
-    fetch("./index.html?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
+    fetch("./index.html?versionspruefung="+Date.now(),{cache:"no-store"})   /* sw.js lässt diese Abfrage durch, sonst sammelt sich je Abfrage eine Kopie im Cache (Codex #20) */
+      .then(function(r){return r.ok?r.text():""}).then(function(t){
       var m=t.match(/var VERSION="([\d.]+)"/);if(!m||m[1]===VERSION||!neuer(m[1],VERSION))return;
       NV.textContent="Neue Version "+m[1]+" – laden";NV.hidden=false}).catch(function(){});
   }
