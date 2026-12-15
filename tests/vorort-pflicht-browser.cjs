@@ -1,4 +1,4 @@
-// AsbestKit 1.17.0 – Pflichtfelder in „Vor Ort“ gelb wie in LabelKit: leer gelb, ausgefüllt normal, nichts blockiert.
+// AsbestKit 1.17.1 – Pflichtfelder in „Vor Ort“ gelb wie in LabelKit: leer gelb, ausgefüllt normal, nichts blockiert.
 // node tests/vorort-pflicht-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
