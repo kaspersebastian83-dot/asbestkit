@@ -137,7 +137,7 @@ const shots = process.env.SHOTS || '';
     assert.equal(d.einheiten.length, 2);
     assert.deepEqual(d.einheiten[0], {id: d.einheiten[0].id, bauteil: 'Wandputz', raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['brandbeaufschlagt'], foto: '', analog: '', bemerkung: '', stufe: 80, einzelproben: 4, mischproben: 1, entnommen: 4});
     assert.equal(d.einheiten[1].mischproben, 2);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.13.0');
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.14.0');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
