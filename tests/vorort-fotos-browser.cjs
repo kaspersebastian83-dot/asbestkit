@@ -102,7 +102,7 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     assert.ok(g.slice(1).every(f => f.type === 'image/jpeg' && f.size > 100));
     const d = JSON.parse(g[0].text);
     assert.equal(d.fassung, 1); assert.deepEqual(Object.keys(d), ['format', 'fassung', 'id', 'erstellt', 'app', 'kopf', 'einheiten']); assert.equal(d.id, v.uid);
-    assert.deepEqual(Object.keys(d.einheiten[0]), ['id', 'bauteil', 'raum', 'bindung', 'zustand', 'foto', 'analog', 'bemerkung', 'stufe', 'einzelproben', 'mischproben', 'entnommen']);
+    assert.deepEqual(Object.keys(d.einheiten[0]), ['id', 'bauteil', 'raum', 'bindung', 'zustand', 'foto', 'analog', 'bemerkung', 'stufe', 'einzelproben', 'mischproben', 'entnommen', 'jeMischprobe']);
     assert.equal(d.einheiten[0].foto, '1, 3'); assert.equal(d.einheiten[1].foto, '4'); assert.equal(d.app, 'AsbestKit 1.16.0');
     await page.waitForFunction(() => document.querySelector('#voschritte [data-schritt="3"] .kr').textContent === '✓');
     assert.doesNotMatch(await page.locator('#volkinfo').textContent(), /nur auf diesem Gerät/);
