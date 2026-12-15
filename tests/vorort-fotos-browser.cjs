@@ -106,6 +106,16 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     assert.equal(d.einheiten[0].foto, '1, 3'); assert.equal(d.einheiten[1].foto, '4'); assert.equal(d.app, 'AsbestKit 1.14.0');
     await page.waitForFunction(() => document.querySelector('#voschritte [data-schritt="3"] .kr').textContent === '✓');
     assert.doesNotMatch(await page.locator('#volkinfo').textContent(), /nur auf diesem Gerät/);
+    // Codex #15: Foto einer Einheit ohne Stufe geht nicht mit → Erinnerung nennt genau dieses Foto, „Nur Fotos teilen“ nimmt es mit
+    await page.getByRole('button', {name: '+ Einheit', exact: true}).click();
+    await blatt.locator('input[data-foto="kamera"]').setInputFiles(await bild('image.jpg', '#334455'));
+    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto img[src^="blob:"]').length === 1);
+    await page.keyboard.press('Escape');
+    assert.match(await page.locator('#volkinfo').textContent(), /1 Foto ist noch nicht geteilt und nur auf diesem Gerät/);
+    await page.evaluate(() => { window.__geteilt = null; }); await page.locator('#vofotos').click(); await page.waitForFunction(() => window.__geteilt);
+    assert.equal((await page.evaluate(() => window.__geteilt)).length, 4);
+    await page.waitForFunction(() => !/nur auf diesem Gerät/.test(document.getElementById('volkinfo').textContent));
+    await page.locator('.vz').nth(2).locator('.vz-auf').click(); await blatt.locator('[data-akt="weg"]').click(); await blatt.locator('[data-akt="weg"]').click();
     // von Hand eingetragene Foto-Nr. (andere Kamera) kommt dazu
     await page.locator('.vz').first().locator('.vz-auf').click();
     await blatt.locator('input[data-f="foto"]').fill('IMG 7');

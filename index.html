@@ -1367,7 +1367,9 @@ function fotosVon(x){return Array.isArray(x.fotos)?x.fotos:[]}
 function alleFotos(){var n=0;V.e.forEach(function(x){n+=fotosVon(x).length});return n}
 function fEndung(typ){return /png/.test(typ)?"png":/hei[cf]/.test(typ)?"heic":/webp/.test(typ)?"webp":"jpg"}
 function fName(x,nr,typ){return (String(V.kopf.nr||"").trim().replace(/[^\w.\-]+/g,"_")||"Projekt")+"_AsbestKit_"+V.uid.slice(-5)+"_E"+x.id+"_Foto_"+String(nr).padStart(2,"0")+"."+fEndung(typ||"")}
-function fotoStand(){var k=[];V.e.forEach(function(x){if(x.typ==="a")fotosVon(x).forEach(function(nr){k.push(nr)})});return k.sort(function(a,b){return a-b}).join(",")}   /* welche Fotos zuletzt geteilt wurden */
+/* Welche Fotos schon geteilt wurden (Nummern, nur was wirklich mitging – Codex #15). „Liste leeren“ setzt zurück. */
+function geteilt(nrs){var g=Array.isArray(V.fotosGeteilt)?V.fotosGeteilt:[];nrs.forEach(function(n){if(g.indexOf(n)<0)g.push(n)});V.fotosGeteilt=g;sichere()}
+function ungeteilt(){var g=Array.isArray(V.fotosGeteilt)?V.fotosGeteilt:[],n=0;V.e.forEach(function(x){if(x.typ==="a")fotosVon(x).forEach(function(nr){if(g.indexOf(nr)<0)n++})});return n}
 function fotoText(x){var a=fotosVon(x).slice().sort(function(p,q){return p-q}).join(", "),m=String(x.foto||"").trim();return a&&m?a+"; "+m:a||m}
 function fotoMeldung(t){var s=document.getElementById("voblatt-st");if(s){s.className="vo-status s-r";s.textContent=t}}
 function fotosLaden(dann){if(!V.uid||!alleFotos()){if(dann)dann();return}ftx("readonly",function(s){return s.getAll()}).then(function(l){(l||[]).forEach(function(o){if(o&&o.uid===V.uid&&o.blob)FBLOB[o.key]=o.blob});fotoBilder(document);if(dann)dann()},function(){if(dann)dann()})}
@@ -1395,10 +1397,10 @@ function grossZu(){if(GR.hidden)return;GR.hidden=true;var z=GR._zurueck;if(z&&z.
 GR.addEventListener("click",grossZu);GR.addEventListener("keydown",function(e){if(e.key==="Escape"||e.key==="Tab"){e.preventDefault();e.stopPropagation();if(e.key==="Escape")grossZu()}});
 function fotoGross(x,nr,von){var k=fKey(nr);GR.querySelector("b").textContent=titel(x)+" · Foto "+nr;var img=GR.querySelector("img");img.dataset.fkey=k;img.removeAttribute("src");fotoBilder(GR);
   GR._zurueck=von;GR.hidden=false;GR.querySelector("button").focus({preventScroll:true})}
-function fotoDateien(einheiten){var ids={},out=[],fehlt=0;einheiten.forEach(function(e){ids[e.id]=1});
+function fotoDateien(einheiten){var ids={},out=[],nrs=[],fehlt=0;einheiten.forEach(function(e){ids[e.id]=1});
   V.e.forEach(function(x){if(!ids[x.id])return;fotosVon(x).forEach(function(nr){var b=FBLOB[fKey(nr)];if(!b){fehlt++;return}
-    try{out.push(new File([b],fName(x,nr,b.type),{type:b.type||"image/jpeg"}))}catch(e){fehlt++}})});
-  return {dateien:out,fehlt:fehlt}}
+    try{out.push(new File([b],fName(x,nr,b.type),{type:b.type||"image/jpeg"}));nrs.push(nr)}catch(e){fehlt++}})});
+  return {dateien:out,nrs:nrs,fehlt:fehlt}}
 function zeileHtml(x){
   var s=soll(x),st=stand(x),k=x.k||0,t=titel(x),nm=nameVon(x),z2;
   if(st.s!=="g")z2="<span class='z2 warn'>"+esc(st.text)+"</span>";
@@ -1662,7 +1664,7 @@ function lkInfo(){
   if(nf)t.push(nf+" Foto"+(nf>1?"s gehen":" geht")+" mit (für die Mail oft zu groß, besser Teams oder OneDrive).");
   var aktuell=!!V.uebergeben&&V.uebergabeStand===uebergabeStand();
   if(V.uebergeben)t.push("Zuletzt übergeben: "+new Date(V.uebergeben).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+(aktuell?".":", seitdem geändert – bitte neu übergeben."));
-  if(alleFotos()&&V.fotosGeteilt!==fotoStand())t.push("Die Fotos sind nur auf diesem Gerät und nicht in der Galerie – bitte noch heute übergeben.");
+  var ng=ungeteilt();if(ng)t.push((ng===alleFotos()?"Die Fotos sind":ng+" Foto"+(ng>1?"s sind":" ist")+" noch nicht geteilt und")+" nur auf diesem Gerät, nicht in der Galerie – bitte noch heute übergeben.");
   I.textContent=t.join(" ");
   var FB=document.getElementById("vofotos"),FD=document.getElementById("vodatei"),na=alleFotos();if(FB){FB.hidden=!na;FB.textContent="Nur Fotos teilen ("+na+")"}if(FD)FD.hidden=!na;
 }
@@ -1679,15 +1681,15 @@ function uebergeben(b,nurDatei){
   var name=String(V.kopf.nr).trim().replace(/[^\w.\-]+/g,"_")+"_AsbestKit_Probenahme.json",json=JSON.stringify(d,null,1);
   function fertig(){V.uebergeben=new Date().toISOString();V.uebergabeStand=stand0;sichere();lkInfo();schritte();hinweisWeg()}
   var file=null;try{file=new File([json],name,{type:"application/json"})}catch(e){}
-  var fd=nurDatei?{dateien:[],fehlt:0}:fotoDateien(d.einheiten),alle=file?[file].concat(fd.dateien):[];   /* 1.14.0: Fotos gehen mit (Blobs liegen schon bereit, sonst verfällt die Geste) */
+  var fd=nurDatei?{dateien:[],nrs:[],fehlt:0}:fotoDateien(d.einheiten),alle=file?[file].concat(fd.dateien):[];   /* 1.14.0: Fotos gehen mit (Blobs liegen schon bereit, sonst verfällt die Geste) */
   if(fd.fehlt){fotosNachladen(fd.fehlt);return}   /* nie nur einen Teil der Fotos schicken (Codex #15) */
   if(file&&navigator.canShare&&navigator.canShare({files:alle})){
-    navigator.share({files:alle,title:name}).then(function(){if(fd.dateien.length)V.fotosGeteilt=fotoStand();fertig()},function(e){if(e&&e.name!=="AbortError"&&fd.dateien.length)fotoHinweis("Teilen ging nicht (zu groß?). Bitte erst „Nur Datei teilen“, dann „Nur Fotos teilen“.")});
+    navigator.share({files:alle,title:name}).then(function(){geteilt(fd.nrs);fertig()},function(e){if(e&&e.name!=="AbortError"&&fd.dateien.length)fotoHinweis("Teilen ging nicht (zu groß?). Bitte erst „Nur Datei teilen“, dann „Nur Fotos teilen“.")});
   }else if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
     navigator.share({files:[file],title:name}).then(function(){fertig();if(fd.dateien.length)fotoHinweis("Fotos bitte mit „Nur Fotos teilen“ nachschicken.")},function(){});
   }else{
     herunterladen(new Blob([json],{type:"application/json"}),name);fd.dateien.forEach(function(f,i){setTimeout(function(){herunterladen(f,f.name)},300*(i+1))});
-    if(fd.dateien.length)V.fotosGeteilt=fotoStand();fertig();info(fd.dateien.length?"Datei und "+fd.dateien.length+" Fotos gespeichert ✓":"Datei gespeichert ✓");
+    geteilt(fd.nrs);fertig();info(fd.dateien.length?"Datei und "+fd.dateien.length+" Fotos gespeichert ✓":"Datei gespeichert ✓");
   }
 }
 function hinweisWeg(){var h=document.getElementById("vofotohinweis");if(h)h.remove()}
@@ -1700,8 +1702,8 @@ function fotoHinweis(t){var I=document.getElementById("volkinfo");if(!I)return;v
   if(!p){p=document.createElement("p");p.id="vofotohinweis";p.setAttribute("role","status");p.style.cssText="margin:0 0 10px;color:var(--gelbt);font-weight:600;font-size:.86em";I.after(p)}p.textContent=t}
 document.getElementById("vofotos").onclick=function(){
   var fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(fd.fehlt){fotosNachladen(fd.fehlt);return}if(!fd.dateien.length)return;
-  if(navigator.canShare&&navigator.canShare({files:fd.dateien}))navigator.share({files:fd.dateien,title:"Fotos "+(V.kopf.nr||"")}).then(function(){V.fotosGeteilt=fotoStand();sichere();lkInfo();hinweisWeg()},function(e){if(e&&e.name!=="AbortError")fotoHinweis("Teilen ging nicht (zu groß?). Bitte über die OneDrive- oder Teams-App versuchen.")});
-  else{fd.dateien.forEach(function(f,i){setTimeout(function(){herunterladen(f,f.name)},300*i)});V.fotosGeteilt=fotoStand();sichere();lkInfo()}
+  if(navigator.canShare&&navigator.canShare({files:fd.dateien}))navigator.share({files:fd.dateien,title:"Fotos "+(V.kopf.nr||"")}).then(function(){geteilt(fd.nrs);lkInfo();hinweisWeg()},function(e){if(e&&e.name!=="AbortError")fotoHinweis("Teilen ging nicht (zu groß?). Bitte über die OneDrive- oder Teams-App versuchen.")});
+  else{fd.dateien.forEach(function(f,i){setTimeout(function(){herunterladen(f,f.name)},300*i)});geteilt(fd.nrs);lkInfo()}
 };
 document.getElementById("voteilen").onclick=function(){
   var b=this,s=text();
