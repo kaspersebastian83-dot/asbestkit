@@ -1120,7 +1120,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.16.0";
+var VERSION="1.16.1";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1167,7 +1167,9 @@ V.projekt=projektText();
 function sichere(){try{localStorage.setItem(VKEY,JSON.stringify(V))}catch(e){}}
 var L=document.getElementById("voliste"),PN=document.getElementById("vonr"),PO=document.getElementById("voobjekt");
 PN.value=V.kopf.nr||"";PO.value=V.kopf.objekt||"";
-function kopfEingabe(){V.kopf.nr=PN.value;V.kopf.objekt=PO.value;V.projekt=projektText();sichere();schritte()}
+/* 1.16.1: Die Zahlentastatur (inputmode decimal) zeigt auf deutschen Handys nur das Komma – in der Projekt-Nr. wird daraus der Punkt (26,0999 → 26.0999) */
+function nrPunkt(){if(PN.value.indexOf(",")<0)return;var c=PN.selectionStart;PN.value=PN.value.replace(/,/g,".");try{if(c!=null)PN.setSelectionRange(c,c)}catch(e){}}
+function kopfEingabe(){nrPunkt();V.kopf.nr=PN.value;V.kopf.objekt=PO.value;V.projekt=projektText();sichere();schritte()}
 PN.oninput=kopfEingabe;PO.oninput=kopfEingabe;
 PN.onchange=PO.onchange=function(){kopfEingabe();listeObjektPruefen();objektGeaendert()};
 /* Objekt, zu dem Vor-Ort-Liste und Checkliste gehören (1.6.1) */
