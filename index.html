@@ -1113,7 +1113,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 var V;try{V=JSON.parse(localStorage.getItem(VKEY))}catch(e){}
 if(!V||!Array.isArray(V.e))V={projekt:"",e:[],n:0};
 /* 1.7.0: Protokollkopf wie der LabelKit-Feldbogen „Materialprobe Asbest“ (asbestmat). V.projekt = „Nr. Objekt“ bleibt für Checkliste und Text. */
-/* 1.13.0: „Einzelproben einzeln verpackt“ (wie LabelKit 5.10.1) ist vorgewählt; wer es abwählt, behält das auch nach „Liste leeren“. */
+/* 1.13.0: „Einzelproben einzeln verpackt“ (wie LabelKit 5.10.1). Nie vorgewählt und nie nachgetragen: in die Übergabe nur nach bewusstem Abhaken (Wunsch Dr. S 15.12.2026). */
 var EINZELN="Einzelproben einzeln verpackt";
 var KOPF_MEHR={anlass:["nach Brandereignis","vor Sanierung / Rückbau"],schutz:["FFP3","Einwegschutzanzug","Handschuhe","Material befeuchtet"],
   entnahme:["Bruchstück","Abkratzen / Spatel","Meißel / Messer"],verpackung:["PE-Beutel, doppelt","Schraubdose",EINZELN],lage:["im Probenplan","Fotos","Skizze auf der Rückseite"]};
@@ -1121,7 +1121,7 @@ var BINDUNG=["fest gebunden","schwach gebunden","unklar"],ZUSTAND=["intakt","bra
 function heuteIso(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function leererKopf(alt){alt=alt||{};return {nr:"",objekt:"",datum:heuteIso(),auftraggeber:"",probenehmer:alt.probenehmer||"",labor:alt.labor||"",
   anlass:[],anlassSonstiges:"",baujahr:"",baujahrUnbekannt:false,schutz:(alt.schutz||[]).slice(),entnahme:(alt.entnahme||[]).slice(),entnahmeSonstiges:"",
-  verpackung:Array.isArray(alt.verpackung)?alt.verpackung.slice():[EINZELN],versiegelt:false,lage:[]}}
+  verpackung:(alt.verpackung||[]).filter(function(v){return v!==EINZELN}),versiegelt:false,lage:[]}}
 if(!V.kopf||typeof V.kopf!=="object"){
   V.kopf=leererKopf();
   var m0=String(V.projekt||"").trim().match(/^(\d{2}\.\d{3,4})\s*(.*)$/);   /* 1.6: „26.0999 Musterstraße 1“ in einem Feld */
@@ -1129,7 +1129,6 @@ if(!V.kopf||typeof V.kopf!=="object"){
   if(V.e.length&&V.listeObjekt==null)V.listeObjekt=String(V.projekt||"").trim();
 }
 for(var kk in KOPF_MEHR)if(!Array.isArray(V.kopf[kk]))V.kopf[kk]=[];
-if(!V.einzelnV){V.einzelnV=1;if(V.kopf.verpackung.indexOf(EINZELN)<0)V.kopf.verpackung.push(EINZELN)}   /* 1.13.0: einmal vorwählen, auch auf Geräten mit altem Kopf */
 function projektText(){return (String(V.kopf.nr||"").trim()+" "+String(V.kopf.objekt||"").trim()).trim()}
 V.projekt=projektText();
 function sichere(){try{localStorage.setItem(VKEY,JSON.stringify(V))}catch(e){}}
