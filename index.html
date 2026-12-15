@@ -52,7 +52,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.17.1</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.18.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -135,6 +135,7 @@ html.blatt-offen,html.blatt-offen body{overflow:hidden}
 .vo-status{display:inline-block;border-radius:999px;padding:3px 11px;font-size:.84em;font-weight:700;margin:2px 0 6px;background:var(--ok);color:var(--okl)}
 .vo-status.s-y{background:var(--gelbbg);color:var(--gelbt)}.vo-status.s-r{background:var(--bad);color:var(--badl)}
 .pf.fehlt>span:first-child{color:var(--mute)}
+.chips button.vorschlag{border-style:dashed;border-color:var(--blue)}.chips button.vorschlag small{font-size:.74em;font-weight:700;color:var(--blue);margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
 /* 1.17.0 Pflichtangaben wie LabelKit (in allen Spektron-Apps gleich, Wunsch Dr. S 15.12.2026): leeres Pflichtfeld warm gelb mit Balken links,
    ausgefüllt wieder normal; nichts wird blockiert. Auswahlfelder (Stufe, Bindung, Zustand) bekommen den Ton als Fläche. */
 #tab-vorort .pf.fehlt>input[type=text],#tab-vorort .pf.fehlt>input[type=date],#tab-vorort .pf.fehlt input[data-f=vol],#tab-vorort #vonr.pflicht-offen{border-color:#d9a400;background:#fff8e1;box-shadow:inset 3px 0 0 #d9a400}
@@ -1130,7 +1131,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.17.1";
+var VERSION="1.18.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1384,13 +1385,43 @@ function umschalten(liste,w){var i=liste.indexOf(w);if(i>=0)liste.splice(i,1);el
 var LE=document.getElementById("voleer"),KA=document.getElementById("vokacheln"),NE=document.getElementById("voneu"),
     BL=document.getElementById("voblatt"),BI=BL.querySelector(".blatt-in"),FU=document.getElementById("vofuss"),OF=document.getElementById("vooffen");
 var ART=V.ansicht==="p"?"p":"a",BLATT=null,RAUM_ALLE=false,RAUM_KURZ=["Flur","Treppenhaus","Küche","Bad","Wohnen","Heizung","Technik","Dachboden"];
+/* 1.18.0 Matrix fürs Labor schon vor Ort (Wunsch Dr. S 15.12.2026): gleiche Werte wie LabelKit (ASBEST_MATRICES, nur Materialproben),
+   in der Übergabe der volle Name (einheiten[].matrix, Zusatzfeld, Fassung 1 bleibt), auf den Chips der Kurzname wie ASBEST_MATRIX_KURZ.
+   Vorschlag aus Bauteil und Raum mit den Regeln aus LabelKit (ASBESTKIT_MATRIX_REGELN) – nur angeboten, nie vorgewählt.
+   Ändert sich eine der Listen in LabelKit, hier mitziehen. */
+var MATRIX=["Faserzementprodukte (z.B. Eternit)","Promabest (Leichtbauplatten)","Pappen","Schnüre","Dichtungen","Cushion-Vinyl (Bodenbelag)","Fußbodenplatten (Flexplatten)",
+  "Rohrisolierungen (Diatomeen-Basis)","KMF-Deckenplatten","Bituminöse Proben / Kleber","Kitte","Rohrisolierungen (Gips-Basis)","Farben","Estriche","Ausgleichsmassen","Putze / Spachtelmassen"];
+var MATRIX_KURZ={"Faserzementprodukte (z.B. Eternit)":"Faserzement","Promabest (Leichtbauplatten)":"Promabest","Cushion-Vinyl (Bodenbelag)":"Cushion-Vinyl",
+  "Fußbodenplatten (Flexplatten)":"Flexplatten","Rohrisolierungen (Diatomeen-Basis)":"Rohr, Diatomeen","Rohrisolierungen (Gips-Basis)":"Rohr, Gips",
+  "Bituminöse Proben / Kleber":"Bitumen / Kleber","Putze / Spachtelmassen":"Putz / Spachtel"};
+var MATRIX_OFT=["Putze / Spachtelmassen","Bituminöse Proben / Kleber","Faserzementprodukte (z.B. Eternit)","Fußbodenplatten (Flexplatten)","Kitte","Estriche"],MATRIX_ALLE=false;
+var MATRIX_REGELN=[
+  [/putz|spachtel|gips/i,"Putze / Spachtelmassen"],[/fliesenkleber|dünnbett|duennbett|mauerkleber|porenbeton/i,"Putze / Spachtelmassen"],
+  [/ausgleich/i,"Ausgleichsmassen"],[/estrich|steinholz|magnesit/i,"Estriche"],
+  [/floor.?flex|flexplatt|vinylplatt|vinyl-asbest/i,"Fußbodenplatten (Flexplatten)"],[/cushion|cv-belag|\bcv\b/i,"Cushion-Vinyl (Bodenbelag)"],
+  [/bitumen|schwarzkleber|kleber|dachpappe|abdichtung|asphalt/i,"Bituminöse Proben / Kleber"],[/kitt|fugendicht|dichtmass|fugenmass/i,"Kitte"],
+  [/leichtbau|promabest|sokalit|brandschutzplatt/i,"Promabest (Leichtbauplatten)"],[/pappe/i,"Pappen"],[/schnur|kordel/i,"Schnüre"],[/dichtung|packung/i,"Dichtungen"],
+  [/asbestzement|faserzement|eternit|wellplatt|schindel|fassadenplatt|fensterbank|fensterbänk|rohr|kanal|blumenk|dachrinn|fallrohr/i,"Faserzementprodukte (z.B. Eternit)"],
+  [/farbe|anstrich|beschichtung/i,"Farben"]];
+function matrixKurz(m){return MATRIX_KURZ[m]||m}
+function matrixVorschlag(x){var t=String(x.name||"")+" "+String(x.raum||"");for(var i=0;i<MATRIX_REGELN.length;i++)if(MATRIX_REGELN[i][0].test(t))return MATRIX_REGELN[i][1];return ""}
+function matrixFeldHtml(x){
+  var v=x.matrix||"",vor=v?"":matrixVorschlag(x),alle=MATRIX_ALLE||(v&&MATRIX_OFT.indexOf(v)<0);
+  var l=alle?MATRIX_OFT.concat(MATRIX.filter(function(m){return MATRIX_OFT.indexOf(m)<0})):MATRIX_OFT.slice();
+  if(v&&l.indexOf(v)<0)l.push(v);   /* unbekannter Wert (z. B. aus einer späteren Fassung) bleibt sichtbar */
+  if(vor&&l.indexOf(vor)<0)l.unshift(vor);
+  var h="<div class='pf pf-wahl"+(v?"":" fehlt")+"' data-matrixfeld='1'><span>Matrix (Labor)</span>";
+  h+="<div class='chips' role='group' aria-label='Matrix'>"+l.map(function(m){return "<button type='button' data-umx='"+esc(m)+"' title='"+esc(m)+"' aria-pressed='"+(m===v)+"'"+(m===vor?" class='vorschlag' aria-label='"+esc(matrixKurz(m))+" (Vorschlag aus dem Bauteil)'":"")+">"+esc(matrixKurz(m))+(m===vor?"<small>Vorschlag</small>":"")+"</button>"}).join("")
+    +(alle?"":"<button type='button' data-mxmehr='1' aria-expanded='false'>mehr …</button>")+"</div>";
+  return h+"<span class='tipp'>Legt in LabelKit den Untersuchungsparameter fest (Nachweisgrenze).</span></div>";
+}
 function nameVon(x){return String(x.name||"").trim()}
 function fehltText(f){return f.length===1?f[0]+" fehlt":f.slice(0,-1).join(", ")+" und "+f[f.length-1]+" fehlen"}
 /** Vollständigkeit wie in LabelKit: g grün (alles da), y gelb (Angaben fehlen), r rot (wird so nicht übergeben bzw. keine Probenzahl). */
 function stand(x){
   var f=[];
   if(x.typ==="a"){
-    if(!nameVon(x))f.push("Bauteil");if(!String(x.raum||"").trim())f.push("Raum");if(!x.bindung)f.push("Bindung");if(!(x.zustand&&x.zustand.length))f.push("Zustand");
+    if(!nameVon(x))f.push("Bauteil");if(!String(x.raum||"").trim())f.push("Raum");if(!x.bindung)f.push("Bindung");if(!(x.zustand&&x.zustand.length))f.push("Zustand");if(!x.matrix)f.push("Matrix");
     if(!x.p)return {s:"r",f:["Stufe"].concat(f),text:"Stufe fehlt – wird nicht übergeben"};   /* 1.17.0: übrige fehlende Felder trotzdem gelb */
   }else{
     if(!nameVon(x))f.push("Bezeichnung");
@@ -1459,7 +1490,7 @@ function fotoDateien(einheiten){var ids={},out=[],nrs=[],fehlt=0;einheiten.forEa
 function zeileHtml(x){
   var s=soll(x),st=stand(x),k=x.k||0,t=titel(x),nm=nameVon(x),z2;
   if(st.s!=="g")z2="<span class='z2 warn'>"+esc(st.text)+"</span>";
-  else if(x.typ==="a")z2="<span class='z2'>"+esc([String(x.raum||"").trim(),x.p+" %",(x.bindung||"").replace(" gebunden",""),(x.zustand||[]).join(", ")].filter(Boolean).join(" · "))+(s.mp>1?" → "+s.mp+" Laborproben":"")+"</span>";
+  else if(x.typ==="a")z2="<span class='z2'>"+esc([String(x.raum||"").trim(),x.p+" %",(x.bindung||"").replace(" gebunden",""),(x.zustand||[]).join(", "),x.matrix?matrixKurz(x.matrix):""].filter(Boolean).join(" · "))+(s.mp>1?" → "+s.mp+" Laborproben":"")+"</span>";
   else z2="<span class='z2'>"+esc(fmt(pnZahl(x.vol)))+" m³ → "+s.n+" Einzel-, "+s.mp+" Mischproben</span>";
   var h="<div class='vz ve s-"+st.s+"' data-id='"+x.id+"'>";
   h+="<button type='button' class='vz-auf' data-akt='auf' aria-label='"+esc(t+(nm?", "+nm:"")+" bearbeiten")+"'><b>"+t+"</b>"+(fotosVon(x).length?"<span class='ak-badge' aria-label='"+fotosVon(x).length+" Foto"+(fotosVon(x).length>1?"s":"")+"'>📷 "+fotosVon(x).length+"</span>":"")+(nm?" · "+esc(nm):"")+z2+"</button>";
@@ -1500,6 +1531,7 @@ function blattHtml(x){
     h+="</div>";
     h+=feldF("Bindung",chipsHtml("uk","bindung",BINDUNG,x.bindung||"",true),"Bindung",true);
     h+=feldF("Zustand",chipsHtml("uk","zustand",ZUSTAND,x.zustand||[]),"Zustand",true);
+    h+=matrixFeldHtml(x);
   }else{
     h+=feldF("Bezeichnung",inp("name","z. B. Haufwerk A, Bauschutt","","Bezeichnung"),"Bezeichnung");
     h+="<div class='pf"+fl("Volumen")+"'><span>Volumen</span><div class='pnzeile'><input class='voll' type='text' inputmode='decimal' data-f='vol' value='"+esc(x.vol)+"' placeholder='Volumen in m³' aria-label='Volumen in m³'><span class='mute voll' style='font-size:.9em'>oder aus Masse und Dichte:</span><input type='text' inputmode='decimal' data-f='t' value='"+esc(x.t)+"' placeholder='Masse t' aria-label='Masse in t'><span class='mute'>t ÷</span><input type='text' inputmode='decimal' data-f='d' value='"+esc(x.d||"1,8")+"' placeholder='Dichte' aria-label='Dichte in t/m³'><span class='mute'>t/m³</span><span></span><button type='button' class='btn ghost' data-akt='vol'>Volumen berechnen</button></div>";
@@ -1640,6 +1672,7 @@ function eingabe(e){
   var f=e.target.dataset.f;if(!f)return;var x=eintrag(e.target);if(!x)return;x[f]=e.target.value;sichere();
   if(f==="vol"){var pos=e.target.selectionStart;zeige();var inp=BI.querySelector("input[data-f=vol]");if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(_){}}return}
   L.innerHTML=vonArt(ART).map(zeileHtml).join("");zeigeKacheln();blattKopf();
+  if(x.typ==="a"&&(f==="name"||f==="raum")){var mf=BI.querySelector("[data-matrixfeld]");if(mf)mf.outerHTML=matrixFeldHtml(x)}   /* 1.18.0: Vorschlag folgt dem Bauteil */
   var of=V.e.filter(function(y){return stand(y).s!=="g"}).length;OF.hidden=!of;OF.textContent=of+" offen →";schritte();
 }
 BL.addEventListener("input",eingabe);
@@ -1658,6 +1691,8 @@ function klick(e){
       setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.classList.remove("sicher");sp.textContent="✕";b.setAttribute("aria-label","Foto "+fn+" löschen")}},4000);return}
     fotoWeg(x,fn);return}
   if(b.dataset.rmehr){RAUM_ALLE=true;zeigeBlatt();var r1=BI.querySelector("[data-urm][data-w='"+RAUM.filter(function(r){return RAUM_KURZ.indexOf(r)<0})[0]+"']");if(r1)r1.focus({preventScroll:true});return}
+  if(b.dataset.umx){x.matrix=x.matrix===b.dataset.umx?"":b.dataset.umx;sichere();zeige();return}
+  if(b.dataset.mxmehr){MATRIX_ALLE=true;zeigeBlatt();var m1=BI.querySelector("[data-umx='"+MATRIX.filter(function(m){return MATRIX_OFT.indexOf(m)<0})[0]+"']");if(m1)m1.focus({preventScroll:true});return}
   if(b.dataset.ug){x.raum=x.raum===b.dataset.w?"":b.dataset.w;sichere();zeige();return}
   if(b.dataset.ugs||b.dataset.urm){var t=raumTeile(x.raum);
     if(b.dataset.ugs)t.gs=t.gs===b.dataset.w?"":b.dataset.w;else t.rm=t.rm===b.dataset.w?"":b.dataset.w;
@@ -1687,7 +1722,7 @@ function mpText(x,s){var b=beutel(x,s);return b&&b.g.length>1?" ("+b.g.map(funct
 function text(){
   var t=["Probenplanung"+(V.projekt?" "+V.projekt:"")+" ("+new Date().toLocaleDateString("de-DE")+")"];
   V.e.forEach(function(x){var s=soll(x),n=x.name||(x.typ==="a"?"Asbest-Einheit":"Haufwerk");
-    if(x.typ==="a")t.push("- "+n+": Asbest, "+(x.p?x.p+" % → "+s.n+" Einzelproben, "+s.mp+" Mischprobe"+(s.mp>1?"n":""):"Stufe offen")+(s?", entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):"")+(fotosVon(x).length?", Foto "+fotosVon(x).join(", "):""));
+    if(x.typ==="a")t.push("- "+n+": Asbest, "+(x.p?x.p+" % → "+s.n+" Einzelproben, "+s.mp+" Mischprobe"+(s.mp>1?"n":""):"Stufe offen")+(s?", entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):"")+(x.matrix?", Matrix "+x.matrix:"")+(fotosVon(x).length?", Foto "+fotosVon(x).join(", "):""));
     else t.push("- "+n+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):"Volumen offen"));
   });
   t.push("Asbest: Standardumfang je Stufe nach GVSS-Expertenempfehlung 11/2025 (nach VDI 6202 Blatt 3). PN 98: Staffel LAGA PN 98.");
@@ -1702,7 +1737,8 @@ function uebergabeDaten(){
   V.e.forEach(function(x){if(x.typ!=="a"||!x.p)return;var s=soll(x);
     ein.push({id:x.id,bauteil:String(x.name||"").trim(),raum:String(x.raum||"").trim(),bindung:x.bindung||"",zustand:(x.zustand||[]).slice(),
       foto:fotoText(x),analog:String(x.analog||"").trim(),bemerkung:String(x.bem||"").trim(),
-      stufe:x.p,einzelproben:s.n,mischproben:s.mp,entnommen:x.k||0,jeMischprobe:beutel(x,s).km.slice()})});   /* 1.15.0: Zusatzfeld, Fassung 1 bleibt (LabelKit ≤ 5.10 übergeht es) */
+      stufe:x.p,einzelproben:s.n,mischproben:s.mp,entnommen:x.k||0,jeMischprobe:beutel(x,s).km.slice()});
+    if(x.matrix)ein[ein.length-1].matrix=x.matrix});   /* 1.18.0: Zusatzfeld nur, wenn gewählt (Fassung 1 bleibt; ältere LabelKit schlagen selbst vor) */   /* 1.15.0: Zusatzfeld, Fassung 1 bleibt (LabelKit ≤ 5.10 übergeht es) */
   return {format:"asbestkit-probenahme",fassung:1,id:V.uid,erstellt:new Date().toISOString(),app:"AsbestKit "+VERSION,
     kopf:{projektNr:String(K.nr||"").trim(),objekt:String(K.objekt||"").trim(),datum:deDatum(K.datum),auftraggeber:K.auftraggeber||"",probenehmer:K.probenehmer||"",labor:K.labor||"",
       anlass:K.anlass.slice(),anlassSonstiges:K.anlassSonstiges||"",baujahr:K.baujahr||"",baujahrUnbekannt:!!K.baujahrUnbekannt,schutz:K.schutz.slice(),
