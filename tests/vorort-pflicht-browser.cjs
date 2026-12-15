@@ -1,4 +1,4 @@
-// AsbestKit 1.17.1 – Pflichtfelder in „Vor Ort“ gelb wie in LabelKit: leer gelb, ausgefüllt normal, nichts blockiert.
+// AsbestKit 1.18.0 – Pflichtfelder in „Vor Ort“ gelb wie in LabelKit: leer gelb, ausgefüllt normal, nichts blockiert.
 // node tests/vorort-pflicht-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
@@ -32,7 +32,7 @@ const shots = process.env.SHOTS || '';
     const blatt = page.locator('#voblatt');
     const pf = l => blatt.locator('.pf', {has: page.locator(`xpath=./span[1][normalize-space(text())="${l}"]`)});
     assert.match(await page.locator('#voblatt-st').textContent(), /Stufe fehlt/);
-    for (const l of ['Raum / Ort', 'Bauteil / Material', 'Trefferwahrscheinlichkeit', 'Bindung', 'Zustand'])
+    for (const l of ['Raum / Ort', 'Bauteil / Material', 'Trefferwahrscheinlichkeit', 'Bindung', 'Zustand', 'Matrix (Labor)'])
       assert.match(await pf(l).getAttribute('class'), /\bfehlt\b/, l + ' gelb');
     assert.equal(await gelb(blatt.locator('input[data-f="raum"]')), true);
     assert.equal(await gelb(pf('Bindung')), true, 'Auswahlfeld als Fläche gelb');
@@ -40,11 +40,19 @@ const shots = process.env.SHOTS || '';
     if (shots) await page.screenshot({path: path.join(shots, `pflicht-neu-${name}.png`)});
     // beim Tippen geht Gelb sofort weg (Karte zeichnet nicht neu)
     await blatt.locator('input[data-f="name"]').fill('Fliesenkleber');
+    // 1.18.0: Matrix-Vorschlag folgt dem Bauteil beim Tippen, „mehr …“ zeigt alle 16 Materialien
+    assert.equal(await blatt.locator('[data-umx].vorschlag').getAttribute('data-umx'), 'Putze / Spachtelmassen');
+    await blatt.locator('input[data-f="name"]').fill('Bitumenkleber');
+    assert.equal(await blatt.locator('[data-umx].vorschlag').getAttribute('data-umx'), 'Bituminöse Proben / Kleber');
+    await blatt.locator('input[data-f="name"]').fill('Fliesenkleber');
+    assert.equal(await blatt.locator('.chips [data-umx]').count(), 6);
+    await blatt.locator('[data-mxmehr]').click();
+    assert.equal(await blatt.locator('.chips [data-umx]').count(), 16);
     assert.doesNotMatch(await pf('Bauteil / Material').getAttribute('class'), /fehlt/);
     assert.equal(await gelb(blatt.locator('input[data-f="name"]')), false);
     await blatt.locator('[data-p="80"]').click();
     assert.doesNotMatch(await pf('Trefferwahrscheinlichkeit').getAttribute('class'), /fehlt/);
-    assert.match(await page.locator('#voblatt-st').textContent(), /Fast fertig – Raum, Bindung und Zustand fehlen/);
+    assert.match(await page.locator('#voblatt-st').textContent(), /Fast fertig – Raum, Bindung, Zustand und Matrix fehlen/);
     await blatt.locator('[data-uk="bindung"][data-o="fest gebunden"]').click();
     assert.equal(await gelb(pf('Bindung')), false);
     assert.equal(await gelb(pf('Zustand')), true);
@@ -52,6 +60,8 @@ const shots = process.env.SHOTS || '';
     await blatt.locator('[data-ugs="raum"][data-w="EG"]').click();
     await blatt.locator('[data-urm="raum"][data-w="Flur"]').click();
     await blatt.locator('[data-uk="zustand"][data-o="intakt"]').click();
+    assert.equal(await gelb(blatt.locator('[data-matrixfeld]')), true, 'Matrix gelb, solange leer');
+    await blatt.locator('.chips [data-umx="Putze / Spachtelmassen"]').click();
     assert.match(await page.locator('#voblatt-st').textContent(), /Vollständig/);
     assert.equal(await blatt.locator('.pf.fehlt').count(), 0, 'nichts mehr gelb');
     await blatt.getByRole('button', {name: '✓ Fertig'}).click();
