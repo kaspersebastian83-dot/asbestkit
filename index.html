@@ -155,6 +155,9 @@ html.blatt-offen,html.blatt-offen body{overflow:hidden}
 .ve .pnzeile .btn{grid-column:1/-1;padding:10px;min-height:44px}
 .ve .hinw{font-size:.86em;border-radius:8px;padding:7px 10px;margin-top:6px}
 .beutel{display:grid;gap:6px}
+.vo-verpack{display:flex;gap:8px;align-items:flex-start;background:var(--blue2);border:1px solid #c4cbe8;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:.9em;line-height:1.35;color:var(--ink)}
+.vo-verpack::before{content:"📦";flex:none}
+@media (prefers-color-scheme:dark){.vo-verpack{border-color:#3d4a7a}}
 .ve .zaehler.zb{grid-template-columns:52px 1fr 52px;padding:5px}
 .ve .zaehler.zb button{width:52px;height:52px}
 .ve .zaehler.zb .stand small{font-size:.74em;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
@@ -224,6 +227,7 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
   <div id="voproben">
     <h2 class="vo-frage">Welche Proben nimmst du?</h2>
     <div class="vo-kacheln" id="vokacheln" role="group" aria-label="Probenart"></div>
+    <div class="vo-verpack" id="voverpack" role="note"><span><b>Jede Einzelprobe einzeln verpacken.</b> Gemischt wird im Labor.</span></div>
     <div class="vo-liste" id="voliste"></div>
     <div id="voleer"></div>
     <div class="vo-neu" id="voneu"></div>
@@ -1371,12 +1375,13 @@ function blattHtml(x){
     h+="</div>";
   }
   if(s){var k=x.k||0,f=k>=s.n,bt=beutel(x,s);
+    if(x.typ==="a")h+="<div class='vo-verpack' role='note'><span><b>Jede Einzelprobe einzeln verpacken.</b> Gemischt wird im Labor, so kann es bei positivem Befund die Einzelproben nachuntersuchen.</span></div>";
     if(bt.g.length===1)h+="<div class='pf'><span>Entnommen</span><div class='zaehler'><button type='button' data-akt='minus' aria-label='Eine Probe weniger'>−</button><span class='stand"+(f?" fertig":"")+"' aria-live='polite'>"+(f?"✓ ":"")+k+" von "+s.n+"<small>Einzelproben in Mischprobe 1</small></span><button type='button' data-akt='plus' aria-label='Eine Probe mehr'>+</button></div></div>";
     else{
       h+="<div class='pf'><span>Entnommen je Mischprobe <b class='"+(f?"ok":"")+"' style='letter-spacing:0;text-transform:none'>"+(f?"✓ ":"")+k+" von "+s.n+"</b></span><div class='beutel'>";
       bt.g.forEach(function(gi,i){var v=bt.km[i],fb=v>=gi;
         h+="<div class='zaehler zb"+(fb?" voll":"")+"'><button type='button' data-akt='minus' data-mp='"+i+"' aria-label='Mischprobe "+(i+1)+": eine Probe weniger'>−</button><span class='stand"+(fb?" fertig":"")+"' aria-live='polite'><small>Mischprobe "+(i+1)+"</small>"+(fb?"✓ ":"")+v+" von "+gi+"</span><button type='button' data-akt='plus' data-mp='"+i+"' aria-label='Mischprobe "+(i+1)+": eine Probe mehr'>+</button></div>"});
-      h+="</div><span class='tipp'>"+(x.typ==="a"?"Einzelproben einzeln verpacken und je Mischprobe gemeinsam kennzeichnen (z. B. Sammelbeutel). Gemischt wird im Labor, so lassen sich bei positivem Befund die Einzelproben nachanalysieren.":"Nur Einzelproben dieses Haufwerks je Mischprobe.")+" „+“ in der Liste zählt bei der nächsten offenen Mischprobe.</span></div>";
+      h+="</div><span class='tipp'>"+(x.typ==="a"?"Die Einzelproben einer Mischprobe gemeinsam kennzeichnen (z. B. Sammelbeutel).":"Nur Einzelproben dieses Haufwerks je Mischprobe.")+" „+“ in der Liste zählt bei der nächsten offenen Mischprobe.</span></div>";
     }
   }
   if(x.typ==="a"){
@@ -1456,7 +1461,7 @@ function schritte(){
 function zeige(fokusId){
   var l=vonArt(ART);
   L.innerHTML=l.map(zeileHtml).join("");
-  LE.hidden=l.length>0;
+  LE.hidden=l.length>0;document.getElementById("voverpack").hidden=ART!=="a";
   LE.textContent=ART==="a"?"Noch keine Asbest-Einheit. Unten „+ Einheit“ antippen oder Fundstellen aus der Checkliste übernehmen.":"Noch kein Haufwerk. Unten „+ Haufwerk“ antippen.";
   zeigeKacheln();zeigeNeu();
   document.getElementById("voende").hidden=V.e.length===0;

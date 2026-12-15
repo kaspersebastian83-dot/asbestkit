@@ -78,6 +78,8 @@ const shots = process.env.SHOTS || '';
     for (let i = 0; i < 5; i++) await z2().locator('.vz-plus').click();
     assert.match(await z2().locator('.vz-zahl').textContent(), /^5\/8✓ · 1\/4$/);
     await z2().locator('.vz-auf').click();
+    assert.match(await blatt.locator('.vo-verpack').textContent(), /Jede Einzelprobe einzeln verpacken\. Gemischt wird im Labor/);
+    assert.equal(await page.locator('#voverpack').isVisible(), true);
     const zb = blatt.locator('.zaehler.zb');
     assert.equal(await zb.count(), 2);
     assert.match(await zb.nth(0).textContent(), /Mischprobe 1✓ 4 von 4/);
