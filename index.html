@@ -44,7 +44,7 @@ header .wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header><div class="wrap">
-  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.10.0</span></div>
+  <div class="brand"><b>AsbestKit</b><span class="mute">Probenplanung Asbest und Schadstoffe · Version 1.11.0</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -158,7 +158,7 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
       <button class="btn ghost" id="voteilen">Liste teilen / kopieren</button>
       <button class="btn ghost" id="voleeren" title="Leert die Vor-Ort-Liste und die Häkchen der Checkliste">Liste leeren</button>
     </div>
-    <details><summary>Grundlage</summary>Asbest: Standardumfang nach GVSS-Expertenempfehlung (VDI 6202 Blatt 3, bis 1.000 m²). PN 98: Staffel nach LAGA PN 98 wie im LabelKit-Probenrechner.</details>
+    <details><summary>Grundlage</summary>Asbest: Standardumfang je Stufe nach GVSS-Expertenempfehlung 11/2025, Tabelle 1 (dort für Abstandhalter in 1.000 m² Betonoberfläche nach VDI 6202 Blatt 3 ermittelt). Für große Flächen im Probenzahl-Rechner „Nach Fläche“ prüfen. PN 98: Staffel nach LAGA PN 98 wie im LabelKit-Probenrechner.</details>
   </div>
 </section>
 
@@ -318,11 +318,23 @@ th{color:var(--mute);font-weight:600}
 .bz.ziel{font-weight:700}
 .bz .bb::after{content:"";position:absolute;top:0;bottom:0;left:95%;border-left:2px dashed var(--ink);opacity:.5}
 details.card summary{cursor:pointer;font-weight:600}
+/* 1.11.0 Nach Fläche: VDI-6202-3-Staffel je Material (vorläufig) */
+.vorl{display:inline-block;background:var(--warn);color:var(--warnl);border-radius:20px;padding:1px 9px;font-size:.62em;font-weight:600;vertical-align:middle;margin-left:6px}
+.rmat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.rmat button{display:flex;flex-direction:column;justify-content:flex-start;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;cursor:pointer;text-align:left;line-height:1.25;min-width:0;min-height:64px;color:var(--ink);font:inherit}
+.rmat button span{display:block;font-weight:600;font-size:.95em}
+.rmat button small{display:block;color:var(--mute);font-size:.8em;margin-top:2px}
+.rmat button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.rmenge{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-bottom:10px}
+.rmenge input{font:inherit;font-size:16px;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:11px;background:var(--card);width:100%}
+.rmenge b{color:var(--mute);font-weight:600;min-width:44px}
+#rftab td.ziel{font-weight:700;color:var(--blue)}
+#rftab tr.ziel td{background:var(--blue2)}
 </style>
 <section id="tab-rechner" role="tabpanel" aria-labelledby="tabbtn-rechner" hidden>
   <div class="card">
     <h2 style="margin-bottom:4px">Wie viele Proben?</h2>
-    <p class="mute" style="margin-top:0">Material antippen. Die Zahl gilt je homogener Einheit bis 1.000 m².</p>
+    <p class="mute" style="margin-top:0">Material antippen. Die Zahl gilt je Verdachtsmoment (gleiches Material aus derselben Bauphase). Bei großen Flächen zusätzlich unten „Nach Fläche“ prüfen.</p>
     <div class="rstufen" id="rstufen" role="group" aria-label="Trefferwahrscheinlichkeit">
       <button type="button" data-rs="98" aria-pressed="false"><b>98 %</b><span>Einheitliches Produkt</span><small>Floor-Flex, vollflächiger Kleber</small></button>
       <button type="button" data-rs="80" aria-pressed="false"><b>80 %</b><span>Flächig, Wechsel möglich</span><small>Wandputz einer Bauphase</small></button>
@@ -350,6 +362,27 @@ details.card summary{cursor:pointer;font-weight:600}
     <p class="mute" id="rvoinfo" style="font-size:.86em;margin:6px 0 0" role="status"></p>
   </div>
 
+  <div class="card" id="rflaeche">
+    <h2 style="margin-bottom:4px">Nach Fläche <span class="vorl">vorläufig</span></h2>
+    <p class="mute" style="margin-top:0">Die VDI 6202 Blatt 3 staffelt die Probenzahl je Verdachtsmoment nach Fläche, Länge oder Stückzahl. Material antippen, Menge eingeben.</p>
+    <div class="rmat" id="rmat" role="group" aria-label="Material"></div>
+    <div class="rmenge">
+      <input id="rfmenge" type="number" inputmode="decimal" min="0" step="any" placeholder="Menge" aria-label="Menge" aria-describedby="rfeinheit">
+      <b id="rfeinheit">m²</b>
+    </div>
+    <div class="rerg" aria-live="polite">
+      <div><b id="rfn">–</b><span>Einzelproben</span></div>
+      <div><b id="rfmisch">–</b><span id="rfmischl">Mischproben fürs Labor</span></div>
+    </div>
+    <p id="rftext" style="margin:6px 0 0"></p>
+    <details style="margin-top:10px">
+      <summary>Staffel und Quelle</summary>
+      <table id="rftab" style="margin-top:6px"></table>
+      <p class="mute" id="rfquelle" style="font-size:.88em"></p>
+      <div class="fb warn" style="font-size:.88em">Vorläufig: Die Werte stammen aus Veröffentlichungen, die die VDI 6202 Blatt 3 zitieren, nicht aus dem Richtlinientext selbst. Sie sind noch nicht am Original (Ausgabe September 2021, Anhang A, Tabelle A 1) geprüft. Für Gutachten gilt die Richtlinie.</div>
+    </details>
+  </div>
+
   <details class="card" id="reigen">
     <summary>Eigene Trefferwahrscheinlichkeit</summary>
     <p class="mute">Für Fälle, die zu keiner der vier Stufen passen. Das Rechenmodell rechnet bis zur gewählten Aussagesicherheit, mindestens zwei Einzelproben je Einheit.</p>
@@ -372,7 +405,7 @@ details.card summary{cursor:pointer;font-weight:600}
     <p>Für die vier Stufen gilt der veröffentlichte Standardumfang (Tabelle). Für eigene Werte rechnet das Modell bis zur gewählten Aussagesicherheit. In jedem Fall gelten mindestens zwei Einzelproben je Einheit. Mischprobe: höchstens fünf Einzelproben derselben Einheit, gemischt wird im Labor.</p>
     <table><thead><tr><th>Trefferwahrscheinlichkeit</th><th>Proben</th><th>Aussagesicherheit</th></tr></thead>
     <tbody><tr><td>98 %</td><td>2</td><td>&gt; 99 %</td></tr><tr><td>80 %</td><td>4</td><td>&gt; 99 %</td></tr><tr><td>50 %</td><td>8</td><td>&gt; 99 %</td></tr><tr><td>20 %</td><td>13</td><td>≈ 95 % (rechnerisch 94,5 %)</td></tr></tbody></table>
-    <p class="mute">Quelle: GVSS-Expertenempfehlung Asbest-Abstandhalter (11/2025), ermittelt nach VDI 6202 Blatt 3 für Einheiten bis 1.000 m². In den Fallszenarien gilt dieser Standardumfang.</p>
+    <p class="mute">Quelle: GVSS-Expertenempfehlung Asbest-Abstandhalter (11/2025), Tabelle 1, ermittelt nach VDI 6202 Blatt 3. Die Tabelle gilt dort für Abstandhalter in 1.000 m² Betonoberfläche und nennt keine Regel für größere Flächen. Die VDI 6202 Blatt 3 selbst staffelt die Probenzahl je Material nach Fläche, Länge oder Stückzahl (Anhang A, Tabelle A 1), siehe „Nach Fläche“. In den Fallszenarien gilt der Standardumfang der Stufen.</p>
   </details>
 </section>
 
@@ -566,7 +599,7 @@ var state=load(); state.done=state.done||{};
 var PT={98:"98 % – ein einheitliches Produkt",80:"80 % – flächig, Wechsel möglich",50:"50 % – Teilflächen, mehrere Chargen",20:"20 % – fleckig, Ausbesserungen"};
 var AT={probe:"Beproben",einstufen:"Ohne Probe als asbesthaltig einstufen",keine:"Nicht beproben"};
 
-/* Standardumfang je Stufe laut GVSS-Expertenempfehlung (VDI 6202 Blatt 3, bis 1.000 m²) */
+/* Standardumfang je Stufe laut GVSS-Expertenempfehlung 11/2025, Tab. 1 (Abstandhalter, 1.000 m² Betonoberfläche, nach VDI 6202 Blatt 3) */
 var STANDARD={98:2,80:4,50:8,20:13},MIN=2;
 function sicher(p,n){return (1-Math.pow(1-p/100,n))*100}
 /* ohne Rundung vergleichen: 94,5 % erfüllt 95 % nicht */
@@ -801,6 +834,65 @@ document.getElementById("rvorort").onclick=function(){
 };
 rechne();
 
+/* 1.11.0 Nach Fläche: Staffel der VDI 6202 Blatt 3 (Anhang A, Tab. A 1) je Material – VORLÄUFIG, aus Sekundärquellen, nicht am Original geprüft.
+   Spachtel/Mörtel: IUTA-Schlussbericht IGF 19402 N, Tab. 2 (nach VDI 6202 Blatt 3 Entwurf 10/2019); 250–1.000 m² → 14 auch für die Fassung 09/2021
+   laut BV Farbe, Merkblatt Technik Information 01 (01/2025). Putz: nur zwei bekannte Werte, übrige Stufen offen (null).
+   Stufen: obere Grenze gehört zur Stufe (10 m² → „bis 10“). Über der letzten Stufe: Zuschlag je angefangene Schrittweite. */
+var VDIMAT={
+  sf:{t:"Spachtel flächig",k:"auch Bodenbelagskleber, spezielle Estriche, Dichtungsbahnen",e:"m²",
+      st:[[10,4],[50,8],[250,11],[1000,14],[4000,21]],je:[1000,2],
+      q:"IUTA-Schlussbericht IGF 19402 N (2021), Tabelle 2, nach VDI 6202 Blatt 3 Entwurf 10/2019. Der Wert 14 bei 250–1.000 m² wird auch für die Fassung 09/2021 genannt (BV Farbe, Information 01/2025)."},
+  sl:{t:"Spachtel linienförmig",k:"Stöße, Fugen, Schlitze",e:"m",
+      st:[[10,4],[50,8],[250,11],[1000,14],[4000,21]],je:[1000,2],
+      q:"IUTA-Schlussbericht IGF 19402 N (2021), Tabelle 2: linienförmig wie flächig, Meter statt Quadratmeter."},
+  pu:{t:"Putz",k:"nur zwei Stufen bekannt",e:"m²",
+      st:[[10,null],[50,null],[250,2],[1000,3],[4000,null]],je:null,
+      q:"50–250 m² → 2: Fachartikel „Asbest“ in schadenprisma. 250–1.000 m² → 3 (99 % Aussagesicherheit): Beispiel Buntsteinputz, BV Farbe, Information 01/2025. Die übrigen Stufen sind nicht veröffentlicht."},
+  mp:{t:"Spezielle Mörtel punktuell",k:"einzelne Stellen",e:"Stück",
+      st:[[3,3],[5,4],[10,6],[20,7]],je:[10,3],
+      q:"IUTA-Schlussbericht IGF 19402 N (2021), Tabelle 2, nach VDI 6202 Blatt 3 Entwurf 10/2019."}
+};
+function vdiStufe(m,a){
+  var st=m.st,last=st[st.length-1];
+  for(var i=0;i<st.length;i++)if(a<=st[i][0])return {i:i,n:st[i][1]};
+  if(!m.je||last[1]==null)return {i:st.length,n:null};
+  return {i:st.length,n:last[1]+Math.ceil((a-last[0])/m.je[0])*m.je[1]};
+}
+function vdiBereich(m,i){
+  var st=m.st,lo=i?st[i-1][0]:0,e=" "+m.e;
+  if(i>=st.length)return "über "+zahl(st[st.length-1][0])+e;
+  return (i?"über "+zahl(lo)+" bis ":"bis ")+zahl(st[i][0])+e;
+}
+(function(){
+  var M=document.getElementById("rmat"),I=document.getElementById("rfmenge");
+  if(!VDIMAT[R.fm])R.fm="sf";
+  if(+R.fa>0)I.value=String(R.fa);
+  M.innerHTML=Object.keys(VDIMAT).map(function(k){var m=VDIMAT[k];
+    return "<button type='button' data-fm='"+k+"' aria-pressed='false'><span>"+m.t+"</span><small>"+m.k+"</small></button>"}).join("");
+  function zeigeF(){
+    var m=VDIMAT[R.fm],a=+I.value,hat=I.value!==""&&a>0;
+    M.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.fm===R.fm)});
+    document.getElementById("rfeinheit").textContent=m.e;
+    var s=hat?vdiStufe(m,a):null,n=s?s.n:null,t;
+    document.getElementById("rfn").textContent=n==null?"–":n;
+    document.getElementById("rfmisch").textContent=n==null?"–":Math.ceil(n/5);
+    document.getElementById("rfmischl").textContent=n!=null&&Math.ceil(n/5)===1?"Mischprobe fürs Labor":"Mischproben fürs Labor";
+    if(!hat)t="<span class='mute'>Menge in "+m.e+" eingeben.</span>";
+    else if(n==null)t="<span class='fb warn' style='display:block'>Für "+vdiBereich(m,s.i)+" liegt noch kein VDI-Wert vor. Bis zur Prüfung am Original die Probenzahl über die Stufe oben bestimmen.</span>";
+    else t="<span class='mute'>Stufe "+vdiBereich(m,s.i)+(s.i>=m.st.length?" ("+zahl(m.st[m.st.length-1][1])+" + "+m.je[1]+" je angefangene weitere "+zahl(m.je[0])+" "+m.e+")":"")+".</span> Zum Vergleich die Stufe oben: "+STANDARD[R.p]+" Einzelproben bei "+R.p+" %.";
+    document.getElementById("rftext").innerHTML=t;
+    var h="<thead><tr><th>"+(m.e==="Stück"?"Anzahl":m.e==="m"?"Länge":"Fläche")+"</th><th>Einzelproben</th></tr></thead><tbody>";
+    m.st.forEach(function(r,i){var z=s&&s.i===i;h+="<tr"+(z?" class='ziel'":"")+"><td>"+vdiBereich(m,i)+"</td><td>"+(r[1]==null?"offen":r[1])+"</td></tr>"});
+    if(m.je)h+="<tr"+(s&&s.i>=m.st.length?" class='ziel'":"")+"><td>je weitere "+zahl(m.je[0])+" "+m.e+"</td><td>+ "+m.je[1]+"</td></tr>";
+    document.getElementById("rftab").innerHTML=h+"</tbody>";
+    document.getElementById("rfquelle").textContent="Quelle: "+m.q;
+  }
+  M.addEventListener("click",function(e){var b=e.target.closest("button[data-fm]");if(!b)return;R.fm=b.dataset.fm;rSichere();zeigeF()});
+  I.oninput=function(){var a=+I.value;R.fa=a>0?a:"";rSichere();zeigeF()};
+  document.getElementById("rstufen").addEventListener("click",zeigeF);
+  zeigeF();
+})();
+
 /* Gefährdungsbeurteilung */
 (function(){
 var GKEY="asbestkit-gb-v1";
@@ -901,7 +993,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.10.0";
+var VERSION="1.11.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1198,7 +1290,7 @@ function text(){
     if(x.typ==="a")t.push("- "+n+": Asbest, "+(x.p?x.p+" % → "+s.n+" Einzelproben, "+s.mp+" Mischprobe"+(s.mp>1?"n":""):"Stufe offen")+(s?", entnommen "+(x.k||0)+"/"+s.n:""));
     else t.push("- "+n+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n:"Volumen offen"));
   });
-  t.push("Asbest: Standardumfang GVSS/VDI 6202 Blatt 3 (bis 1.000 m²). PN 98: Staffel LAGA PN 98.");
+  t.push("Asbest: Standardumfang je Stufe nach GVSS-Expertenempfehlung 11/2025 (nach VDI 6202 Blatt 3). PN 98: Staffel LAGA PN 98.");
   return t.join("\n");
 }
 /* 1.7.0: Probenahme an LabelKit – Datei <Nr>_AsbestKit_Probenahme.json (Format asbestkit-probenahme, Fassung 1).
