@@ -24,6 +24,10 @@ const shots = process.env.SHOTS || '';
     assert.equal(await page.locator('#vofuss').isVisible(), false);
     assert.equal(await page.locator('#voleer').isVisible(), true);
     assert.equal(await page.locator('#voschritte [data-schritt="1"]').getAttribute('aria-current'), 'step');
+    // 1.16.1: Zahlentastatur hat nur das Komma → wird zum Punkt, Cursor bleibt
+    await page.locator('#vonr').click(); await page.keyboard.type('99,90'); await page.keyboard.type('02');
+    assert.equal(await page.inputValue('#vonr'), '99.9002');
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('asbestkit-vorort-v1'))).kopf.nr, '99.9002');
     await page.fill('#vonr', '99.9002'); await page.fill('#voobjekt', 'Musterweg 1'); await page.locator('#voobjekt').dispatchEvent('change');
     assert.equal(await page.locator('#bandobjekt').textContent(), '99.9002 Musterweg 1');
     // + Einheit öffnet die Karte
@@ -144,7 +148,7 @@ const shots = process.env.SHOTS || '';
     assert.match(zeilen[1], /^Probe 5Mischprobe aus Proben 1–4 ohne Etikett, wird untersucht$/);
     assert.match(zeilen[3], /Mischprobe aus Proben 6–\d+ \(1\/2\)/);
     assert.match(await page.locator('#volkinfo').textContent(), /→ \d+ Einzelproben und 3 Mischproben im Auftrag/);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.16.0');
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.16.1');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
