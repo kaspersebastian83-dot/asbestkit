@@ -124,7 +124,7 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     await page.fill('#voobjekt', 'Anderer Weg 2'); await page.locator('#voobjekt').dispatchEvent('change');
     await page.evaluate(() => { window.__geteilt = null; });
     await page.locator('#vofotos').click();
-    assert.match(await page.locator('#vofotos').textContent(), /Erst Objektwechsel oben klären/);
+    assert.match(await page.locator('#vofotos').textContent(), /Erst Objekt klären/);
     assert.equal(await page.evaluate(() => window.__geteilt), null);
     await page.fill('#voobjekt', 'Musterweg 1'); await page.locator('#voobjekt').dispatchEvent('change');
     await page.waitForTimeout(2700);

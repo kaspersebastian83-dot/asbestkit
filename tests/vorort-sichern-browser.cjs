@@ -48,7 +48,7 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     // Objektwechsel offen (Codex #17): keine Sicherung unter fremder Projekt-Nr.
     await page.fill('#voobjekt', 'Anderer Weg 2'); await page.locator('#voobjekt').dispatchEvent('change');
     let dlFremd = false; const merk = () => { dlFremd = true; }; page.on('download', merk);
-    await knopf.click(); assert.match(await knopf.textContent(), /Erst Objektwechsel oben klären/);
+    await knopf.click(); assert.match(await knopf.textContent(), /Erst Objekt klären/);
     await page.waitForTimeout(500); assert.equal(dlFremd, false); page.off('download', merk);
     await page.fill('#voobjekt', 'Musterweg 1'); await page.locator('#voobjekt').dispatchEvent('change');
     await page.waitForTimeout(2700);
