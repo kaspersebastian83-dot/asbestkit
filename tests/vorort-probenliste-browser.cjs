@@ -183,25 +183,25 @@ print(json.dumps({"n":n,"liste":z.read(n[1]).decode(),"hw":z.read(n[3]).decode()
     const l1 = await mitLp([{aus: [1, 5, 6]}, {aus: [2]}, {aus: [3]}]);
     assert.equal(l1.csv[0], 'Einheit;Laborprobe;Probenbezeichnung;Zustand;Matrix (Labor);Probenahmedatum;Foto;Bemerkung');
     assert.deepEqual(l1.csv.slice(1).map(l => l.split(';').slice(0, 2)), [['Einheit 1', 'Laborprobe 1'], ['Einheit 2', 'Laborprobe 2'], ['Einheit 4', 'Laborprobe 1'], ['Einheit 5', 'Laborprobe 1'], ['Laborprobe 1', ''], ['Laborprobe 2', '']]);
-    // Räume und Bauteile je einmal, Bindung und Zustand nur, wenn alle gleich sind; keine Einzelproben, keine Anzahlen
-    assert.equal(l1.csv[5], 'Laborprobe 1;;Mischprobe aus Einheit 1, 4, 5: EG Flur, EG Küche, Wandputz, Deckenputz;;Putze / Spachtelmassen;16.12.2026;;');
-    assert.match(l1.csv[6], /^Laborprobe 2;;Mischprobe aus Einheit 2: 1\. OG Bad, [^;]+, fest gebunden;beschädigt, verdeckt;Fußbodenplatten \(Flexplatten\);16\.12\.2026;;$/);
+    // kurze Bezeichnung (Dr. S: „Mischprobe aus Einheiten reicht“), Zustand nur, wenn bei allen gleich; keine Einzelproben, keine Anzahlen
+    assert.equal(l1.csv[5], 'Laborprobe 1;;Mischprobe aus Einheiten 1, 4, 5;;Putze / Spachtelmassen;16.12.2026;;');
+    assert.match(l1.csv[6], /^Laborprobe 2;;Mischprobe aus Einheit 2;beschädigt, verdeckt;Fußbodenplatten \(Flexplatten\);16\.12\.2026;;$/);
     assert.doesNotMatch(l1.csv.join('\n'), /Einzelprobe|MP \d|ohne Stufe|Haufwerk/);
     // „Liste teilen / kopieren“ und die ZIP-Sicherung nehmen dieselben Zeilen
     const tx2 = l1.text.split('\n');
     assert.equal(tx2[1], 'Einheit\tLaborprobe\tProbenbezeichnung\tZustand\tMatrix (Labor)\tProbenahmedatum\tFoto\tBemerkung');
-    assert.equal(tx2.length, 8); assert.match(tx2[2], /^Einheit 1\tLaborprobe 1\tEG Flur, Wandputz, fest gebunden\t/); assert.match(tx2[6], /^Laborprobe 1\t\tMischprobe aus Einheit 1, 4, 5: /);
+    assert.equal(tx2.length, 8); assert.match(tx2[2], /^Einheit 1\tLaborprobe 1\tEG Flur, Wandputz, fest gebunden\t/); assert.match(tx2[6], /^Laborprobe 1\t\tMischprobe aus Einheiten 1, 4, 5\t/);
     const wz2 = l1.q.waitForEvent('download', {timeout: 15000}); await l1.q.locator('#vosichern').click(); const dz2 = await wz2;
     const zj2 = JSON.parse(require('node:child_process').execFileSync('python3', ['-I', '-c', `
 import zipfile,sys,json
 z=zipfile.ZipFile(sys.argv[1]);n=z.namelist()
 print(json.dumps({"liste":z.read(n[1]).decode(),"csv":z.read(n[2]).decode()}))`, await dz2.path()]).toString());
-    assert.equal(zj2.liste, l1.text); assert.match(zj2.csv, /\r\nLaborprobe 2;;Mischprobe aus Einheit 2: /);
+    assert.equal(zj2.liste, l1.text); assert.match(zj2.csv, /\r\nLaborprobe 2;;Mischprobe aus Einheit 2;/);
     await l1.c.close();
-    // Einheit ohne Laborprobe: leere Zelle. Gleiche Bindung und gleicher Zustand stehen an der Laborprobe.
+    // Einheit ohne Laborprobe: leere Zelle. Gleicher Zustand steht an der Laborprobe.
     const l2 = await mitLp([{aus: [1, 5]}]);
     assert.deepEqual(l2.csv.slice(1).map(l => l.split(';').slice(0, 2)), [['Einheit 1', 'Laborprobe 1'], ['Einheit 2', ''], ['Einheit 4', 'Laborprobe 1'], ['Einheit 5', ''], ['Laborprobe 1', '']]);
-    assert.match(l2.csv[5], /^Laborprobe 1;;Mischprobe aus Einheit 1, 4: EG Flur, EG Küche, Wandputz, Deckenputz, fest gebunden;intakt;/);
+    assert.match(l2.csv[5], /^Laborprobe 1;;Mischprobe aus Einheiten 1, 4;intakt;/);
     await l2.c.close();
     // keine Laborprobe: Liste ohne die Spalte
     const l3 = await mitLp([]);

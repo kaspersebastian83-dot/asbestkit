@@ -2152,13 +2152,12 @@ function probenlisteZeilen(){
   return r;
 }
 /* 1.24.0 (Wunsch Dr. S 16.12.2026: „bei den Probenlisten-Exporten auch immer die aktuellen Laborproben mit dabei“): Gibt es Laborproben von
-   Hand, bekommt jede Einheit die Spalte „Laborprobe“ und am Ende der Liste steht je Laborprobe eine Zeile „Mischprobe aus Einheit 1, 3, 5: …“
-   (Räume, Bauteile, gemeinsame Bindung – keine Einzelproben, keine Anzahlen). Ohne Laborproben bleibt die Liste, wie sie war.
+   Hand, bekommt jede Einheit die Spalte „Laborprobe“ und am Ende der Liste steht je Laborprobe eine Zeile „Mischprobe aus Einheiten 1, 3, 5“
+   (dazu Matrix, Datum und der Zustand, wenn er bei allen gleich ist – keine Einzelproben, keine Anzahlen). Ohne Laborproben bleibt die Liste, wie sie war.
    Gilt für „Probenliste (Excel)“, „Liste teilen / kopieren“ und Liste.txt / Probenliste.csv in der ZIP-Sicherung (alle über probenlisteZeilen). */
 function probenlisteKopf(){var k=["Einheit","Probenbezeichnung","Zustand","Matrix (Labor)","Probenahmedatum","Foto","Bemerkung"];if(vonHand())k.splice(1,0,"Laborprobe");return k}
 function lpGleich(es,f){var w=[];es.forEach(function(x){var v=String(f(x)||"");if(w.indexOf(v)<0)w.push(v)});return w.length===1?w[0]:""}
-function lpBezeichnung(o){var raeume=[];o.e.forEach(function(x){var v=String(x.raum||"").trim();if(v&&raeume.indexOf(v)<0)raeume.push(v)});
-  return "Mischprobe aus Einheit "+lpNamen(o.e)+": "+raeume.concat(lpBauteile(o.e)).concat([lpGleich(o.e,function(x){return x.bindung})]).filter(Boolean).join(", ")}
+function lpBezeichnung(o){return "Mischprobe aus Einheit"+(o.e.length>1?"en ":" ")+lpNamen(o.e)}   /* Dr. S 16.12.2026: „Mischprobe aus Einheiten reicht“ – Räume und Bauteile stehen in den Zeilen der Einheiten */
 function probenlisteCsv(){
   var z=[probenlisteKopf()].concat(probenlisteZeilen());
   return "\ufeff"+z.map(function(r){return r.map(csvFeld).join(";")}).join("\r\n")+"\r\n";
