@@ -52,7 +52,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.20.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.21.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -295,6 +295,7 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
       <button class="btn ghost" id="vodatei" hidden>Nur Datei teilen</button>
       <button class="btn ghost" id="vofotos" hidden>Nur Fotos teilen</button>
       <button class="btn ghost" id="vosichern" title="Speichert Übergabedatei, Liste und alle Fotos als eine ZIP-Datei auf dem Gerät (Downloads bzw. Dateien)">Sichern (ZIP)</button>
+      <button class="btn ghost" id="voprobenliste" title="Eine Zeile je Einzelprobe mit vollständiger Probenbezeichnung (Raum, Bauteil/Material, Bindung), ohne Mischproben – öffnet in Excel">Probenliste (Excel)</button>
       <button class="btn ghost" id="voteilen">Liste teilen / kopieren</button>
       <button class="btn ghost" id="voleeren" title="Leert die Vor-Ort-Liste und die Häkchen der Checkliste">Liste leeren</button>
     </div>
@@ -1140,7 +1141,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.20.0";
+var VERSION="1.21.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1864,7 +1865,7 @@ document.getElementById("vosichern").onclick=function(){
   if(V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}   /* Codex #17: nie unter fremder Projekt-Nr. */
   var fN0=V.fotoN||0,fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(fd.fehlt){fotosNachladen(fd.fehlt);return}   /* nie eine Sicherung ohne einen Teil der Fotos */
   var d=uebergabeDaten(),uid0=V.uid,zipName=sicherungsName(),enc=new TextEncoder(),basis=(String(V.kopf.nr||"").trim().replace(/[^\w.\-]+/g,"_")||"Projekt")+"_AsbestKit_";
-  var e=[{name:basis+"Probenahme.json",daten:enc.encode(JSON.stringify(d,null,1))},{name:basis+"Liste.txt",daten:enc.encode(text())}];
+  var e=[{name:basis+"Probenahme.json",daten:enc.encode(JSON.stringify(d,null,1))},{name:basis+"Liste.txt",daten:enc.encode(text())},{name:basis+"Probenliste.csv",daten:enc.encode(probenlisteCsv())}];   /* 1.21.0 */
   b.textContent="Sicherung wird erstellt …";b.disabled=true;
   Promise.all(fd.dateien.map(function(f){return f.arrayBuffer().then(function(a){return {name:"Fotos/"+f.name,daten:new Uint8Array(a)}})})).then(function(fotos){
     herunterladen(zipBlob(e.concat(fotos)),zipName);   /* Name vom Start (Codex #17) */
@@ -1890,6 +1891,33 @@ document.getElementById("voteilen").onclick=function(){
   function ok(m){var o=b.textContent;b.textContent=m;setTimeout(function(){b.textContent=o},2000)}
   if(navigator.share){navigator.share({title:"Probenplanung",text:s}).catch(function(){})}
   else if(navigator.clipboard){navigator.clipboard.writeText(s).then(function(){ok("Kopiert ✓")},function(){ok("Kopieren nicht möglich")})}
+};
+/* 1.21.0 Probenliste (Wunsch Dr. S 16.12.2026: „als Export nur die Probenliste ohne Mischproben-Angaben“, „vollständige Probenbezeichnung
+   und keine Mischproben“): CSV für Excel (UTF-8 mit BOM, Semikolon, wie deutsches Excel es erwartet), eine Zeile je Einzelprobe.
+   Nummern wie in „Proben für den Auftrag“ und auf den Etiketten aus LabelKit (die Mischproben-Nummern fehlen daher in der Folge).
+   Bezeichnung wie die Probenbeschreibung der LabelKit-Laborübergabe: Raum, Bauteil/Material, Bindung – ohne „Mischprobe aus …“.
+   Übergabedatei (Fassung 1) und „Liste teilen“ bleiben unverändert. */
+function csvFeld(v){v=String(v==null?"":v).replace(/\r?\n/g," ").trim();if(/^[=+@]/.test(v))v="'"+v;   /* keine Formel in Excel */
+  return /[";]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function probenBezeichnung(x){return [String(x.raum||"").trim(),bauteilVon(x)||"Asbest-Einheit "+x.id,x.bindung||""].filter(Boolean).join(", ")}
+function probenlisteZeilen(){
+  var dat=deDatum(V.kopf.datum);
+  return auftragsProben().filter(function(a){return !a.mp}).map(function(a){var x=a.x;
+    return ["Probe "+a.nr,probenBezeichnung(x),(x.zustand||[]).join(", "),x.matrix||"",dat,fotoText(x),String(x.bem||"").trim()]});
+}
+function probenlisteCsv(){
+  var z=[["Probe","Probenbezeichnung","Zustand","Matrix (Labor)","Probenahmedatum","Foto","Bemerkung"]].concat(probenlisteZeilen());
+  return "\ufeff"+z.map(function(r){return r.map(csvFeld).join(";")}).join("\r\n")+"\r\n";
+}
+function probenlisteName(){var d=new Date(),z=function(n){return String(n).padStart(2,"0")};
+  return (String(V.kopf.nr||"").trim().replace(/[^\w.\-]+/g,"_")||"Projekt")+"_AsbestKit_Probenliste_"+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+".csv"}
+document.getElementById("voprobenliste").onclick=function(){
+  var b=this;if(!b.dataset.t0)b.dataset.t0=b.textContent;function info(m){b.textContent=m;setTimeout(function(){b.textContent=b.dataset.t0},2600)}
+  if(!probenlisteZeilen().length){info("Keine Asbest-Einheit mit Stufe");return}
+  if(V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}   /* nie unter fremder Projekt-Nr. */
+  var name=probenlisteName(),csv=probenlisteCsv(),file=null;try{file=new File([csv],name,{type:"text/csv"})}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:name}).catch(function(){});
+  else{herunterladen(new Blob([csv],{type:"text/csv;charset=utf-8"}),name);info("Probenliste gespeichert ✓")}
 };
 document.getElementById("voleeren").onclick=function(){
   var b=this;
