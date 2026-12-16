@@ -59,6 +59,17 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     assert.equal(g.length, 1); assert.equal(g[0].type, 'text/csv'); assert.match(g[0].name, /_Probenliste_.*\.csv$/);
     assert.match(g[0].text, /Probe 10;/); assert.doesNotMatch(g[0].text, /Mischprobe/);
 
+    // 2b) Teilen schlägt fehl (nicht „Abbrechen“): Datei wird gespeichert statt still nichts zu tun
+    await page.waitForTimeout(2700);
+    await page.evaluate(() => { navigator.share = async () => { throw new DOMException('nein', 'NotAllowedError'); }; });
+    const w2 = page.waitForEvent('download', {timeout: 10000}); await knopf.click(); await w2;
+    // 2c) Abbrechen im Teilen-Menü: nichts speichern
+    await page.waitForTimeout(2700);
+    await page.evaluate(() => { navigator.share = async () => { throw new DOMException('weg', 'AbortError'); }; });
+    let dlAbbruch = false; const merkA = () => { dlAbbruch = true; }; page.on('download', merkA);
+    await knopf.click(); await page.waitForTimeout(600); assert.equal(dlAbbruch, false); page.off('download', merkA);
+    await page.evaluate(() => { navigator.share = async d => { window.__geteilt = await Promise.all(d.files.map(async f => ({name: f.name, type: f.type, text: await f.text()}))); }; });
+
     // 3) Objektwechsel offen: keine Probenliste unter fremder Projekt-Nr.
     await page.evaluate(() => { window.__geteilt = null; });
     await page.fill('#voobjekt', 'Anderer Weg 9'); await page.locator('#voobjekt').dispatchEvent('change');
@@ -80,6 +91,16 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     const leeren = page.locator('#voleeren'); await leeren.click(); await leeren.click();
     await page.waitForTimeout(300);
     if (await knopf.isVisible()) { await knopf.click(); assert.match(await knopf.textContent(), /Keine Asbest-Einheit mit Stufe/); }
+    assert.deepEqual(errors, []);
+
+    // 6) PC (Maus, kein Touch): auch wenn der Browser Teilen kann (Chrome/Edge unter Windows), wird gespeichert
+    const pc = await browser.newContext({acceptDownloads: true, viewport: {width: 1280, height: 900}, deviceScaleFactor: 1});
+    await pc.addInitScript(v => { localStorage.setItem('asbestkit-vorort-v1', v); navigator.canShare = () => true; navigator.share = async () => { window.__pcGeteilt = true; }; }, JSON.stringify(V0));
+    const pp = await pc.newPage(); pp.on('pageerror', e => errors.push(e.message));
+    await pp.goto(`http://127.0.0.1:${server.address().port}/?ansicht=vorort`);
+    const w3 = pp.waitForEvent('download', {timeout: 10000}); await pp.locator('#voprobenliste').click(); const d3 = await w3;
+    assert.match(d3.suggestedFilename(), /_Probenliste_.*\.csv$/); assert.equal(await pp.evaluate(() => window.__pcGeteilt), undefined);
+    await pc.close();
     assert.deepEqual(errors, []);
     console.log(`ok – Probenliste (${name})`);
   } finally { await browser.close(); server.close(); }

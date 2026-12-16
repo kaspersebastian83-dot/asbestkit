@@ -52,7 +52,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.21.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.21.1</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -1141,7 +1141,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.21.0";
+var VERSION="1.21.1";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1917,8 +1917,13 @@ document.getElementById("voprobenliste").onclick=function(){
   if(!probenlisteZeilen().length){info("Keine Asbest-Einheit mit Stufe");return}
   if(V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}   /* nie unter fremder Projekt-Nr. */
   var name=probenlisteName(),csv=probenlisteCsv(),file=null;try{file=new File([csv],name,{type:"text/csv"})}catch(e){}
-  if(file&&navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:name}).catch(function(){});
-  else{herunterladen(new Blob([csv],{type:"text/csv;charset=utf-8"}),name);info("Probenliste gespeichert ✓")}
+  function laden(){herunterladen(new Blob([csv],{type:"text/csv;charset=utf-8"}),name);info("Probenliste gespeichert ✓")}
+  /* 1.21.1: Teilen-Menü nur am Handy/Tablet – am PC öffnet Chrome/Edge sonst den Windows-Teilen-Dialog statt zu speichern.
+     Klappt das Teilen nicht (außer „Abbrechen“), wird die Datei gespeichert, statt still nichts zu tun. */
+  var handy=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches);
+  if(handy&&file&&navigator.canShare&&navigator.canShare({files:[file]}))
+    navigator.share({files:[file],title:name}).then(function(){info("Probenliste geteilt ✓")},function(e){if(!(e&&e.name==="AbortError"))laden()});
+  else laden();
 };
 document.getElementById("voleeren").onclick=function(){
   var b=this;
