@@ -296,7 +296,7 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
       <button class="btn ghost" id="vofotos" hidden>Nur Fotos teilen</button>
       <button class="btn ghost" id="vosichern" title="Speichert Übergabedatei, Liste und alle Fotos als eine ZIP-Datei auf dem Gerät (Downloads bzw. Dateien)">Sichern (ZIP)</button>
       <button class="btn ghost" id="voprobenliste" title="Eine Zeile je Einzelprobe mit vollständiger Probenbezeichnung (Raum, Bauteil/Material, Bindung), ohne Mischproben – öffnet in Excel">Probenliste (Excel)</button>
-      <button class="btn ghost" id="voteilen">Liste teilen / kopieren</button>
+      <button class="btn ghost" id="voteilen" title="Probenliste als Text: eine Zeile je Einzelprobe, ohne Mischproben (Spalten mit Tabulator, Einfügen in Excel trennt sie)">Liste teilen / kopieren</button>
       <button class="btn ghost" id="voleeren" title="Leert die Vor-Ort-Liste und die Häkchen der Checkliste">Liste leeren</button>
     </div>
     <details><summary>Grundlage</summary>Asbest: Standardumfang je Stufe nach GVSS-Expertenempfehlung 11/2025, Tabelle 1 (dort für Abstandhalter in 1.000 m² Betonoberfläche nach VDI 6202 Blatt 3 ermittelt). Für große Flächen im Probenzahl-Rechner „Nach Fläche“ prüfen. PN 98: Staffel nach LAGA PN 98 wie im LabelKit-Probenrechner.</details>
@@ -1886,11 +1886,21 @@ document.getElementById("vofotos").onclick=function(){
   if(navigator.canShare&&navigator.canShare({files:fd.dateien}))navigator.share({files:fd.dateien,title:"Fotos "+(V.kopf.nr||"")}).then(function(){geteilt(fd.nrs,uid0);lkInfo();hinweisWeg()},function(e){if(e&&e.name!=="AbortError")fotoHinweis("Teilen ging nicht (zu groß?). Bitte über die OneDrive- oder Teams-App versuchen.")});
   else{var o=b.textContent;b.textContent="Fotos werden gespeichert …";nacheinander(fd.dateien,0,function(){geteilt(fd.nrs,uid0);lkInfo();hinweisWeg();b.textContent=o})}
 };
+/* 1.21.1 (Wunsch Dr. S 16.12.2026): „Liste teilen / kopieren“ gibt die Probenliste wie „Probenliste (Excel)“ als Text aus –
+   eine Zeile je Einzelprobe, durchgehend nummeriert, ohne Mischproben. Spalten mit Tabulator getrennt, damit Einfügen in Excel
+   die Spalten trennt. Text teilen klappt auch in Chrome am iPhone. Die alte Planungsliste steht weiter als Liste.txt in der ZIP-Sicherung. */
+function probenlisteText(){
+  var kopf="Probenliste"+(V.projekt?" "+V.projekt:"")+(V.kopf.datum?" ("+deDatum(V.kopf.datum)+")":"");
+  var z=[["Probe","Probenbezeichnung","Zustand","Matrix (Labor)","Probenahmedatum","Foto","Bemerkung"]].concat(probenlisteZeilen());
+  return kopf+"\n"+z.map(function(r){return r.map(function(v){return String(v==null?"":v).replace(/[\t\r\n]+/g," ").trim()}).join("\t")}).join("\n");
+}
 document.getElementById("voteilen").onclick=function(){
-  var b=this,s=text();
-  function ok(m){var o=b.textContent;b.textContent=m;setTimeout(function(){b.textContent=o},2000)}
-  if(navigator.share){navigator.share({title:"Probenplanung",text:s}).catch(function(){})}
-  else if(navigator.clipboard){navigator.clipboard.writeText(s).then(function(){ok("Kopiert ✓")},function(){ok("Kopieren nicht möglich")})}
+  var b=this;if(!b.dataset.t0)b.dataset.t0=b.textContent;function ok(m){b.textContent=m;setTimeout(function(){b.textContent=b.dataset.t0},2000)}
+  if(!probenlisteZeilen().length){ok("Keine Asbest-Einheit mit Stufe");return}
+  var s=probenlisteText();
+  function kopieren(){if(navigator.clipboard)navigator.clipboard.writeText(s).then(function(){ok("Kopiert ✓")},function(){ok("Kopieren nicht möglich")});else ok("Kopieren nicht möglich")}
+  if(navigator.share)navigator.share({title:"Probenliste",text:s}).catch(function(e){if(!(e&&e.name==="AbortError"))kopieren()});
+  else kopieren();
 };
 /* 1.21.0 Probenliste (Wunsch Dr. S 16.12.2026: „als Export nur die Probenliste ohne Mischproben-Angaben“, „vollständige Probenbezeichnung
    und keine Mischproben“): CSV für Excel (UTF-8 mit BOM, Semikolon, wie deutsches Excel es erwartet), eine Zeile je Einzelprobe.

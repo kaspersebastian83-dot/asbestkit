@@ -71,6 +71,19 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     await knopf.click(); await page.waitForTimeout(600); assert.equal(dlAbbruch, false); page.off('download', merkA);
     await page.evaluate(() => { navigator.share = async d => { window.__geteilt = await Promise.all(d.files.map(async f => ({name: f.name, type: f.type, text: await f.text()}))); }; });
 
+    // 2d) „Liste teilen / kopieren“: dieselbe Probenliste als Text (Tabulator), ohne Mischproben
+    await page.evaluate(() => { navigator.share = async d => { window.__text = d.text; }; });
+    await page.locator('#voteilen').click();
+    await page.waitForFunction(() => window.__text);
+    const tx = (await page.evaluate(() => window.__text)).split('\n');
+    assert.equal(tx[0], 'Probenliste 99.9003 Musterweg 3 (16.12.2026)');
+    assert.equal(tx[1], 'Probe\tProbenbezeichnung\tZustand\tMatrix (Labor)\tProbenahmedatum\tFoto\tBemerkung');
+    assert.equal(tx.length, 12);
+    assert.equal(tx[2], 'Probe 1\tEG Flur, Wandputz, fest gebunden\tintakt\tPutze / Spachtelmassen\t16.12.2026\t7\tTeilfläche; "hinten"');
+    assert.match(tx[11], /^Probe 10\t1\. OG Bad, /);
+    assert.doesNotMatch(tx.join('\n'), /Mischprobe|MP \d|Einzelproben|ohne Stufe|Haufwerk/);
+    await page.evaluate(() => { navigator.share = async d => { window.__geteilt = await Promise.all(d.files.map(async f => ({name: f.name, type: f.type, text: await f.text()}))); }; });
+
     // 3) Objektwechsel offen: keine Probenliste unter fremder Projekt-Nr.
     await page.evaluate(() => { window.__geteilt = null; });
     await page.fill('#voobjekt', 'Anderer Weg 9'); await page.locator('#voobjekt').dispatchEvent('change');
