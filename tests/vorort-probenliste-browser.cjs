@@ -1,4 +1,4 @@
-// AsbestKit 1.21.2 – Probenliste (Excel und „Liste teilen“): eine Zeile je Einheit mit vollständiger Probenbezeichnung, ohne Einzelproben.
+// AsbestKit 1.22.0 – Probenliste (Excel und „Liste teilen“): eine Zeile je Einheit mit vollständiger Probenbezeichnung, ohne Einzelproben.
 // node tests/vorort-probenliste-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
@@ -84,13 +84,19 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     assert.doesNotMatch(tx.join('\n'), /Mischprobe|MP \d|Einzelproben|ohne Stufe|Haufwerk/);
     await page.evaluate(() => { navigator.share = async d => { window.__geteilt = await Promise.all(d.files.map(async f => ({name: f.name, type: f.type, text: await f.text()}))); }; });
 
-    // 2e) Chrome am iPhone (CriOS): Liste sofort in neuem Tab öffnen statt Teilen/Download
+    // 2e) Chrome am iPhone (CriOS, 1.22.0): Liste als Text in die Zwischenablage und ins Feld, kein Tab, kein Teilen, kein Download
     await page.waitForTimeout(2700);
-    await page.evaluate(() => { window.__geteilt = null; window.__offen = null; Object.defineProperty(navigator, 'userAgent', {get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1', configurable: true}); window.open = u => { window.__offen = u; return {}; }; });
+    await page.evaluate(() => { window.__geteilt = null; window.__offen = null; window.__kopiert = null; Object.defineProperty(navigator, 'userAgent', {get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1', configurable: true}); window.open = u => { window.__offen = u; return {}; };
+      Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__kopiert = t; }}, configurable: true}); });
     let dlC = false; const merkC = () => { dlC = true; }; page.on('download', merkC);
     await knopf.click();
-    assert.match(await page.evaluate(() => window.__offen), /^blob:/); assert.equal(await page.evaluate(() => window.__geteilt), null);
-    assert.match(await page.textContent('#vofotohinweis'), /Chrome am iPhone/);
+    await page.waitForFunction(() => window.__kopiert);
+    assert.equal(await page.evaluate(() => window.__offen), null); assert.equal(await page.evaluate(() => window.__geteilt), null);
+    const kop = await page.evaluate(() => window.__kopiert);
+    assert.match(kop, /^Probenliste 99\.9003 Musterweg 3/); assert.match(kop, /\nEinheit 1\tEG Flur, Wandputz, fest gebunden\t/);
+    assert.equal(await page.inputValue('#vouetext'), kop); assert.equal(await page.isVisible('#vouetext'), true);
+    assert.match(await page.textContent('#vofotohinweis'), /Chrome am iPhone.*kopiert/);
+    assert.match(await knopf.textContent(), /Liste kopiert/);
     await page.waitForTimeout(400); assert.equal(dlC, false); page.off('download', merkC);
     await page.evaluate(() => { delete navigator.userAgent; });
 
