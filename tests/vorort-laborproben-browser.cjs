@@ -1,5 +1,5 @@
 // AsbestKit 1.23.0 – Laborproben von Hand: Häkchen in der Liste setzen und einer Laborprobe zuweisen (Variante A, Wahl Dr. S 16.12.2026).
-// Alle Einzelproben dieser Einheiten bilden zusammen eine Mischprobe; Einheiten ohne Laborprobe bleiben automatisch je Einheit.
+// Alle Einzelproben dieser Einheiten bilden zusammen eine Mischprobe; Einheiten ohne Laborprobe: jede Probe für sich (1.25.0, keine Mischprobe von selbst).
 // node tests/vorort-laborproben-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
@@ -53,7 +53,7 @@ const V0 = {projekt: '99.9006 Musterweg 6', listeObjekt: '99.9006 Musterweg 6', 
     await page.click('#volpleiste [data-lpakt=neu]');
     assert.deepEqual((await gespeichert()).lp, [{aus: [1, 2, 3]}]);
     assert.match(await page.textContent('.lp-karte[data-lp="1"]'), /aus Einheiten 1, 2, 3 · Wandputz · 3 Einzelproben/);
-    assert.match(await page.textContent('#voliste .vz[data-id="1"]'), /LP 1/); assert.match(await page.textContent('#voliste .vz[data-id="4"]'), /auto/);
+    assert.match(await page.textContent('#voliste .vz[data-id="1"]'), /LP 1/); assert.match(await page.textContent('#voliste .vz[data-id="4"]'), /einzeln/);
 
     // 3) Regeln: andere Matrix gesperrt; mehr als 5 Einzelproben geht, mit Hinweis (Wahl Dr. S 16.12.2026)
     await page.click('[data-lpe="4"]'); await page.click('#volpleiste [data-lpakt=ziele]');
@@ -75,10 +75,11 @@ const V0 = {projekt: '99.9006 Musterweg 6', listeObjekt: '99.9006 Musterweg 6', 
     // 4) Vorschau „Proben für den Auftrag“: Laborproben am Ende
     const auftrag = await page.$$eval('#voauftragliste li', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
     assert.match(auftrag[0], /^Probe 1\s*Wandputz · Einzelprobe Etikett, zurückgestellt · Laborprobe 1$/);
-    assert.match(auftrag[auftrag.length - 2], /^Probe 18\s*Laborprobe 1: Mischprobe aus Proben 1–3/);
-    assert.match(auftrag[auftrag.length - 1], /^Probe 19\s*Laborprobe 2: Mischprobe aus Proben 4–7/);
-    assert.ok(auftrag.some(t => /^Probe 12\s*Mischprobe aus Proben 8–11 \(1\/2\)/.test(t)), 'Einheit 6 automatisch');
-    assert.match(await page.textContent('#volkinfo'), /2 Laborproben von Hand .* und 2 Mischproben automatisch je Einheit/);
+    assert.match(auftrag[auftrag.length - 2], /^Probe 16\s*Laborprobe 1: Mischprobe aus Proben 1–3/);
+    assert.match(auftrag[auftrag.length - 1], /^Probe 17\s*Laborprobe 2: Mischprobe aus Proben 4–7/);
+    assert.ok(auftrag.some(t => /^Probe 8–15\s*Rohrdämmung · 8 Proben Etikett, werden einzeln untersucht$/.test(t)), 'Einheit 6 ohne Laborprobe: jede Probe für sich');
+    assert.equal(auftrag.filter(t => /Mischprobe/.test(t)).length, 2, 'Mischproben nur für die zwei Laborproben');
+    assert.match(await page.textContent('#volkinfo'), /6 Asbest-Einheiten → 8 Proben ohne Laborprobe, 7 Einzelproben, 2 Laborproben \(Mischprobe am Ende der Liste\) im Auftrag/);
 
     // 5) Übergabe: Zusatzfeld mit allen Einzelproben der Einheiten
     d = await datei();
@@ -104,7 +105,7 @@ const V0 = {projekt: '99.9006 Musterweg 6', listeObjekt: '99.9006 Musterweg 6', 
     await page.waitForTimeout(200); assert.equal(await page.evaluate(() => window.__geteilt), null);
     await aendern("x.matrix = 'Bituminöse Proben / Kleber';");
 
-    // 6) Auflösen, „Alle auflösen“ zurück zu automatisch
+    // 6) Auflösen, „Alle auflösen“ zurück zu „jede Probe für sich“
     await page.click('[data-lpweg="2"]');
     assert.deepEqual((await gespeichert()).lp, [{aus: [1, 2, 3]}]);
     await page.click('[data-lpakt=alleweg]'); await page.click('[data-lpakt=alleweg]');

@@ -52,7 +52,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.24.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.25.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -1208,7 +1208,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.24.0";
+var VERSION="1.25.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1444,19 +1444,24 @@ function zaehle(x,d,i){   /* d = +1/−1; i = Beutel oder undefiniert (dann näc
   }
   km[i]=Math.max(0,km[i]+d);x.km=km;x.k=summe(km);
 }
-/* 1.15.0 (Wunsch Dr. S 15.12.2026): Für den Auftrag werden die Einzelproben einzeln angelegt und je Mischprobe eine „leere“ Probe
-   „Mischprobe aus Proben 1–3“. Untersucht wird die Mischprobe, die Einzelproben werden zurückgestellt; Etikett nur für die Einzelproben.
-   Anzahl je Mischprobe: entnommen (Beutel-Zähler), solange nichts gezählt ist die Planzahl – genauso rechnet LabelKit 5.11.0 („Aus AsbestKit“). */
-function jeMischprobe(x,s){var b=beutel(x,s);return b?b.g.map(function(gi,i){return b.km[i]>0?b.km[i]:gi}):[]}
+/* Proben für den Auftrag. 1.25.0 (Dr. S 16.12.2026: „nur was in AsbestKit angelegt ist“, „keine Mischproben automatisch bilden“):
+   Jede GEZÄHLTE Probe ist eine Probe für sich – Etikett, wird untersucht. Eine Mischprobe gibt es nur für eine Laborprobe von Hand
+   (dann werden ihre Einzelproben zurückgestellt und die „leere“ Probe „Mischprobe aus Proben …“ steht am Ende). Die Planzahl zählt für
+   den Auftrag nicht mehr; eine Einheit ganz ohne Zählung steht für eine Probe. Genauso rechnet LabelKit ab 5.17.0 („Aus AsbestKit“).
+   (1.15.0 bis 1.24.0: je Beutel eine Mischprobe hinter ihren Einzelproben, ohne Zählung die Planzahl.)
+   Rückgabe je Beutel (Mischprobe des Plans): gezählte Proben; die Beutel bleiben, weil LabelKit die Proben danach schlüsselt. */
+function jeMischprobe(x,s){var b=beutel(x,s);if(!b)return [];var km=b.km.map(function(n){return n>0?n:0});if(!summe(km))km[0]=1;return km}
+function ungezaehlt(x){var b=beutel(x);return !!b&&!summe(b.km)}
 function bereich(a,b){return a===b?String(a):b===a+1?a+", "+b:a+"–"+b}
 /** Vorschau der Proben im Auftrag über die ganze Liste (Nummern vergibt LabelKit; in einem leeren Projekt sind sie gleich).
-    [{x, nr, mp:true|false, i (Mischprobe), von, bis (Einzelproben), geplant}] */
+    Probe: {x, nr, mp:false, j, m (Proben der Einheit), solo (wird selbst untersucht), lp (Laborprobe), ungez}; Laborprobe: {mp:true, lp, nrs, xs} */
 function auftragsProben(){
   var lps=lpListe(),zu=lpZuordnung(lps),r=[],n=0;
-  V.e.forEach(function(x){if(x.typ!=="a"||!x.p)return;var s=soll(x),b=beutel(x,s),je=jeMischprobe(x,s),o=zu[x.id];
-    if(o){var m=summe(je);for(var j=1;j<=m;j++)r.push({x:x,nr:++n,mp:false,j:j,lp:o.nr});return}   /* 1.23.0 von Hand: Mischprobe erst am Ende */
-    je.forEach(function(k,i){var von=n+1;for(var j=1;j<=k;j++)r.push({x:x,nr:++n,mp:false,i:i,j:j,k:k});r.push({x:x,nr:++n,mp:true,i:i,von:von,bis:n-1,anz:je.length,geplant:!(b.km[i]>0)})})});
-  lps.forEach(function(o){var nrs=r.filter(function(a){return !a.mp&&a.lp===o.nr}).map(function(a){return a.nr});
+  V.e.forEach(function(x){if(x.typ!=="a"||!x.p)return;var s=soll(x),m=summe(jeMischprobe(x,s)),o=zu[x.id],ug=ungezaehlt(x);
+    /* 1.25.0: eine Laborprobe aus einer einzigen Probe ist diese Probe selbst – keine Mischprobe aus einer Probe */
+    for(var j=1;j<=m;j++)r.push({x:x,nr:++n,mp:false,j:j,m:m,lp:o?o.nr:0,solo:!o||o.n<2,ungez:ug})});
+  lps.forEach(function(o){if(o.n<2)return;
+    var nrs=r.filter(function(a){return !a.mp&&a.lp===o.nr}).map(function(a){return a.nr});
     r.push({x:o.e[0],xs:o.e,nr:++n,mp:true,lp:o.nr,nrs:nrs})});
   return r;
 }
@@ -1466,16 +1471,16 @@ function bereiche(nrs){var a=nrs.slice().sort(function(p,q){return p-q}),t=[];
 function auftragZeilen(liste,mitName){
   var h="",i=0;
   while(i<liste.length){var a=liste[i];
-    if(!a.mp){var e=i;while(e+1<liste.length&&!liste[e+1].mp&&liste[e+1].x===a.x&&(a.lp?liste[e+1].lp===a.lp:liste[e+1].i===a.i)&&liste[e+1].nr===liste[e].nr+1)e++;var b=liste[e];
-      var einzeln=false;
-      h+="<li"+(einzeln?" class='ez'":"")+"><span class='pn'>Probe "+bereich(a.nr,b.nr)+"</span><span>"+(mitName?esc(bauteilVon(a.x)||titel(a.x))+" · ":"")+(b.nr>a.nr?(b.nr-a.nr+1)+" Einzelproben":"Einzelprobe")+" <span class='wz'>"+(einzeln?"Etikett, wird einzeln untersucht":"Etikett, zurückgestellt"+(a.lp?" · Laborprobe "+a.lp:""))+"</span></span></li>";i=e+1;continue}
-    if(a.lp){h+="<li class='mp'><span class='pn'>Probe "+a.nr+"</span><span>Laborprobe "+a.lp+": Mischprobe aus Proben "+bereiche(a.nrs)+" <span class='wz'>ohne Etikett, wird untersucht</span></span></li>";i++;continue}
-    h+="<li class='mp'><span class='pn'>Probe "+a.nr+"</span><span>Mischprobe aus Proben "+bereich(a.von,a.bis)+(a.anz>1?" <span class='wz'>("+(a.i+1)+"/"+a.anz+")</span>":"")+" <span class='wz'>ohne Etikett, wird untersucht"+(a.geplant?" · Einzelproben nach Plan, noch nicht gezählt":"")+"</span></span></li>";i++}
+    if(a.mp){h+="<li class='mp'><span class='pn'>Probe "+a.nr+"</span><span>Laborprobe "+a.lp+": Mischprobe aus Proben "+bereiche(a.nrs)+" <span class='wz'>ohne Etikett, wird untersucht</span></span></li>";i++;continue}
+    var e=i;while(e+1<liste.length&&!liste[e+1].mp&&liste[e+1].x===a.x&&liste[e+1].nr===liste[e].nr+1)e++;var b=liste[e],k=b.nr-a.nr+1;
+    h+="<li"+(a.ungez?" class='ez'":"")+"><span class='pn'>Probe "+bereich(a.nr,b.nr)+"</span><span>"+(mitName?esc(bauteilVon(a.x)||titel(a.x))+" · ":"")
+      +(a.solo?(k>1?k+" Proben":"eine Probe")+" <span class='wz'>Etikett, "+(k>1?"werden einzeln untersucht":"wird untersucht")+(a.lp?" · Laborprobe "+a.lp:"")+(a.ungez?" · noch nicht gezählt":"")+"</span>"
+        :(k>1?k+" Einzelproben":"Einzelprobe")+" <span class='wz'>Etikett, zurückgestellt · Laborprobe "+a.lp+(a.ungez?" · noch nicht gezählt":"")+"</span>")+"</span></li>";i=e+1}
   return "<ol class='ak-auftrag'>"+h+"</ol>";
 }
 /* 1.23.0 Laborproben von Hand (Wunsch Dr. S 16.12.2026, Variante A; Wahl „Einheiten auswählen“): Einheiten in der Liste antippen und
    einer Laborprobe zuweisen – alle Einzelproben dieser Einheiten bilden zusammen die Mischprobe. V.lp = [{aus:[Einheit-id, …]}].
-   Einheiten ohne Laborprobe bleiben automatisch wie bisher (je Einheit, höchstens 5 Einzelproben je Mischprobe).
+   Einheiten ohne Laborprobe: jede Probe für sich (1.25.0; bis 1.24.0 je Einheit von selbst eine Mischprobe).
    Bedienung (Rückmeldung Dr. S 16.12.2026: „intuitiv und sichtbar, Häkchen setzen“): Knopf direkt über der Liste, dann trägt jede Zeile
    der Liste selbst das Häkchen; unten in der Fußleiste „→ Laborprobe k“. Die fertigen Laborproben stehen hervorgehoben unter der Liste.
    Gesperrt ist nur verschiedene Matrix. Mehr als 5 Einzelproben in einer Laborprobe gibt nur einen Hinweis (Wahl Dr. S 16.12.2026).
@@ -1519,14 +1524,14 @@ function lpZuweisen(o){   /* o = Laborprobe aus lpListe() oder null (neue) */
   lpAufraeumen();LP_SEL=[];LP_ZIELE=false;LP_MELD=null;sichere();zeige();
 }
 function lpMeldung(t){LP_MELD=t;zeigeLp();setTimeout(function(){if(LP_MELD===t){LP_MELD=null;zeigeLp()}},5000)}
-/** Zeile der Liste, solange die Häkchen an sind: ganze Zeile ist das Häkchen, rechts „LP k“ oder „auto“ */
+/** Zeile der Liste, solange die Häkchen an sind: ganze Zeile ist das Häkchen, rechts „LP k“ oder „einzeln“ (1.25.0, vorher „auto“) */
 function zeileWahlHtml(x,o){
   var st=stand(x),n=epAnzahl(x),an=LP_SEL.indexOf(x.id)>=0,nm=bauteilVon(x),ohne=!x.p;
   var info=ohne?"erst Stufe wählen":[String(x.raum||"").trim(),x.matrix?matrixKurz(x.matrix):"Matrix fehlt",epText(n)].filter(Boolean).join(" · ");
   return "<div class='vz ve lpz s-"+st.s+(an?" an":"")+"' data-id='"+x.id+"'><button type='button' class='lp-ep' data-lpe='"+x.id+"' aria-pressed='"+an+"'"+(ohne?" disabled":"")
     +" aria-label='"+esc(titel(x)+(nm?", "+nm:"")+", "+info+(o?", Laborprobe "+o.nr:""))+"'>"
     +"<span class='cb' aria-hidden='true'>"+(an?"✓":"")+"</span><span class='t'><b>"+titel(x)+(nm?" · "+esc(nm):"")+"</b><small>"+esc(info)+"</small></span>"
-    +(ohne?"":o?"<span class='lp-tag'>LP "+o.nr+"</span>":"<span class='lp-tag auto'>auto</span>")+"</button></div>";
+    +(ohne?"":o?"<span class='lp-tag'>LP "+o.nr+"</span>":"<span class='lp-tag auto'>einzeln</span>")+"</button></div>";
 }
 function lpListeNeu(){L.innerHTML=vonArt(ART).map(zeileHtml).join("");zeigeLp()}
 function lpAus(){LP_AN=false;LP_SEL=[];LP_ZIELE=false;LP_MELD=null}
@@ -1538,14 +1543,15 @@ function zeigeLp(){
   var zu=lpZuordnung(lps),ids={};es.forEach(function(x){ids[x.id]=1});
   LP_SEL=LP_SEL.filter(function(id){return ids[id]});
   /* oben, direkt über der Liste: der sichtbare Einstieg (Wunsch Dr. S 16.12.2026: „intuitiv und sichtbar, Häkchen setzen“) */
-  if(LP_AN)LPO.innerHTML="<div class='lp-an' role='note'><span><b>Einheiten ankreuzen</b><small>dann unten „→ Laborprobe“ antippen. Nur gleiche Matrix. Ohne Häkchen bleibt die Einheit für sich („auto“).</small></span>"
+  if(LP_AN)LPO.innerHTML="<div class='lp-an' role='note'><span><b>Einheiten ankreuzen</b><small>dann unten „→ Laborprobe“ antippen. Nur gleiche Matrix. Ohne Häkchen wird jede Probe der Einheit für sich untersucht („einzeln“).</small></span>"
     +"</div>";
-  else LPO.innerHTML=es.length<2&&!hand?"":"<button type='button' class='lp-start' data-lpakt='auf'><span class='cb' aria-hidden='true'>✓</span><span class='t'><b>Laborproben zusammenstellen</b>"
+  /* 1.25.0 (Codex #32): auch bei nur einer Einheit, wenn sie mehrere Proben hat – von selbst entsteht keine Mischprobe mehr */
+  else LPO.innerHTML=es.reduce(function(t,x){return t+epAnzahl(x)},0)<2&&!hand?"":"<button type='button' class='lp-start' data-lpakt='auf'><span class='cb' aria-hidden='true'>✓</span><span class='t'><b>Laborproben zusammenstellen</b>"
     +"<small>"+(hand?lps.length+" Laborprobe"+(lps.length>1?"n":"")+" von Hand – antippen zum Ändern":"Einheiten ankreuzen, die das Labor zusammen als eine Probe untersucht")+"</small></span><span class='pf2' aria-hidden='true'>›</span></button>";
   /* unten, unter der Liste: die Laborproben hervorgehoben */
   var h="";
   if(hand){var auto=es.filter(function(x){return !zu[x.id]}).length;
-    h+="<div class='lp-ueber'><span>Laborproben von Hand ("+lps.length+")</span>"+(auto?"<span>"+auto+" Einheit"+(auto>1?"en":"")+" automatisch</span>":"<span>✓ alle zugeordnet</span>")+"</div>";
+    h+="<div class='lp-ueber'><span>Laborproben von Hand ("+lps.length+")</span>"+(auto?"<span>"+auto+" Einheit"+(auto>1?"en":"")+" ohne Laborprobe</span>":"<span>✓ alle zugeordnet</span>")+"</div>";
     lps.forEach(function(o){var mx=lpMatrizes(o.e),bt=lpBauteile(o.e),fehler=mx.length>1;
       h+="<div class='lp-karte"+(fehler?" fehler":"")+"' data-lp='"+o.nr+"'><div class='k'><b>Laborprobe "+o.nr+"</b><button type='button' class='lp-weg' data-lpweg='"+o.nr+"' aria-label='Laborprobe "+o.nr+" auflösen'>auflösen ✕</button></div>"
         +"<small>aus Einheit"+(o.e.length>1?"en ":" ")+esc(lpNamen(o.e))+" · "+esc(bt.join(", "))+" · "+epText(o.n)+"</small>"
@@ -2009,12 +2015,16 @@ function uebergabeStand(d){d=d||uebergabeDaten();var a=[d.kopf,d.einheiten];if(d
 function lkInfo(){
   var I=document.getElementById("volkinfo");if(!I)return;
   var a=V.e.filter(function(x){return x.typ==="a"}),ok=a.filter(function(x){return x.p}),pn=V.e.length-a.length,t=[];
-  var mp=ok.reduce(function(s,x){return s+soll(x).mp},0);
-  var ap=auftragsProben(),nep=ap.filter(function(a){return !a.mp}).length,lps=lpListe();
-  if(lps.length){var amp=ap.filter(function(a){return a.mp&&!a.lp}).length;   /* 1.23.0 von Hand */
-    t.push(ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+nep+" Einzelprobe"+(nep>1?"n":"")+", "+lps.length+" Laborprobe"+(lps.length>1?"n":"")+" von Hand (Mischprobe am Ende der Liste)"+(amp?" und "+amp+" Mischprobe"+(amp>1?"n":"")+" automatisch je Einheit":"")+" im Auftrag. Die Einzelproben werden zurückgestellt.")}
-  else t.push(ok.length?ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+nep+" Einzelprobe"+(nep>1?"n":"")+" und "+mp+" Mischprobe"+(mp>1?"n":"")+" im Auftrag (untersucht wird je Mischprobe, die Einzelproben werden zurückgestellt).":"Noch keine Asbest-Einheit mit Stufe.");
-  var AD=document.getElementById("voauftrag");if(AD){AD.hidden=!ap.length;if(ap.length){AD.querySelector("summary").textContent="Proben für den Auftrag ("+ap.length+")";document.getElementById("voauftragliste").innerHTML=auftragZeilen(ap,true)+"<p class='tipp'>So legt LabelKit sie mit „Aus AsbestKit …“ an. Die Nummern vergibt LabelKit (in einem leeren Projekt genau so).</p>"}}
+  /* 1.25.0: gezählt wird, was im Auftrag steht – Proben für sich, Einzelproben in Laborproben, Laborproben. Keine Mischprobe von selbst. */
+  var ap=auftragsProben(),nsolo=ap.filter(function(a){return a.solo}).length,nep=ap.filter(function(a){return !a.mp&&!a.solo}).length,lps=lpListe();
+  var nlp=ap.filter(function(a){return a.mp}).length;
+  var mz=function(n,ein,mehr){return n+" "+(n===1?ein:mehr)},kopf=ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → ";
+  if(!ok.length)t.push("Noch keine Asbest-Einheit mit Stufe.");
+  else if(!nlp)t.push(kopf+mz(nsolo,"Probe","Proben")+" im Auftrag ("+(nsolo===1?"sie wird":"jede wird")+" untersucht). Eine Mischprobe gibt es nur für eine Laborprobe („Laborproben zusammenstellen“).");
+  else t.push(kopf+(nsolo?mz(nsolo,"Probe","Proben")+" ohne Laborprobe, ":"")+mz(nep,"Einzelprobe","Einzelproben")+", "+mz(nlp,"Laborprobe","Laborproben")+" (Mischprobe am Ende der Liste) im Auftrag. Die Einzelproben der Laborproben werden zurückgestellt"+(nsolo?", Proben ohne Laborprobe einzeln untersucht":"")+".");
+  var ug=ok.filter(ungezaehlt);
+  if(ug.length)t.push("Nicht gezählt: "+ug.slice(0,4).map(function(x){var r=String(x.raum||"").trim();return (bauteilVon(x)||titel(x))+(r?" ("+r+")":"")}).join(", ")+(ug.length>4?" und "+(ug.length-4)+" weitere":"")+" – dafür ist je eine Probe angesetzt.");
+  var AD=document.getElementById("voauftrag");if(AD){AD.hidden=!ap.length;if(ap.length){AD.querySelector("summary").textContent="Proben für den Auftrag ("+ap.length+")";document.getElementById("voauftragliste").innerHTML=auftragZeilen(ap,true)+"<p class='tipp'>So legt LabelKit (ab 5.17.0) sie mit „Aus AsbestKit …“ an. Die Nummern vergibt LabelKit (in einem leeren Projekt genau so).</p>"}}
   var lf=lpFehler(lps);if(lf)t.push(lf.t+" – bitte ändern, so geht die Übergabe nicht.");   /* Codex #28 */
   var viel=lps.filter(function(o){return o.n>LP_MAX});if(viel.length)t.push("Mehr als "+LP_MAX+" Einzelproben: "+viel.map(function(o){return "Laborprobe "+o.nr+" ("+o.n+")"}).join(", ")+" – üblich sind höchstens "+LP_MAX+" je Mischprobe.");
   if(a.length>ok.length)t.push((a.length-ok.length)+" ohne Stufe werden nicht übergeben.");
