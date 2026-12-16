@@ -52,7 +52,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.24.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.25.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -1208,7 +1208,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.24.0";
+var VERSION="1.25.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1454,9 +1454,14 @@ function bereich(a,b){return a===b?String(a):b===a+1?a+", "+b:a+"–"+b}
 function auftragsProben(){
   var lps=lpListe(),zu=lpZuordnung(lps),r=[],n=0;
   V.e.forEach(function(x){if(x.typ!=="a"||!x.p)return;var s=soll(x),b=beutel(x,s),je=jeMischprobe(x,s),o=zu[x.id];
-    if(o){var m=summe(je);for(var j=1;j<=m;j++)r.push({x:x,nr:++n,mp:false,j:j,lp:o.nr});return}   /* 1.23.0 von Hand: Mischprobe erst am Ende */
-    je.forEach(function(k,i){var von=n+1;for(var j=1;j<=k;j++)r.push({x:x,nr:++n,mp:false,i:i,j:j,k:k});r.push({x:x,nr:++n,mp:true,i:i,von:von,bis:n-1,anz:je.length,geplant:!(b.km[i]>0)})})});
-  lps.forEach(function(o){var nrs=r.filter(function(a){return !a.mp&&a.lp===o.nr}).map(function(a){return a.nr});
+    if(o){var m=summe(je);for(var j=1;j<=m;j++)r.push({x:x,nr:++n,mp:false,j:j,lp:o.nr,solo:o.n===1});return}   /* 1.23.0 von Hand: Mischprobe erst am Ende */
+    je.forEach(function(k,i){var gepl=!(b.km[i]>0);
+      /* 1.25.0 (Dr. S 16.12.2026: „keine seltsamen Mischproben“): ein Beutel mit genau einer Einzelprobe ist diese eine Probe –
+         Etikett, wird selbst untersucht, keine „Mischprobe aus Probe n“ dahinter. Genauso legt LabelKit 5.17.0 sie an. */
+      if(k===1){r.push({x:x,nr:++n,mp:false,i:i,j:1,k:1,solo:true,anz:je.length,geplant:gepl});return}
+      var von=n+1;for(var j=1;j<=k;j++)r.push({x:x,nr:++n,mp:false,i:i,j:j,k:k});r.push({x:x,nr:++n,mp:true,i:i,von:von,bis:n-1,anz:je.length,geplant:gepl})})});
+  lps.forEach(function(o){if(o.n===1)return;   /* 1.25.0: eine Laborprobe aus einer einzigen Probe ist diese Probe selbst */
+    var nrs=r.filter(function(a){return !a.mp&&a.lp===o.nr}).map(function(a){return a.nr});
     r.push({x:o.e[0],xs:o.e,nr:++n,mp:true,lp:o.nr,nrs:nrs})});
   return r;
 }
@@ -1466,9 +1471,9 @@ function bereiche(nrs){var a=nrs.slice().sort(function(p,q){return p-q}),t=[];
 function auftragZeilen(liste,mitName){
   var h="",i=0;
   while(i<liste.length){var a=liste[i];
-    if(!a.mp){var e=i;while(e+1<liste.length&&!liste[e+1].mp&&liste[e+1].x===a.x&&(a.lp?liste[e+1].lp===a.lp:liste[e+1].i===a.i)&&liste[e+1].nr===liste[e].nr+1)e++;var b=liste[e];
-      var einzeln=false;
-      h+="<li"+(einzeln?" class='ez'":"")+"><span class='pn'>Probe "+bereich(a.nr,b.nr)+"</span><span>"+(mitName?esc(bauteilVon(a.x)||titel(a.x))+" · ":"")+(b.nr>a.nr?(b.nr-a.nr+1)+" Einzelproben":"Einzelprobe")+" <span class='wz'>"+(einzeln?"Etikett, wird einzeln untersucht":"Etikett, zurückgestellt"+(a.lp?" · Laborprobe "+a.lp:""))+"</span></span></li>";i=e+1;continue}
+    if(!a.mp){var e=i;while(!a.solo&&e+1<liste.length&&!liste[e+1].mp&&!liste[e+1].solo&&liste[e+1].x===a.x&&(a.lp?liste[e+1].lp===a.lp:liste[e+1].i===a.i)&&liste[e+1].nr===liste[e].nr+1)e++;var b=liste[e];
+      var einzeln=!!a.solo;   /* 1.25.0: eine Probe ohne Mischprobe */
+      h+="<li"+(einzeln?" class='ez'":"")+"><span class='pn'>Probe "+bereich(a.nr,b.nr)+"</span><span>"+(mitName?esc(bauteilVon(a.x)||titel(a.x))+" · ":"")+(b.nr>a.nr?(b.nr-a.nr+1)+" Einzelproben":einzeln?"eine Probe"+(a.anz>1?" <span class='wz'>("+(a.i+1)+"/"+a.anz+")</span>":""):"Einzelprobe")+" <span class='wz'>"+(einzeln?"Etikett, wird untersucht"+(a.lp?" · Laborprobe "+a.lp:"")+(a.geplant?" · nach Plan, noch nicht gezählt":""):"Etikett, zurückgestellt"+(a.lp?" · Laborprobe "+a.lp:""))+"</span></span></li>";i=e+1;continue}
     if(a.lp){h+="<li class='mp'><span class='pn'>Probe "+a.nr+"</span><span>Laborprobe "+a.lp+": Mischprobe aus Proben "+bereiche(a.nrs)+" <span class='wz'>ohne Etikett, wird untersucht</span></span></li>";i++;continue}
     h+="<li class='mp'><span class='pn'>Probe "+a.nr+"</span><span>Mischprobe aus Proben "+bereich(a.von,a.bis)+(a.anz>1?" <span class='wz'>("+(a.i+1)+"/"+a.anz+")</span>":"")+" <span class='wz'>ohne Etikett, wird untersucht"+(a.geplant?" · Einzelproben nach Plan, noch nicht gezählt":"")+"</span></span></li>";i++}
   return "<ol class='ak-auftrag'>"+h+"</ol>";
@@ -2009,12 +2014,16 @@ function uebergabeStand(d){d=d||uebergabeDaten();var a=[d.kopf,d.einheiten];if(d
 function lkInfo(){
   var I=document.getElementById("volkinfo");if(!I)return;
   var a=V.e.filter(function(x){return x.typ==="a"}),ok=a.filter(function(x){return x.p}),pn=V.e.length-a.length,t=[];
-  var mp=ok.reduce(function(s,x){return s+soll(x).mp},0);
-  var ap=auftragsProben(),nep=ap.filter(function(a){return !a.mp}).length,lps=lpListe();
-  if(lps.length){var amp=ap.filter(function(a){return a.mp&&!a.lp}).length;   /* 1.23.0 von Hand */
-    t.push(ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+nep+" Einzelprobe"+(nep>1?"n":"")+", "+lps.length+" Laborprobe"+(lps.length>1?"n":"")+" von Hand (Mischprobe am Ende der Liste)"+(amp?" und "+amp+" Mischprobe"+(amp>1?"n":"")+" automatisch je Einheit":"")+" im Auftrag. Die Einzelproben werden zurückgestellt.")}
-  else t.push(ok.length?ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+nep+" Einzelprobe"+(nep>1?"n":"")+" und "+mp+" Mischprobe"+(mp>1?"n":"")+" im Auftrag (untersucht wird je Mischprobe, die Einzelproben werden zurückgestellt).":"Noch keine Asbest-Einheit mit Stufe.");
-  var AD=document.getElementById("voauftrag");if(AD){AD.hidden=!ap.length;if(ap.length){AD.querySelector("summary").textContent="Proben für den Auftrag ("+ap.length+")";document.getElementById("voauftragliste").innerHTML=auftragZeilen(ap,true)+"<p class='tipp'>So legt LabelKit sie mit „Aus AsbestKit …“ an. Die Nummern vergibt LabelKit (in einem leeren Projekt genau so).</p>"}}
+  /* 1.25.0: gezählt wird, was im Auftrag steht – Proben ohne Mischprobe (eine Probe je Beutel), Einzelproben in Mischproben, Mischproben */
+  var ap=auftragsProben(),nsolo=ap.filter(function(a){return a.solo}).length,nep=ap.filter(function(a){return !a.mp&&!a.solo}).length,lps=lpListe();
+  var amp=ap.filter(function(a){return a.mp&&!a.lp}).length,nlp=ap.filter(function(a){return a.mp&&a.lp}).length;
+  var mz=function(n,ein,mehr){return n+" "+(n===1?ein:mehr)},kopf=ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → ";
+  if(!ok.length)t.push("Noch keine Asbest-Einheit mit Stufe.");
+  else if(!amp&&!nlp)t.push(kopf+mz(nsolo,"Probe","Proben")+" im Auftrag ("+(nsolo===1?"sie wird":"jede wird")+" untersucht, keine Mischproben).");
+  else if(nlp){   /* 1.23.0 von Hand */
+    t.push(kopf+(nsolo?mz(nsolo,"Probe","Proben")+" ohne Mischprobe, ":"")+mz(nep,"Einzelprobe","Einzelproben")+", "+mz(nlp,"Laborprobe","Laborproben")+" von Hand (Mischprobe am Ende der Liste)"+(amp?" und "+mz(amp,"Mischprobe","Mischproben")+" automatisch je Einheit":"")+" im Auftrag. Die Einzelproben werden zurückgestellt"+(nsolo?", eine Probe ohne Mischprobe wird selbst untersucht":"")+".")}
+  else t.push(kopf+(nsolo?mz(nsolo,"Probe","Proben")+" ohne Mischprobe, ":"")+mz(nep,"Einzelprobe","Einzelproben")+" und "+mz(amp,"Mischprobe","Mischproben")+" im Auftrag (untersucht wird je Mischprobe, die Einzelproben werden zurückgestellt"+(nsolo?"; eine Probe ohne Mischprobe wird selbst untersucht":"")+").");
+  var AD=document.getElementById("voauftrag");if(AD){AD.hidden=!ap.length;if(ap.length){AD.querySelector("summary").textContent="Proben für den Auftrag ("+ap.length+")";document.getElementById("voauftragliste").innerHTML=auftragZeilen(ap,true)+"<p class='tipp'>So legt LabelKit (ab 5.17.0) sie mit „Aus AsbestKit …“ an. Die Nummern vergibt LabelKit (in einem leeren Projekt genau so).</p>"}}
   var lf=lpFehler(lps);if(lf)t.push(lf.t+" – bitte ändern, so geht die Übergabe nicht.");   /* Codex #28 */
   var viel=lps.filter(function(o){return o.n>LP_MAX});if(viel.length)t.push("Mehr als "+LP_MAX+" Einzelproben: "+viel.map(function(o){return "Laborprobe "+o.nr+" ("+o.n+")"}).join(", ")+" – üblich sind höchstens "+LP_MAX+" je Mischprobe.");
   if(a.length>ok.length)t.push((a.length-ok.length)+" ohne Stufe werden nicht übergeben.");
