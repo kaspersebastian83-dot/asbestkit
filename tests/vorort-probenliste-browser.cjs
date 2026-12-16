@@ -40,11 +40,11 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     const zeilen = roh.toString('utf8').slice(1).split('\r\n').filter(Boolean);
     assert.equal(zeilen[0], 'Probe;Probenbezeichnung;Zustand;Matrix (Labor);Probenahmedatum;Foto;Bemerkung');
     const z = zeilen.slice(1);
-    // Wandputz 50 % → 8 Einzelproben in 2 Mischproben (4+4): Probe 1–4, [5 = MP], 6–9, [10 = MP]; Flexplatten 98 % → 2 EP: 11, 12, [13 = MP]
-    assert.deepEqual(z.map(l => l.split(';')[0]), ['Probe 1', 'Probe 2', 'Probe 3', 'Probe 4', 'Probe 6', 'Probe 7', 'Probe 8', 'Probe 9', 'Probe 11', 'Probe 12']);
+    // Wandputz 50 % → 8 Einzelproben (2 Mischproben 4+4), Flexplatten 98 % → 2 Einzelproben: durchgehend Probe 1–10, Mischproben zählen nicht mit
+    assert.deepEqual(z.map(l => l.split(';')[0]), Array.from({length: 10}, (_, i) => 'Probe ' + (i + 1)));
     assert.equal(z[0], 'Probe 1;EG Flur, Wandputz, fest gebunden;intakt;Putze / Spachtelmassen;16.12.2026;7;"Teilfläche; ""hinten"""');
     // ohne Text steht der Kurzname der Matrix in der Bezeichnung (wie auf dem Etikett)
-    assert.match(z[8], /^Probe 11;1\. OG Bad, [^;]+, fest gebunden;beschädigt, verdeckt;Fußbodenplatten \(Flexplatten\);16\.12\.2026;;$/);
+    assert.match(z[8], /^Probe 9;1\. OG Bad, [^;]+, fest gebunden;beschädigt, verdeckt;Fußbodenplatten \(Flexplatten\);16\.12\.2026;;$/);
     const alles = zeilen.join('\n');
     assert.doesNotMatch(alles, /Mischprobe|MP \d|ohne Stufe|Haufwerk|Rückstellung/);
     // Export ändert nichts an der Liste und zählt nicht als Übergabe
@@ -57,7 +57,7 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     await page.waitForFunction(() => window.__geteilt);
     const g = await page.evaluate(() => window.__geteilt);
     assert.equal(g.length, 1); assert.equal(g[0].type, 'text/csv'); assert.match(g[0].name, /_Probenliste_.*\.csv$/);
-    assert.match(g[0].text, /Probe 12;/); assert.doesNotMatch(g[0].text, /Mischprobe/);
+    assert.match(g[0].text, /Probe 10;/); assert.doesNotMatch(g[0].text, /Mischprobe/);
 
     // 3) Objektwechsel offen: keine Probenliste unter fremder Projekt-Nr.
     await page.evaluate(() => { window.__geteilt = null; });

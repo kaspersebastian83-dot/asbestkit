@@ -1894,7 +1894,8 @@ document.getElementById("voteilen").onclick=function(){
 };
 /* 1.21.0 Probenliste (Wunsch Dr. S 16.12.2026: „als Export nur die Probenliste ohne Mischproben-Angaben“, „vollständige Probenbezeichnung
    und keine Mischproben“): CSV für Excel (UTF-8 mit BOM, Semikolon, wie deutsches Excel es erwartet), eine Zeile je Einzelprobe.
-   Nummern wie in „Proben für den Auftrag“ und auf den Etiketten aus LabelKit (die Mischproben-Nummern fehlen daher in der Folge).
+   Nummern durchgehend 1, 2, 3 … (Wahl Dr. S 16.12.2026) – sie weichen damit von „Proben für den Auftrag“ und den LabelKit-Etiketten ab,
+   wo die Mischproben mitgezählt werden.
    Bezeichnung wie die Probenbeschreibung der LabelKit-Laborübergabe: Raum, Bauteil/Material, Bindung – ohne „Mischprobe aus …“.
    Übergabedatei (Fassung 1) und „Liste teilen“ bleiben unverändert. */
 function csvFeld(v){v=String(v==null?"":v).replace(/\r?\n/g," ").trim();if(/^[=+@]/.test(v))v="'"+v;   /* keine Formel in Excel */
@@ -1902,8 +1903,8 @@ function csvFeld(v){v=String(v==null?"":v).replace(/\r?\n/g," ").trim();if(/^[=+
 function probenBezeichnung(x){return [String(x.raum||"").trim(),bauteilVon(x)||"Asbest-Einheit "+x.id,x.bindung||""].filter(Boolean).join(", ")}
 function probenlisteZeilen(){
   var dat=deDatum(V.kopf.datum);
-  return auftragsProben().filter(function(a){return !a.mp}).map(function(a){var x=a.x;
-    return ["Probe "+a.nr,probenBezeichnung(x),(x.zustand||[]).join(", "),x.matrix||"",dat,fotoText(x),String(x.bem||"").trim()]});
+  return auftragsProben().filter(function(a){return !a.mp}).map(function(a,i){var x=a.x;
+    return ["Probe "+(i+1),probenBezeichnung(x),(x.zustand||[]).join(", "),x.matrix||"",dat,fotoText(x),String(x.bem||"").trim()]});
 }
 function probenlisteCsv(){
   var z=[["Probe","Probenbezeichnung","Zustand","Matrix (Labor)","Probenahmedatum","Foto","Bemerkung"]].concat(probenlisteZeilen());
