@@ -1,4 +1,4 @@
-// AsbestKit 1.23.0 – Laborproben von Hand: Einheiten antippen und einer Laborprobe zuweisen (Variante A, Wahl Dr. S 16.12.2026).
+// AsbestKit 1.23.0 – Laborproben von Hand: Häkchen in der Liste setzen und einer Laborprobe zuweisen (Variante A, Wahl Dr. S 16.12.2026).
 // Alle Einzelproben dieser Einheiten bilden zusammen eine Mischprobe; Einheiten ohne Laborprobe bleiben automatisch je Einheit.
 // node tests/vorort-laborproben-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
@@ -31,38 +31,48 @@ const V0 = {projekt: '99.9006 Musterweg 6', listeObjekt: '99.9006 Musterweg 6', 
     const datei = async () => { await page.evaluate(() => { window.__geteilt = null; navigator.canShare = () => true; navigator.share = async d => { window.__geteilt = await Promise.all(d.files.map(f => f.text())); }; });
       await page.locator('#volabelkit').click(); await page.waitForFunction(() => window.__geteilt); return JSON.parse((await page.evaluate(() => window.__geteilt))[0]); };
 
-    // 1) Ohne Zuordnung: wie bisher, Übergabe ohne laborproben
-    assert.match(await page.textContent('#volp'), /Laborproben: automatisch je Einheit/);
+    // 1) Ohne Zuordnung: wie bisher, Übergabe ohne laborproben. Der Einstieg steht sichtbar direkt über der Liste.
+    assert.match(await page.textContent('#volpoben'), /Laborproben zusammenstellen\s*Einheiten ankreuzen/);
+    const oben = await page.evaluate(() => [document.getElementById('volpoben').getBoundingClientRect().bottom, document.getElementById('voliste').getBoundingClientRect().top]);
+    assert.ok(oben[0] <= oben[1], 'Knopf über der Liste');
+    assert.equal(await page.textContent('#volp'), '');
     let d = await datei();
     assert.equal(d.laborproben, undefined); assert.equal(d.fassung, 1);
 
-    // 2) Einheiten 1, 2, 3 wählen → Laborprobe 1; Leiste ersetzt die Fußleiste
-    await page.click('[data-lpakt=auf]');
-    assert.equal(await page.locator('[data-lpe]').count(), 6);
-    assert.ok(await page.locator('[data-lpe="6"]').isDisabled(), 'Einheit mit 8 Einzelproben bleibt automatisch');
+    // 2) Häkchen direkt in der Liste: Zeilen werden zu Häkchen, die Fußleiste zeigt, was läuft
+    await page.click('#volpoben [data-lpakt=auf]');
+    assert.equal(await page.locator('#voliste [data-lpe]').count(), 6);
+    assert.equal(await page.locator('#voliste .vz-plus').count(), 0, 'keine Zähler, solange die Häkchen an sind');
+    assert.ok(await page.locator('[data-lpe="6"]').isEnabled(), 'Einheit mit 8 Einzelproben ist wählbar (nur Hinweis)');
+    assert.equal(await page.locator('#vofussin').isVisible(), false);
+    assert.match(await page.textContent('#volpleiste'), /Einheiten ankreuzen\s*für Laborprobe 1\s*Fertig/);
     for (const id of [1, 2, 3]) await page.click(`[data-lpe="${id}"]`);
-    assert.equal(await page.locator('#volpleiste').isVisible(), true); assert.equal(await page.locator('#vofussin').isVisible(), false);
+    assert.equal(await page.locator('[data-lpe="2"]').getAttribute('aria-pressed'), 'true');
     assert.match(await page.textContent('#volpleiste'), /3 gewählt\s*3 Einzelproben/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'nichts ragt seitlich hinaus');
     await page.click('#volpleiste [data-lpakt=neu]');
-    assert.equal(await page.locator('#vofussin').isVisible(), true);
     assert.deepEqual((await gespeichert()).lp, [{aus: [1, 2, 3]}]);
-    assert.match(await page.textContent('.lp-karte[data-lp="1"]'), /aus Einheiten 1, 2, 3 · Wandputz · 3 von höchstens 5 Einzelproben/);
+    assert.match(await page.textContent('.lp-karte[data-lp="1"]'), /aus Einheiten 1, 2, 3 · Wandputz · 3 Einzelproben/);
+    assert.match(await page.textContent('#voliste .vz[data-id="1"]'), /LP 1/); assert.match(await page.textContent('#voliste .vz[data-id="4"]'), /auto/);
 
-    // 3) Regeln: andere Matrix gesperrt, mehr als 5 Einzelproben gesperrt
+    // 3) Regeln: andere Matrix gesperrt; mehr als 5 Einzelproben geht, mit Hinweis (Wahl Dr. S 16.12.2026)
     await page.click('[data-lpe="4"]'); await page.click('#volpleiste [data-lpakt=ziele]');
     assert.ok(await page.locator('[data-lpziel="1"]').isDisabled());
     assert.match(await page.locator('[data-lpziel="1"]').getAttribute('title'), /nur aus gleicher Matrix/);
     await page.click('[data-lpe="5"]');   // 4 + 5 = 4 Einzelproben → neue Laborprobe 2
     await page.click('#volpleiste [data-lpakt=neu]');
     assert.deepEqual((await gespeichert()).lp, [{aus: [1, 2, 3]}, {aus: [4, 5]}]);
-    for (const id of [1, 2, 3]) await page.click(`[data-lpe="${id}"]`);   // 3 + LP 2 (4) = 7 > 5
-    await page.click('#volpleiste [data-lpakt=ziele]');
-    assert.match(await page.locator('[data-lpziel="2"]').getAttribute('title'), /Höchstens 5 Einzelproben je Laborprobe – Laborprobe 2 hätte 7/);
+    await page.click('[data-lpe="1"]'); await page.click('[data-lpe="6"]'); await page.click('#volpleiste [data-lpakt=neu]');   // Putz + Rohr: Meldung, nichts geändert
+    assert.match(await page.textContent('#volpleiste [role=alert]'), /Eine Laborprobe nur aus gleicher Matrix \(Putz \/ Spachtel, Rohr, Gips\)/);
+    assert.deepEqual((await gespeichert()).lp, [{aus: [1, 2, 3]}, {aus: [4, 5]}]);
     await page.click('#volpleiste [data-lpakt=abwahl]');
-    assert.equal(await page.locator('#volpleiste').isVisible(), false);
+    assert.match(await page.textContent('#volpleiste'), /für Laborprobe 3\s*Fertig/);
+    await page.click('#volpleiste [data-lpakt=zu]');   // Fertig: Liste wieder mit Zählern, Laborprobe an der Zeile
+    assert.equal(await page.locator('#vofussin').isVisible(), true); assert.equal(await page.locator('#voliste .vz-plus').count(), 6);
+    assert.match(await page.textContent('#voliste .vz[data-id="1"] .z2'), /^LP 1 /);
+    assert.match(await page.textContent('#volpoben'), /2 Laborproben von Hand – antippen zum Ändern/);
 
-    // 4) Zeile der Liste und Vorschau „Proben für den Auftrag“: Laborproben am Ende
-    assert.match(await page.textContent('.vz[data-id="1"]'), /→ Laborprobe 1/);
+    // 4) Vorschau „Proben für den Auftrag“: Laborproben am Ende
     const auftrag = await page.$$eval('#voauftragliste li', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
     assert.match(auftrag[0], /^Probe 1\s*Wandputz · Einzelprobe Etikett, zurückgestellt · Laborprobe 1$/);
     assert.match(auftrag[auftrag.length - 2], /^Probe 18\s*Laborprobe 1: Mischprobe aus Proben 1–3/);
@@ -76,26 +86,34 @@ const V0 = {projekt: '99.9006 Musterweg 6', listeObjekt: '99.9006 Musterweg 6', 
       {nr: 2, aus: [{einheit: 4, ep: 1}, {einheit: 4, ep: 2}, {einheit: 5, ep: 1}, {einheit: 5, ep: 2}]}]);
     assert.deepEqual(d.einheiten.map(e => e.mischproben), [1, 1, 1, 1, 1, 2]);   // Einheiten selbst unverändert
 
-    // 5b) Codex #28: später geändert (Einheit 4 jetzt 4 Einzelproben → LP 2 hätte 6) – Übergabe gesperrt, Hinweis, Karte rot
+    // 5b) Mehr als 5 Einzelproben (Einheit 4 jetzt 4 → Laborprobe 2 hat 6): Hinweis, Übergabe geht
     const aendern = async f => { await page.evaluate(f => { const v = JSON.parse(localStorage.getItem('asbestkit-vorort-v1')); new Function('x', f)(v.e.find(y => y.id === 4));
       localStorage.setItem('asbestkit-vorort-v1', JSON.stringify(v)); }, f); await page.reload(); };
     await aendern('x.k = 4; x.km = [4];');
+    assert.match(await page.textContent('#volkinfo'), /Mehr als 5 Einzelproben: Laborprobe 2 \(6\)/);
+    assert.match(await page.textContent('.lp-karte[data-lp="2"]'), /Mehr als 5 Einzelproben in einer Mischprobe/);
+    assert.equal(await page.locator('.lp-karte.fehler').count(), 0);
+    d = await datei(); assert.equal(d.laborproben[1].aus.length, 6);
+    // 5c) Codex #28: später verschiedene Matrix – Übergabe gesperrt, Hinweis, Karte rot
+    await aendern("x.matrix = 'Putze / Spachtelmassen'; x.k = 2; x.km = [2];");
     await page.evaluate(() => { window.__geteilt = null; navigator.canShare = () => true; navigator.share = async d => { window.__geteilt = 1; }; });
-    assert.match(await page.textContent('#volkinfo'), /Laborprobe 2 hat 6 Einzelproben \(höchstens 5\)/);
+    assert.match(await page.textContent('#volkinfo'), /Laborprobe 2 hat verschiedene Matrix/);
     assert.ok(await page.locator('.lp-karte.fehler[data-lp="2"]').count());
     await page.locator('#volabelkit').click();
     assert.match(await page.textContent('#volabelkit'), /Erst Laborprobe 2 korrigieren/);
     await page.waitForTimeout(200); assert.equal(await page.evaluate(() => window.__geteilt), null);
-    await aendern("x.matrix = 'Putze / Spachtelmassen'; x.k = 2; x.km = [2];");   // Matrix ungleich
-    assert.match(await page.textContent('#volkinfo'), /Laborprobe 2 hat verschiedene Matrix/);
     await aendern("x.matrix = 'Bituminöse Proben / Kleber';");
 
-    // 6) Auflösen, Einheit löschen räumt auf, „Alle auflösen“ zurück zu automatisch
+    // 6) Auflösen, „Alle auflösen“ zurück zu automatisch
     await page.click('[data-lpweg="2"]');
     assert.deepEqual((await gespeichert()).lp, [{aus: [1, 2, 3]}]);
     await page.click('[data-lpakt=alleweg]'); await page.click('[data-lpakt=alleweg]');
     assert.deepEqual((await gespeichert()).lp, []);
     d = await datei(); assert.equal(d.laborproben, undefined);
+    // 7) Haufwerk-Ansicht: Häkchen aus, Knopf weg
+    await page.click('#volpoben [data-lpakt=auf]'); await page.click('#vokacheln [data-art=p]');
+    assert.equal(await page.locator('#volpleiste').isVisible(), false); assert.equal(await page.textContent('#volpoben'), '');
+    await page.click('#vokacheln [data-art=a]'); assert.equal(await page.locator('#voliste .vz-plus').count(), 6);
 
     assert.deepEqual(errors, []);
     console.log('vorort-laborproben-browser: ok (' + name + ')');
