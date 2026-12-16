@@ -1759,11 +1759,12 @@ BL.addEventListener("click",klick);
 /* 1.21.3: alte Planungsliste (text/mpText mit Einzel- und Mischproben-Angaben) entfernt – „Liste teilen“ und Liste.txt nehmen probenlisteText().
    Haufwerke PN 98 und Asbest-Einheiten ohne Stufe stehen weder dort noch in der Übergabe – damit die Sicherung sie nicht verliert
    (Codex #27), eine eigene Datei „Weitere_Eintraege.txt“. */
+function mpZaehler(x,s){var b=beutel(x,s);return b&&b.g.length>1?" ("+b.g.map(function(gi,i){return "MP "+(i+1)+": "+b.km[i]+"/"+gi}).join(", ")+")":""}   /* Haufwerke: Zähler je Mischprobe (Codex #27) */
 function weitereText(){
   var a=V.e.filter(function(x){return x.typ==="a"&&!x.p}),h=V.e.filter(function(x){return x.typ!=="a"});if(!a.length&&!h.length)return "";
   var t=["Weitere Einträge (nicht in der Probenliste)"+(V.projekt?" "+V.projekt:"")+(V.kopf.datum?" ("+deDatum(V.kopf.datum)+")":"")];
   a.forEach(function(x){t.push("- "+titel(x)+": "+[String(x.raum||"").trim(),bauteilVon(x),x.bindung||""].filter(Boolean).join(", ")+(x.matrix?", Matrix "+x.matrix:"")+" – Asbest, Stufe offen")});
-  h.forEach(function(x){var s=soll(x);t.push("- "+(nameVon(x)||titel(x))+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n:"Volumen offen"))});
+  h.forEach(function(x){var s=soll(x);t.push("- "+(nameVon(x)||titel(x))+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n+mpZaehler(x,s):"Volumen offen"))});
   return t.join("\n");
 }
 /* 1.7.0: Probenahme an LabelKit – Datei <Nr>_AsbestKit_Probenahme.json (Format asbestkit-probenahme, Fassung 1).
