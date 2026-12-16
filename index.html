@@ -1443,6 +1443,10 @@ function lpListe(){
   r.forEach(function(o,i){o.nr=i+1;o.n=o.e.reduce(function(t,x){return t+epAnzahl(x)},0)});return r;
 }
 function vonHand(){return lpListe().length>0}
+/** Erste Laborprobe, die nach späteren Änderungen (Stufe, Zähler, Matrix) nicht mehr passt (Codex #28): {o, t} oder null */
+function lpFehler(lps){lps=lps||lpListe();for(var i=0;i<lps.length;i++){var o=lps[i],mx=lpMatrizes(o.e);
+  if(o.n>LP_MAX)return {o:o,t:"Laborprobe "+o.nr+" hat "+o.n+" Einzelproben (höchstens "+LP_MAX+")"};
+  if(mx.length>1)return {o:o,t:"Laborprobe "+o.nr+" hat verschiedene Matrix"}}return null}
 function lpZuordnung(lps){var z={};lps.forEach(function(o){o.e.forEach(function(x){z[x.id]=o})});return z}
 function lpMatrizes(es){var r=[];es.forEach(function(x){if(x.matrix&&r.indexOf(x.matrix)<0)r.push(x.matrix)});return r}
 function lpBauteile(es){var r=[];es.forEach(function(x){var b=bauteilVon(x)||titel(x);if(r.indexOf(b)<0)r.push(b)});return r}
@@ -1951,6 +1955,7 @@ function lkInfo(){
     t.push(ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+nep+" Einzelprobe"+(nep>1?"n":"")+", "+lps.length+" Laborprobe"+(lps.length>1?"n":"")+" von Hand (Mischprobe am Ende der Liste)"+(amp?" und "+amp+" Mischprobe"+(amp>1?"n":"")+" automatisch je Einheit":"")+" im Auftrag. Die Einzelproben werden zurückgestellt.")}
   else t.push(ok.length?ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+nep+" Einzelprobe"+(nep>1?"n":"")+" und "+mp+" Mischprobe"+(mp>1?"n":"")+" im Auftrag (untersucht wird je Mischprobe, die Einzelproben werden zurückgestellt).":"Noch keine Asbest-Einheit mit Stufe.");
   var AD=document.getElementById("voauftrag");if(AD){AD.hidden=!ap.length;if(ap.length){AD.querySelector("summary").textContent="Proben für den Auftrag ("+ap.length+")";document.getElementById("voauftragliste").innerHTML=auftragZeilen(ap,true)+"<p class='tipp'>So legt LabelKit sie mit „Aus AsbestKit …“ an. Die Nummern vergibt LabelKit (in einem leeren Projekt genau so).</p>"}}
+  var lf=lpFehler(lps);if(lf)t.push(lf.t+" – bitte unten ändern, so geht die Übergabe nicht.");   /* Codex #28 */
   if(a.length>ok.length)t.push((a.length-ok.length)+" ohne Stufe werden nicht übergeben.");
   if(pn)t.push("Haufwerke PN 98 kommen in einem späteren Schritt dazu.");
   var nf=0;ok.forEach(function(x){nf+=fotosVon(x).length});
@@ -1967,6 +1972,8 @@ document.getElementById("vodatei").onclick=function(){uebergeben(this,true)};   
 function uebergeben(b,nurDatei){
   if(!b.dataset.t0)b.dataset.t0=b.textContent;function info(m){b.textContent=m;setTimeout(function(){b.textContent=b.dataset.t0},2600)}
   if(gesperrt(info))return;
+  var lf=lpFehler();if(lf){info("Erst Laborprobe "+lf.o.nr+" korrigieren");V.lpOffen=true;zeigeLp();   /* Codex #28: nie eine Laborprobe über 5 oder mit verschiedener Matrix übergeben */
+    var K=LPW&&LPW.querySelector("[data-lp='"+lf.o.nr+"']");if(K&&K.scrollIntoView)K.scrollIntoView({block:"center"});return}
   var d=uebergabeDaten();if(!d.einheiten.length){info("Keine Asbest-Einheit mit Stufe");return}
   MERK.forEach(function(k){merke(k,V.kopf[k])});
   var stand0=uebergabeStand(d);

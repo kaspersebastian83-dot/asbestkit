@@ -76,6 +76,20 @@ const V0 = {projekt: '99.9006 Musterweg 6', listeObjekt: '99.9006 Musterweg 6', 
       {nr: 2, aus: [{einheit: 4, ep: 1}, {einheit: 4, ep: 2}, {einheit: 5, ep: 1}, {einheit: 5, ep: 2}]}]);
     assert.deepEqual(d.einheiten.map(e => e.mischproben), [1, 1, 1, 1, 1, 2]);   // Einheiten selbst unverändert
 
+    // 5b) Codex #28: später geändert (Einheit 4 jetzt 4 Einzelproben → LP 2 hätte 6) – Übergabe gesperrt, Hinweis, Karte rot
+    const aendern = async f => { await page.evaluate(f => { const v = JSON.parse(localStorage.getItem('asbestkit-vorort-v1')); new Function('x', f)(v.e.find(y => y.id === 4));
+      localStorage.setItem('asbestkit-vorort-v1', JSON.stringify(v)); }, f); await page.reload(); };
+    await aendern('x.k = 4; x.km = [4];');
+    await page.evaluate(() => { window.__geteilt = null; navigator.canShare = () => true; navigator.share = async d => { window.__geteilt = 1; }; });
+    assert.match(await page.textContent('#volkinfo'), /Laborprobe 2 hat 6 Einzelproben \(höchstens 5\)/);
+    assert.ok(await page.locator('.lp-karte.fehler[data-lp="2"]').count());
+    await page.locator('#volabelkit').click();
+    assert.match(await page.textContent('#volabelkit'), /Erst Laborprobe 2 korrigieren/);
+    await page.waitForTimeout(200); assert.equal(await page.evaluate(() => window.__geteilt), null);
+    await aendern("x.matrix = 'Putze / Spachtelmassen'; x.k = 2; x.km = [2];");   // Matrix ungleich
+    assert.match(await page.textContent('#volkinfo'), /Laborprobe 2 hat verschiedene Matrix/);
+    await aendern("x.matrix = 'Bituminöse Proben / Kleber';");
+
     // 6) Auflösen, Einheit löschen räumt auf, „Alle auflösen“ zurück zu automatisch
     await page.click('[data-lpweg="2"]');
     assert.deepEqual((await gespeichert()).lp, [{aus: [1, 2, 3]}]);
