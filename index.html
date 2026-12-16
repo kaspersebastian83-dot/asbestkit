@@ -298,6 +298,7 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
     <div id="vosumme" style="font-weight:700;margin-bottom:4px"></div>
     <p class="mute" id="volkinfo" style="font-size:.86em;margin:0 0 10px"></p>
     <details id="voauftrag" hidden><summary></summary><div id="voauftragliste"></div></details>
+    <div class="fb warn" id="vofremd2" role="alert" style="margin:0 0 10px" hidden></div>
     <div class="leiste">
       <button class="btn ghost" id="vodatei" hidden>Nur Datei teilen</button>
       <button class="btn ghost" id="vofotos" hidden>Nur Fotos teilen</button>
@@ -1159,7 +1160,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.22.0";
+var VERSION="1.22.1";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1227,20 +1228,39 @@ function listeObjektPruefen(){
   else if(!V.listeObjekt){V.listeObjekt=jetzt;sichere()}
   zeigeFremd();
 }
+/* 1.22.1 (Rückmeldung Dr. S 16.12.2026: Excel-Export „öffnet sich nicht“, „das Fenster springt nur nach ganz oben“): Ist die Objekt-Frage offen,
+   war jeder Export gesperrt und die Seite sprang wortlos zum Kasten oben. Jetzt erscheint dieselbe Frage nach dem gesperrten Tippen auch
+   direkt bei den Knöpfen (#vofremd2, FREMD_UNTEN), mit dem Satz, dass deshalb nichts geteilt wurde. */
+var FREMD_UNTEN=false;
+/* „Gleiches Objekt“ ist der hervorgehobene Knopf (ändert nichts an den Einträgen). „Neues Objekt“ löscht Einträge und Fotos
+   und fragt deshalb wie „Liste leeren“ nach einem zweiten Tippen. */
+function fremdKnoepfe(){return "<div class='leiste' style='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px'><button type='button' class='btn' data-fo='gleich'>Gleiches Objekt, nur umbenannt</button><button type='button' class='btn ghost' data-fo='neu'>Neues Objekt: Liste leeren</button></div>"}
 function zeigeFremd(){
-  var F=document.getElementById("vofremd"),jetzt=window.asbestkitObjekt();
+  var F=document.getElementById("vofremd"),F2=document.getElementById("vofremd2"),jetzt=window.asbestkitObjekt();
   if(V.e.length&&V.listeObjekt&&V.listeObjekt!==jetzt){
-    F.hidden=false;
-    F.innerHTML="Die Einträge unten gehören zu <b>"+esc(V.listeObjekt)+"</b>. Oben steht jetzt <b>"+esc(jetzt||"(kein Objekt)")+"</b>."+
-      "<div class='leiste' style='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px'><button type='button' class='btn' data-fo='neu'>Neues Objekt: Liste leeren</button><button type='button' class='btn ghost' data-fo='gleich'>Gleiches Objekt, nur umbenannt</button></div>";
-  }else{F.hidden=true;F.innerHTML=""}
+    var t="Die Einträge unten gehören zu <b>"+esc(V.listeObjekt)+"</b>. Oben steht jetzt <b>"+esc(jetzt||"(kein Objekt)")+"</b>.";
+    /* nur neu aufbauen, wenn sich der Text ändert: Verlässt man das Objekt-Feld mit dem Tippen auf einen der Knöpfe, käme sonst
+       erst „change“ → Kasten neu → der angetippte Knopf ist weg und das Tippen geht verloren */
+    fremdSetze(F,t+fremdKnoepfe());F.hidden=false;
+    fremdSetze(F2,FREMD_UNTEN?"<b>Noch nichts geteilt oder gespeichert.</b> Die Einträge gehören zu <b>"+esc(V.listeObjekt)+"</b>, oben steht jetzt <b>"+esc(jetzt||"(kein Objekt)")+"</b>. Bitte erst wählen, dann nochmal tippen:"+fremdKnoepfe():"");
+    F2.hidden=!FREMD_UNTEN;
+  }else{FREMD_UNTEN=false;F.hidden=true;fremdSetze(F,"");F2.hidden=true;fremdSetze(F2,"")}
 }
-document.getElementById("vofremd").addEventListener("click",function(e){
+function fremdSetze(el,h){if(el.__h===h)return;el.__h=h;el.innerHTML=h}
+/* Gesperrtes Tippen: Frage bei den Knöpfen zeigen und dorthin rollen (nicht mehr nach ganz oben) */
+function fremdMelden(){FREMD_UNTEN=true;zeigeFremd();var F2=document.getElementById("vofremd2");if(F2&&F2.scrollIntoView)F2.scrollIntoView({block:"center"})}
+function fremdKlick(e){
   var b=e.target.closest("button[data-fo]");if(!b)return;
   var alt=V.listeObjekt,jetzt=window.asbestkitObjekt();
-  if(b.dataset.fo==="neu"){leeren(true)}
+  if(b.dataset.fo==="neu"){
+    if(b.dataset.sicher!=="1"){b.dataset.sicher="1";var nf=alleFotos(),t0=b.textContent;
+      b.textContent="Wirklich "+V.e.length+(V.e.length===1?" Eintrag":" Einträge")+(nf?" und "+nf+" Foto"+(nf>1?"s":""):"")+" löschen?";
+      setTimeout(function(){b.dataset.sicher="";b.textContent=t0},4000);return}
+    leeren(true)}
   else{V.listeObjekt=jetzt;sichere();if(window.asbestkitChecklisteUmbenennen)window.asbestkitChecklisteUmbenennen(alt,jetzt);zeigeFremd()}
-});
+}
+document.getElementById("vofremd").addEventListener("click",fremdKlick);
+document.getElementById("vofremd2").addEventListener("click",fremdKlick);
 /* Protokollkopf */
 var PF=document.getElementById("voprotfelder");
 function chipsHtml(gruppe,key,opts,wahl,einzeln){
@@ -1849,7 +1869,7 @@ function uebergeben(b,nurDatei){
 /* Projekt-Nr. fehlt oder die Liste gehört zu einem anderen Objekt (Codex #8): weder Datei noch Fotos teilen (Codex #15: Fotos tragen die Projekt-Nr. im Namen) */
 function gesperrt(info){
   if(!String(V.kopf.nr||"").trim()){info("Erst Projekt-Nr. eintragen");PN.focus();if(PN.scrollIntoView)PN.scrollIntoView({block:"center"});return true}
-  if(V.e.length&&V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return true}
+  if(V.e.length&&V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objekt klären ↑");fremdMelden();return true}
   return false;
 }
 function hinweisWeg(){var h=document.getElementById("vofotohinweis");if(h)h.remove()}
@@ -1881,7 +1901,7 @@ function sicherungsName(){var d=new Date(),z=function(n){return String(n).padSta
 document.getElementById("vosichern").onclick=function(){
   var b=this;if(!b.dataset.t0)b.dataset.t0=b.textContent;function info(m){b.textContent=m;setTimeout(function(){b.textContent=b.dataset.t0},2600)}
   if(!V.e.length){info("Liste ist leer");return}
-  if(V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}   /* Codex #17: nie unter fremder Projekt-Nr. */
+  if(V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objekt klären ↑");fremdMelden();return}   /* Codex #17: nie unter fremder Projekt-Nr. */
   var fN0=V.fotoN||0,fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(fd.fehlt){fotosNachladen(fd.fehlt);return}   /* nie eine Sicherung ohne einen Teil der Fotos */
   var d=uebergabeDaten(),uid0=V.uid,zipName=sicherungsName(),enc=new TextEncoder(),basis=(String(V.kopf.nr||"").trim().replace(/[^\w.\-]+/g,"_")||"Projekt")+"_AsbestKit_";
   var e=[{name:basis+"Probenahme.json",daten:enc.encode(JSON.stringify(d,null,1))},{name:basis+"Liste.txt",daten:enc.encode(probenlisteText())},{name:basis+"Probenliste.csv",daten:enc.encode(probenlisteCsv())}];   /* 1.21.0; 1.21.3: Liste.txt = Probenliste je Einheit (Wunsch Dr. S: ohne Mischproben) */
@@ -1947,7 +1967,7 @@ function probenlisteName(){var d=new Date(),z=function(n){return String(n).padSt
 document.getElementById("voprobenliste").onclick=function(){
   var b=this;if(!b.dataset.t0)b.dataset.t0=b.textContent;function info(m){b.textContent=m;setTimeout(function(){b.textContent=b.dataset.t0},2600)}
   if(!probenlisteZeilen().length){info("Keine Asbest-Einheit mit Stufe");return}
-  if(V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}   /* nie unter fremder Projekt-Nr. */
+  if(V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objekt klären ↑");fremdMelden();return}   /* nie unter fremder Projekt-Nr. */
   var name=probenlisteName(),csv=probenlisteCsv(),file=null;try{file=new File([csv],name,{type:"text/csv"})}catch(e){}
   function laden(){herunterladen(new Blob([csv],{type:"text/csv;charset=utf-8"}),name);info("Probenliste gespeichert ✓")}
   /* 1.21.1: Teilen-Menü nur am Handy/Tablet – am PC öffnet Chrome/Edge sonst den Windows-Teilen-Dialog statt zu speichern.
