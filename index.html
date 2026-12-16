@@ -256,6 +256,13 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
 #voende .leiste .btn{padding:12px 8px;min-height:48px}
 #voende details{margin-top:10px;font-size:.88em;color:var(--mute)}
 #voende summary{cursor:pointer;padding:4px 0}
+#vouebertrag{margin-top:10px}
+#vouebertrag>summary{cursor:pointer;font-weight:700;padding:4px 0}
+#vouebertrag .leiste{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#vouebertrag .leiste .btn{padding:12px 8px;min-height:48px}
+#tab-vorort #vouetext{width:100%;min-height:110px;margin-top:8px;font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:8px;box-sizing:border-box}
+#vouemeld{margin:8px 0 0;font-size:.88em;font-weight:600}
+#vouemeld.ok{color:var(--gruent,#1e7a3c)}#vouemeld.warn{color:var(--gelbt)}
 @media (max-width:520px){.wrap{padding:0 10px calc(40px + env(safe-area-inset-bottom))}#tab-vorort .card{padding:12px}}
 @media (max-width:380px){#tab-vorort .kopfz{grid-template-columns:1fr}}
 @media print{.vofuss,.blatt{display:none!important}}
@@ -301,6 +308,17 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
     </div>
     <details><summary>Grundlage</summary>Asbest: Standardumfang je Stufe nach GVSS-Expertenempfehlung 11/2025, Tabelle 1 (dort für Abstandhalter in 1.000 m² Betonoberfläche nach VDI 6202 Blatt 3 ermittelt). Für große Flächen im Probenzahl-Rechner „Nach Fläche“ prüfen. PN 98: Staffel nach LAGA PN 98 wie im LabelKit-Probenrechner.</details>
   </div>
+  <details class="card" id="vouebertrag">
+    <summary>In Safari oder auf ein anderes Gerät übertragen</summary>
+    <p class="mute" style="font-size:.86em;margin:6px 0 0">Hier <b>Daten kopieren</b>, dann AsbestKit im anderen Browser öffnen, „Vor Ort“ und <b>Daten einfügen</b>. Es kommen alle Einheiten, Haufwerke und das Protokoll mit. Fotos bleiben auf diesem Gerät (ihre Nummern stehen drüben im Feld Foto).</p>
+    <div class="leiste">
+      <button type="button" class="btn ghost" id="vouekopieren">Daten kopieren</button>
+      <button type="button" class="btn ghost" id="voueeinfuegen">Daten einfügen</button>
+    </div>
+    <textarea id="vouetext" hidden spellcheck="false" autocomplete="off" aria-label="Übertragungstext"></textarea>
+    <button type="button" class="btn" id="vouebernehmen" style="margin-top:8px;width:100%;min-height:48px" hidden>Übernehmen</button>
+    <p id="vouemeld" role="status"></p>
+  </details>
   <div class="vofuss" id="vofuss" hidden><div class="in">
     <button type="button" class="pille" id="vooffen" hidden></button>
     <button type="button" class="btn haupt" id="volabelkit">An LabelKit →</button>
@@ -1141,7 +1159,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.21.3";
+var VERSION="1.22.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1935,18 +1953,78 @@ document.getElementById("voprobenliste").onclick=function(){
   /* 1.21.1: Teilen-Menü nur am Handy/Tablet – am PC öffnet Chrome/Edge sonst den Windows-Teilen-Dialog statt zu speichern.
      Klappt das Teilen nicht (außer „Abbrechen“), wird die Datei gespeichert, statt still nichts zu tun. */
   var handy=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches);
-  /* 1.21.3: Chrome am iPhone (CriOS) speichert keine Blob-Downloads und teilt die Datei nicht – dort die Liste sofort
-     (noch im Tippen, sonst blockt Chrome das Fenster) in einem neuen Tab öffnen; von dort über Teilen sichern. */
+  /* 1.22.0: Chrome am iPhone (CriOS) speichert keine Blob-Downloads, teilt die Datei nicht, und der neue Tab aus 1.21.3 blieb leer
+     (Rückmeldung Dr. S 16.12.2026: „Es tut sich nichts“). Dort die Liste als Text in die Zwischenablage legen (Tabulatoren → Excel trennt die Spalten)
+     und zusätzlich sichtbar ins Feld unten schreiben, damit sie sich auch ohne Zwischenablage kopieren lässt. */
   if(/CriOS/.test(navigator.userAgent||"")){
-    var u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),w=window.open(u,"_blank");setTimeout(function(){URL.revokeObjectURL(u)},60000);
-    if(w){info("Probenliste geöffnet ✓");fotoHinweis("Chrome am iPhone: Die Probenliste ist in einem neuen Tab offen. Dort über Teilen (□↑) in Dateien oder Excel sichern. In Safari geht das Teilen direkt.")}
-    else fotoHinweis("Chrome hat das Fenster blockiert. Bitte „Liste teilen / kopieren“ nehmen oder AsbestKit in Safari öffnen.");
+    var tx=probenlisteText();uebertragZeigen(tx,"Probenliste als Text (Tabulator zwischen den Spalten)");
+    var chromeHinweis=function(kopiert){info(kopiert?"Liste kopiert ✓":"Liste unten im Feld");
+      fotoHinweis((kopiert?"Chrome am iPhone kann keine Datei speichern. Die Probenliste ist kopiert: in Excel, Mail oder Notizen einfügen. "
+        :"Chrome am iPhone kann keine Datei speichern. Die Probenliste steht unten im Feld: lange drücken, „Alles auswählen“, „Kopieren“. ")
+        +"Alles nach Safari holen: unten „Daten kopieren“.")};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(tx).then(function(){chromeHinweis(true)},function(){chromeHinweis(false)});
+    else chromeHinweis(false);
     return;
   }
   if(handy&&file&&navigator.canShare&&navigator.canShare({files:[file]}))
     navigator.share({files:[file],title:name}).then(function(){info("Probenliste geteilt ✓")},function(e){if(e&&e.name==="AbortError")return;laden();
       fotoHinweis("Teilen ging in diesem Browser nicht"+(e&&e.name?" ("+e.name+")":"")+". Die Probenliste wurde stattdessen gespeichert. Fehlt sie, AsbestKit bitte in Safari öffnen.")});   /* Chrome am iPhone teilt oft keine Dateien */
   else laden();
+};
+/* 1.22.0 Übertragen (Wunsch Dr. S 16.12.2026: „Kann ich die Liste aus Chrome irgendwie raus bekommen und in Safari importieren?“).
+   Jeder Browser hat seinen eigenen Speicher. „Daten kopieren“ legt die ganze Vor-Ort-Liste (V: Einheiten, Haufwerke, Protokoll) als Text in die
+   Zwischenablage und zeigt ihn im Feld; „Daten einfügen“ im anderen Browser liest ihn wieder ein. Nur Text, weil Chrome am iPhone keine Dateien
+   speichert oder teilt. Fotos (IndexedDB, mehrere MB) gehen nicht mit: ihre Nummern wandern ins Feld „Foto“, die Kennung V.uid bleibt,
+   damit Dateinamen und Zuordnung in LabelKit/FotoKit gleich bleiben. Übergabeformat Fassung 1 unverändert. */
+var UE_KOPF="AsbestKit-Übertragung 1";
+var UT=document.getElementById("vouetext"),UB=document.getElementById("vouebernehmen"),UM=document.getElementById("vouemeld");
+function ueMeld(t,art){UM.textContent=t||"";UM.className=art||""}
+function uebertragZeigen(text,label){var d=document.getElementById("vouebertrag");d.open=true;UT.hidden=false;UT.readOnly=true;UT.value=text;
+  UT.setAttribute("aria-label",label||"Übertragungstext");UB.hidden=true;UB.dataset.sicher="";ueMeld("");
+  try{UT.focus({preventScroll:true});UT.select()}catch(e){}}
+function uebertragText(){return UE_KOPF+" · "+(V.projekt||"ohne Projekt")+" · "+V.e.length+(V.e.length===1?" Eintrag":" Einträge")+"\n"
+  +JSON.stringify({format:"asbestkit-uebertragung",fassung:1,app:"AsbestKit "+VERSION,vorort:V})}
+document.getElementById("vouekopieren").onclick=function(){
+  if(!V.e.length){ueMeld("Hier ist noch nichts zum Übertragen.","warn");return}
+  var t=uebertragText();uebertragZeigen(t,"Übertragungstext zum Kopieren");
+  function fertig(ok){ueMeld(ok?"Kopiert ✓ Jetzt AsbestKit im anderen Browser öffnen, „Vor Ort“ → „Daten einfügen“."
+    :"Bitte den Text im Feld lange drücken → „Alles auswählen“ → „Kopieren“. Dann im anderen Browser „Daten einfügen“.",ok?"ok":"warn")}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){fertig(true)},function(){fertig(false)});
+  else fertig(false);
+};
+document.getElementById("voueeinfuegen").onclick=function(){
+  document.getElementById("vouebertrag").open=true;UT.hidden=false;UT.readOnly=false;UT.value="";UT.placeholder="Hier einfügen (lange drücken → „Einfügen“)";
+  UT.setAttribute("aria-label","Übertragungstext einfügen");UB.hidden=false;UB.dataset.sicher="";UB.textContent="Übernehmen";ueMeld("");
+  /* Safari zeigt dafür eine kleine „Einfügen“-Blase; wird sie nicht angetippt, bleibt das Feld zum Einfügen von Hand */
+  if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){if(t&&t.indexOf(UE_KOPF)>=0&&!UT.value)UT.value=t},function(){});
+  try{UT.focus()}catch(e){}
+};
+function uebertragLesen(t){
+  /* JSON am Formatnamen suchen, nicht an der ersten Klammer: Projekt/Objekt in der Kopfzeile darf „{“ enthalten (Codex #29) */
+  t=String(t||"");var a=t.indexOf('{"format":"asbestkit-uebertragung"'),b=t.lastIndexOf("}");if(a<0)a=t.indexOf("{");if(a<0||b<a)return null;
+  var d;try{d=JSON.parse(t.slice(a,b+1))}catch(e){return null}
+  if(!d||d.format!=="asbestkit-uebertragung"||!d.vorort||!Array.isArray(d.vorort.e))return null;
+  return d.vorort;
+}
+UB.onclick=function(){
+  var n=uebertragLesen(UT.value);
+  if(!n){ueMeld("Das ist kein AsbestKit-Übertragungstext. Bitte im anderen Browser „Daten kopieren“ tippen und hier alles einfügen.","warn");return}
+  if(!n.e.length){ueMeld("Der Text enthält keine Einträge.","warn");return}
+  if(V.e.length&&UB.dataset.sicher!=="1"){UB.dataset.sicher="1";var nf=alleFotos();
+    UB.textContent="Ersetzt die "+V.e.length+(V.e.length===1?" Eintrag":" Einträge")+(nf?" und "+nf+" Foto"+(nf>1?"s":""):"")+" hier – nochmal tippen";return}
+  UB.dataset.sicher="";
+  /* Fotos dieses Browsers zur alten Liste löschen (wie „Liste leeren“), mitgebrachte Fotonummern ins Feld „Foto“ */
+  Object.keys(FURL).forEach(function(u){URL.revokeObjectURL(FURL[u])});FURL={};FBLOB={};
+  if(V.uid&&V.uid!==n.uid){var u=V.uid;ftx("readwrite",function(s){s.delete(IDBKeyRange.bound(u+"#",u+"#\uffff"))}).catch(function(){})}
+  var nf2=0;n.e.forEach(function(x){if(Array.isArray(x.fotos)&&x.fotos.length){nf2+=x.fotos.length;x.foto=fotoText(x)}delete x.fotos});
+  n.fotosGeteilt=[];delete n.gesichert;delete n.gesichertN;
+  V=n;if(!V.kopf||typeof V.kopf!=="object")V.kopf=leererKopf();for(var kk in KOPF_MEHR)if(!Array.isArray(V.kopf[kk]))V.kopf[kk]=[];
+  V.projekt=projektText();if(V.listeObjekt==null)V.listeObjekt=V.projekt;
+  PN.value=V.kopf.nr||"";PO.value=V.kopf.objekt||"";sichere();zeigeKopf();zeige();objektGeaendert();
+  var na=vonArt("a").length,np=vonArt("p").length;
+  UT.value="";UT.hidden=true;UB.hidden=true;
+  ueMeld("Übernommen ✓ "+na+(na===1?" Einheit":" Einheiten")+(np?", "+np+(np===1?" Haufwerk":" Haufwerke"):"")
+    +(nf2?". "+nf2+" Foto"+(nf2>1?"s sind":" ist")+" im anderen Browser geblieben, die Nummern stehen im Feld Foto.":"."),"ok");
 };
 document.getElementById("voleeren").onclick=function(){
   var b=this;
