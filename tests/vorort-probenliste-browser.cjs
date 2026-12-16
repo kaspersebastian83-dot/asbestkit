@@ -63,6 +63,7 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     await page.waitForTimeout(2700);
     await page.evaluate(() => { navigator.share = async () => { throw new DOMException('nein', 'NotAllowedError'); }; });
     const w2 = page.waitForEvent('download', {timeout: 10000}); await knopf.click(); await w2;
+    assert.match(await page.textContent('#vofotohinweis'), /Teilen ging in diesem Browser nicht \(NotAllowedError\).*Safari/);
     // 2c) Abbrechen im Teilen-Menü: nichts speichern
     await page.waitForTimeout(2700);
     await page.evaluate(() => { navigator.share = async () => { throw new DOMException('weg', 'AbortError'); }; });

@@ -1922,7 +1922,8 @@ document.getElementById("voprobenliste").onclick=function(){
      Klappt das Teilen nicht (außer „Abbrechen“), wird die Datei gespeichert, statt still nichts zu tun. */
   var handy=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches);
   if(handy&&file&&navigator.canShare&&navigator.canShare({files:[file]}))
-    navigator.share({files:[file],title:name}).then(function(){info("Probenliste geteilt ✓")},function(e){if(!(e&&e.name==="AbortError"))laden()});
+    navigator.share({files:[file],title:name}).then(function(){info("Probenliste geteilt ✓")},function(e){if(e&&e.name==="AbortError")return;laden();
+      fotoHinweis("Teilen ging in diesem Browser nicht"+(e&&e.name?" ("+e.name+")":"")+". Die Probenliste wurde stattdessen gespeichert. Fehlt sie, AsbestKit bitte in Safari öffnen.")});   /* Chrome am iPhone teilt oft keine Dateien */
   else laden();
 };
 document.getElementById("voleeren").onclick=function(){
