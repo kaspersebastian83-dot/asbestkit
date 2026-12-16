@@ -1,4 +1,4 @@
-// AsbestKit 1.21.0 – „Probenliste (Excel)“: eine Zeile je Einzelprobe mit vollständiger Probenbezeichnung, ohne Mischproben.
+// AsbestKit 1.21.2 – Probenliste (Excel und „Liste teilen“): eine Zeile je Einheit mit vollständiger Probenbezeichnung, ohne Einzelproben.
 // node tests/vorort-probenliste-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
@@ -38,13 +38,13 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     const roh = fs.readFileSync(await dl.path());
     assert.deepEqual([...roh.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'UTF-8 mit BOM für Excel');
     const zeilen = roh.toString('utf8').slice(1).split('\r\n').filter(Boolean);
-    assert.equal(zeilen[0], 'Probe;Probenbezeichnung;Zustand;Matrix (Labor);Probenahmedatum;Foto;Bemerkung');
+    assert.equal(zeilen[0], 'Einheit;Probenbezeichnung;Zustand;Matrix (Labor);Probenahmedatum;Foto;Bemerkung');
     const z = zeilen.slice(1);
-    // Wandputz 50 % → 8 Einzelproben (2 Mischproben 4+4), Flexplatten 98 % → 2 Einzelproben: durchgehend Probe 1–10, Mischproben zählen nicht mit
-    assert.deepEqual(z.map(l => l.split(';')[0]), Array.from({length: 10}, (_, i) => 'Probe ' + (i + 1)));
-    assert.equal(z[0], 'Probe 1;EG Flur, Wandputz, fest gebunden;intakt;Putze / Spachtelmassen;16.12.2026;7;"Teilfläche; ""hinten"""');
+    // eine Zeile je Einheit mit Stufe (Einheit 3 ohne Stufe fehlt), Nummer wie in der Liste
+    assert.deepEqual(z.map(l => l.split(';')[0]), ['Einheit 1', 'Einheit 2']);
+    assert.equal(z[0], 'Einheit 1;EG Flur, Wandputz, fest gebunden;intakt;Putze / Spachtelmassen;16.12.2026;7;"Teilfläche; ""hinten"""');
     // ohne Text steht der Kurzname der Matrix in der Bezeichnung (wie auf dem Etikett)
-    assert.match(z[8], /^Probe 9;1\. OG Bad, [^;]+, fest gebunden;beschädigt, verdeckt;Fußbodenplatten \(Flexplatten\);16\.12\.2026;;$/);
+    assert.match(z[1], /^Einheit 2;1\. OG Bad, [^;]+, fest gebunden;beschädigt, verdeckt;Fußbodenplatten \(Flexplatten\);16\.12\.2026;;$/);
     const alles = zeilen.join('\n');
     assert.doesNotMatch(alles, /Mischprobe|MP \d|ohne Stufe|Haufwerk|Rückstellung/);
     // Export ändert nichts an der Liste und zählt nicht als Übergabe
@@ -57,7 +57,7 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     await page.waitForFunction(() => window.__geteilt);
     const g = await page.evaluate(() => window.__geteilt);
     assert.equal(g.length, 1); assert.equal(g[0].type, 'text/csv'); assert.match(g[0].name, /_Probenliste_.*\.csv$/);
-    assert.match(g[0].text, /Probe 10;/); assert.doesNotMatch(g[0].text, /Mischprobe/);
+    assert.match(g[0].text, /Einheit 2;/); assert.doesNotMatch(g[0].text, /Mischprobe/);
 
     // 2b) Teilen schlägt fehl (nicht „Abbrechen“): Datei wird gespeichert statt still nichts zu tun
     await page.waitForTimeout(2700);
@@ -77,10 +77,10 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     await page.waitForFunction(() => window.__text);
     const tx = (await page.evaluate(() => window.__text)).split('\n');
     assert.equal(tx[0], 'Probenliste 99.9003 Musterweg 3 (16.12.2026)');
-    assert.equal(tx[1], 'Probe\tProbenbezeichnung\tZustand\tMatrix (Labor)\tProbenahmedatum\tFoto\tBemerkung');
-    assert.equal(tx.length, 12);
-    assert.equal(tx[2], 'Probe 1\tEG Flur, Wandputz, fest gebunden\tintakt\tPutze / Spachtelmassen\t16.12.2026\t7\tTeilfläche; "hinten"');
-    assert.match(tx[11], /^Probe 10\t1\. OG Bad, /);
+    assert.equal(tx[1], 'Einheit\tProbenbezeichnung\tZustand\tMatrix (Labor)\tProbenahmedatum\tFoto\tBemerkung');
+    assert.equal(tx.length, 4);
+    assert.equal(tx[2], 'Einheit 1\tEG Flur, Wandputz, fest gebunden\tintakt\tPutze / Spachtelmassen\t16.12.2026\t7\tTeilfläche; "hinten"');
+    assert.match(tx[3], /^Einheit 2\t1\. OG Bad, /);
     assert.doesNotMatch(tx.join('\n'), /Mischprobe|MP \d|Einzelproben|ohne Stufe|Haufwerk/);
     await page.evaluate(() => { navigator.share = async d => { window.__geteilt = await Promise.all(d.files.map(async f => ({name: f.name, type: f.type, text: await f.text()}))); }; });
 
