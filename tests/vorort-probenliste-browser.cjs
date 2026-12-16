@@ -1,0 +1,86 @@
+// AsbestKit 1.21.0 – „Probenliste (Excel)“: eine Zeile je Einzelprobe mit vollständiger Probenbezeichnung, ohne Mischproben.
+// node tests/vorort-probenliste-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
+const playwright = require('playwright');
+const name = process.argv[2] || 'chromium';
+const V0 = {projekt: '99.9003 Musterweg 3', e: [
+  {id: 1, typ: 'a', name: 'Wandputz', p: 50, k: 0, raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['intakt'], matrix: 'Putze / Spachtelmassen', foto: '7', bem: 'Teilfläche; "hinten"'},
+  {id: 2, typ: 'a', name: '', matrix: 'Fußbodenplatten (Flexplatten)', p: 98, k: 2, km: [2], raum: '1. OG Bad', bindung: 'fest gebunden', zustand: ['beschädigt', 'verdeckt']},
+  {id: 3, typ: 'a', name: 'ohne Stufe', raum: 'KG', bindung: '', zustand: []},
+  {id: 4, typ: 'p', name: 'Haufwerk Hof', vol: '50'}],
+  n: 4, listeObjekt: '99.9003 Musterweg 3',
+  kopf: {nr: '99.9003', objekt: 'Musterweg 3', datum: '2026-12-16', auftraggeber: '', probenehmer: 'Abc', labor: 'Testlabor', anlass: [], anlassSonstiges: '', baujahr: '',
+    baujahrUnbekannt: false, schutz: [], entnahme: [], entnahmeSonstiges: '', verpackung: [], versiegelt: false, lage: []}};
+(async () => {
+  const root = path.join(__dirname, '..');
+  const server = http.createServer((q, r) => {
+    let p = q.url.split('?')[0]; if (p === '/') p = '/index.html';
+    const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
+    r.writeHead(200, {'content-type': p.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'}); r.end(fs.readFileSync(f));
+  });
+  await new Promise(res => server.listen(0, '127.0.0.1', res));
+  const browser = await playwright[name].launch();
+  try {
+    const ctx = await browser.newContext({acceptDownloads: true, viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, deviceScaleFactor: 1});
+    await ctx.addInitScript(v => { if (!sessionStorage.getItem('start')) { sessionStorage.setItem('start', '1'); localStorage.setItem('asbestkit-vorort-v1', v); } }, JSON.stringify(V0));
+    const page = await ctx.newPage(), errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/?ansicht=vorort`);
+    const knopf = page.locator('#voprobenliste');
+    assert.equal(await knopf.isVisible(), true);
+    assert.ok((await knopf.boundingBox()).height >= 40, 'Knopf groß genug');
+    const vorher = await page.evaluate(() => localStorage.getItem('asbestkit-vorort-v1'));
+
+    // 1) ohne Teilen-Menü: Download der CSV
+    const warten = page.waitForEvent('download', {timeout: 10000}); await knopf.click(); const dl = await warten;
+    assert.match(dl.suggestedFilename(), /^99\.9003_AsbestKit_Probenliste_\d{4}-\d{2}-\d{2}\.csv$/);
+    const roh = fs.readFileSync(await dl.path());
+    assert.deepEqual([...roh.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'UTF-8 mit BOM für Excel');
+    const zeilen = roh.toString('utf8').slice(1).split('\r\n').filter(Boolean);
+    assert.equal(zeilen[0], 'Probe;Probenbezeichnung;Zustand;Matrix (Labor);Probenahmedatum;Foto;Bemerkung');
+    const z = zeilen.slice(1);
+    // Wandputz 50 % → 8 Einzelproben (2 Mischproben 4+4), Flexplatten 98 % → 2 Einzelproben: durchgehend Probe 1–10, Mischproben zählen nicht mit
+    assert.deepEqual(z.map(l => l.split(';')[0]), Array.from({length: 10}, (_, i) => 'Probe ' + (i + 1)));
+    assert.equal(z[0], 'Probe 1;EG Flur, Wandputz, fest gebunden;intakt;Putze / Spachtelmassen;16.12.2026;7;"Teilfläche; ""hinten"""');
+    // ohne Text steht der Kurzname der Matrix in der Bezeichnung (wie auf dem Etikett)
+    assert.match(z[8], /^Probe 9;1\. OG Bad, [^;]+, fest gebunden;beschädigt, verdeckt;Fußbodenplatten \(Flexplatten\);16\.12\.2026;;$/);
+    const alles = zeilen.join('\n');
+    assert.doesNotMatch(alles, /Mischprobe|MP \d|ohne Stufe|Haufwerk|Rückstellung/);
+    // Export ändert nichts an der Liste und zählt nicht als Übergabe
+    assert.equal(await page.evaluate(() => localStorage.getItem('asbestkit-vorort-v1')), vorher);
+    await page.waitForFunction(() => /Probenliste gespeichert/.test(document.getElementById('voprobenliste').textContent));
+
+    // 2) mit Teilen-Menü (Handy): eine CSV-Datei wird geteilt
+    await page.evaluate(() => { navigator.canShare = () => true; navigator.share = async d => { window.__geteilt = await Promise.all(d.files.map(async f => ({name: f.name, type: f.type, text: await f.text()}))); }; });
+    await knopf.click();
+    await page.waitForFunction(() => window.__geteilt);
+    const g = await page.evaluate(() => window.__geteilt);
+    assert.equal(g.length, 1); assert.equal(g[0].type, 'text/csv'); assert.match(g[0].name, /_Probenliste_.*\.csv$/);
+    assert.match(g[0].text, /Probe 10;/); assert.doesNotMatch(g[0].text, /Mischprobe/);
+
+    // 3) Objektwechsel offen: keine Probenliste unter fremder Projekt-Nr.
+    await page.evaluate(() => { window.__geteilt = null; });
+    await page.fill('#voobjekt', 'Anderer Weg 9'); await page.locator('#voobjekt').dispatchEvent('change');
+    await page.waitForTimeout(2700);
+    await knopf.click(); assert.match(await knopf.textContent(), /Erst Objektwechsel oben klären/);
+    await page.waitForTimeout(300); assert.equal(await page.evaluate(() => window.__geteilt), null);
+
+    // 4) Übergabedatei an LabelKit unverändert (Fassung 1, Einheiten mit Stufe, Mischproben-Angaben bleiben dort)
+    await page.fill('#voobjekt', 'Musterweg 3'); await page.locator('#voobjekt').dispatchEvent('change');
+    await page.waitForTimeout(2700);
+    await page.evaluate(() => { window.__geteilt = null; });
+    await page.locator('#volabelkit').click();
+    await page.waitForFunction(() => window.__geteilt);
+    const d = JSON.parse((await page.evaluate(() => window.__geteilt))[0].text);
+    assert.equal(d.format, 'asbestkit-probenahme'); assert.equal(d.fassung, 1);
+    assert.deepEqual(d.einheiten.map(e => [e.id, e.einzelproben, e.mischproben]), [[1, 8, 2], [2, 2, 1]]);
+
+    // 5) leere Liste
+    const leeren = page.locator('#voleeren'); await leeren.click(); await leeren.click();
+    await page.waitForTimeout(300);
+    if (await knopf.isVisible()) { await knopf.click(); assert.match(await knopf.textContent(), /Keine Asbest-Einheit mit Stufe/); }
+    assert.deepEqual(errors, []);
+    console.log(`ok – Probenliste (${name})`);
+  } finally { await browser.close(); server.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
