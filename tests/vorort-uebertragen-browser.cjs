@@ -84,6 +84,16 @@ const ZIEL = {projekt: '99.9005 Anderer Weg 5', e: [{id: 1, typ: 'a', name: 'alt
     assert.equal(vc.kopf.nr, '99.9004'); assert.equal(vc.e.length, 3);
     assert.deepEqual(C.errors, []);
 
+    // 3b) Klammern im Objektnamen stehen auch in der Kopfzeile (Codex #29)
+    const Q2 = JSON.parse(JSON.stringify(QUELLE)); Q2.kopf.objekt = 'Halle {Nord}'; Q2.projekt = Q2.listeObjekt = '99.9004 Halle {Nord}';
+    const D = await geraet(Q2); await D.page.click('#vouebertrag > summary'); await D.page.click('#vouekopieren');
+    await D.page.waitForFunction(() => window.__kopiert); const text2 = await D.page.evaluate(() => window.__kopiert);
+    assert.match(text2, /^AsbestKit-Übertragung 1 · 99\.9004 Halle \{Nord\} ·/);
+    await C.page.click('#voueeinfuegen'); await C.page.fill('#vouetext', text2); await C.page.click('#vouebernehmen'); await C.page.click('#vouebernehmen');
+    assert.match(await C.page.textContent('#vouemeld'), /Übernommen ✓/);
+    assert.equal(await C.page.inputValue('#voobjekt'), 'Halle {Nord}');
+    assert.deepEqual(D.errors, []);
+
     // 4) leere Liste: nichts zu kopieren
     await B.page.evaluate(() => { localStorage.setItem('asbestkit-vorort-v1', JSON.stringify({projekt: '', e: [], n: 0})); });
     await B.page.reload(); await B.page.click('#vouebertrag > summary'); await B.page.evaluate(() => { window.__kopiert = null; });

@@ -2000,7 +2000,8 @@ document.getElementById("voueeinfuegen").onclick=function(){
   try{UT.focus()}catch(e){}
 };
 function uebertragLesen(t){
-  t=String(t||"");var a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)return null;
+  /* JSON am Formatnamen suchen, nicht an der ersten Klammer: Projekt/Objekt in der Kopfzeile darf „{“ enthalten (Codex #29) */
+  t=String(t||"");var a=t.indexOf('{"format":"asbestkit-uebertragung"'),b=t.lastIndexOf("}");if(a<0)a=t.indexOf("{");if(a<0||b<a)return null;
   var d;try{d=JSON.parse(t.slice(a,b+1))}catch(e){return null}
   if(!d||d.format!=="asbestkit-uebertragung"||!d.vorort||!Array.isArray(d.vorort.e))return null;
   return d.vorort;
