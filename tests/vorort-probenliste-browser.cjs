@@ -1,4 +1,5 @@
-// AsbestKit 1.22.0 – Probenliste (Excel und „Liste teilen“): eine Zeile je Einheit mit vollständiger Probenbezeichnung, ohne Einzelproben.
+// AsbestKit 1.24.0 – Probenliste (Excel und „Liste teilen“): eine Zeile je Einheit mit vollständiger Probenbezeichnung, ohne Einzelproben;
+// mit Laborproben von Hand samt Spalte „Laborprobe“ und den Laborproben am Ende.
 // node tests/vorort-probenliste-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
@@ -161,6 +162,51 @@ print(json.dumps({"n":n,"liste":z.read(n[1]).decode(),"hw":z.read(n[3]).decode()
     const w3 = pp.waitForEvent('download', {timeout: 10000}); await pp.locator('#voprobenliste').click(); const d3 = await w3;
     assert.match(d3.suggestedFilename(), /_Probenliste_.*\.csv$/); assert.equal(await pp.evaluate(() => window.__pcGeteilt), undefined);
     await pc.close();
+
+    // 7) 1.24.0 (Wunsch Dr. S 16.12.2026): Laborproben von Hand stehen in allen Probenlisten – Spalte „Laborprobe“ je Einheit und
+    //    am Ende je Laborprobe eine Zeile. Ohne Laborproben (oben) bleibt die Liste, wie sie war.
+    const mitLp = async (lp) => {
+      const v = JSON.parse(JSON.stringify(V0));
+      v.e.push({id: 5, typ: 'a', name: 'Deckenputz', p: 50, k: 0, raum: 'EG Küche', bindung: 'fest gebunden', zustand: ['intakt'], matrix: 'Putze / Spachtelmassen'},
+        {id: 6, typ: 'a', name: 'Wandputz', p: 50, k: 0, raum: 'EG Flur', bindung: 'schwach gebunden', zustand: ['beschädigt'], matrix: 'Putze / Spachtelmassen'});
+      v.n = 6; v.lp = lp;
+      const c = await browser.newContext({acceptDownloads: true, viewport: {width: 1280, height: 900}, deviceScaleFactor: 1});
+      await c.addInitScript(w => { localStorage.setItem('asbestkit-vorort-v1', w); navigator.share = async d => { window.__text = d.text; }; }, JSON.stringify(v));
+      const q = await c.newPage(); q.on('pageerror', e => errors.push(e.message));
+      await q.goto(`http://127.0.0.1:${server.address().port}/?ansicht=vorort`);
+      const w = q.waitForEvent('download', {timeout: 10000}); await q.locator('#voprobenliste').click();
+      const csv = fs.readFileSync(await (await w).path()).toString('utf8').slice(1).split('\r\n').filter(Boolean);
+      await q.locator('#voteilen').click(); await q.waitForFunction(() => window.__text);
+      return {c, q, csv, text: await q.evaluate(() => window.__text)};
+    };
+    // Einheit 3 hat keine Stufe: Sie steht nicht in der Liste, ihre Laborprobe zählt nicht. Nummern wie in der Liste (Einheit 4, 5 = ids 5, 6).
+    const l1 = await mitLp([{aus: [1, 5, 6]}, {aus: [2]}, {aus: [3]}]);
+    assert.equal(l1.csv[0], 'Einheit;Laborprobe;Probenbezeichnung;Zustand;Matrix (Labor);Probenahmedatum;Foto;Bemerkung');
+    assert.deepEqual(l1.csv.slice(1).map(l => l.split(';').slice(0, 2)), [['Einheit 1', 'Laborprobe 1'], ['Einheit 2', 'Laborprobe 2'], ['Einheit 4', 'Laborprobe 1'], ['Einheit 5', 'Laborprobe 1'], ['Laborprobe 1', ''], ['Laborprobe 2', '']]);
+    // Räume und Bauteile je einmal, Bindung und Zustand nur, wenn alle gleich sind; keine Einzelproben, keine Anzahlen
+    assert.equal(l1.csv[5], 'Laborprobe 1;;Mischprobe aus Einheit 1, 4, 5: EG Flur, EG Küche, Wandputz, Deckenputz;;Putze / Spachtelmassen;16.12.2026;;');
+    assert.match(l1.csv[6], /^Laborprobe 2;;Mischprobe aus Einheit 2: 1\. OG Bad, [^;]+, fest gebunden;beschädigt, verdeckt;Fußbodenplatten \(Flexplatten\);16\.12\.2026;;$/);
+    assert.doesNotMatch(l1.csv.join('\n'), /Einzelprobe|MP \d|ohne Stufe|Haufwerk/);
+    // „Liste teilen / kopieren“ und die ZIP-Sicherung nehmen dieselben Zeilen
+    const tx2 = l1.text.split('\n');
+    assert.equal(tx2[1], 'Einheit\tLaborprobe\tProbenbezeichnung\tZustand\tMatrix (Labor)\tProbenahmedatum\tFoto\tBemerkung');
+    assert.equal(tx2.length, 8); assert.match(tx2[2], /^Einheit 1\tLaborprobe 1\tEG Flur, Wandputz, fest gebunden\t/); assert.match(tx2[6], /^Laborprobe 1\t\tMischprobe aus Einheit 1, 4, 5: /);
+    const wz2 = l1.q.waitForEvent('download', {timeout: 15000}); await l1.q.locator('#vosichern').click(); const dz2 = await wz2;
+    const zj2 = JSON.parse(require('node:child_process').execFileSync('python3', ['-I', '-c', `
+import zipfile,sys,json
+z=zipfile.ZipFile(sys.argv[1]);n=z.namelist()
+print(json.dumps({"liste":z.read(n[1]).decode(),"csv":z.read(n[2]).decode()}))`, await dz2.path()]).toString());
+    assert.equal(zj2.liste, l1.text); assert.match(zj2.csv, /\r\nLaborprobe 2;;Mischprobe aus Einheit 2: /);
+    await l1.c.close();
+    // Einheit ohne Laborprobe: leere Zelle. Gleiche Bindung und gleicher Zustand stehen an der Laborprobe.
+    const l2 = await mitLp([{aus: [1, 5]}]);
+    assert.deepEqual(l2.csv.slice(1).map(l => l.split(';').slice(0, 2)), [['Einheit 1', 'Laborprobe 1'], ['Einheit 2', ''], ['Einheit 4', 'Laborprobe 1'], ['Einheit 5', ''], ['Laborprobe 1', '']]);
+    assert.match(l2.csv[5], /^Laborprobe 1;;Mischprobe aus Einheit 1, 4: EG Flur, EG Küche, Wandputz, Deckenputz, fest gebunden;intakt;/);
+    await l2.c.close();
+    // keine Laborprobe: Liste ohne die Spalte
+    const l3 = await mitLp([]);
+    assert.equal(l3.csv[0], 'Einheit;Probenbezeichnung;Zustand;Matrix (Labor);Probenahmedatum;Foto;Bemerkung'); assert.equal(l3.csv.length, 5);
+    await l3.c.close();
     assert.deepEqual(errors, []);
     console.log(`ok – Probenliste (${name})`);
   } finally { await browser.close(); server.close(); }
