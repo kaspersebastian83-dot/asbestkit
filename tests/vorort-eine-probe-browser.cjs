@@ -56,6 +56,18 @@ const V = (e, o = {}) => Object.assign({projekt: '99.9008 Musterweg 8', listeObj
       assert.match(await info(), /^3 Asbest-Einheiten → 6 Proben im Auftrag \(jede wird untersucht\)\./);
     });
 
+    // 2b) Codex #32: Nur eine Einheit, aber drei gezählte Proben – „Laborproben zusammenstellen“ ist da (von selbst entsteht keine Mischprobe),
+    //     die Einheit lässt sich allein zu einer Laborprobe machen. Eine Einheit mit einer Probe: nichts zusammenzustellen.
+    await fall(V([E(1, 'Deckenputz', 'EG Küche', P, {k: 3, km: [3]})]), async ({page, datei, info}) => {
+      assert.equal(await page.locator('#voauftragliste li.mp').count(), 0);
+      assert.match(await page.textContent('#volpoben'), /Laborproben zusammenstellen/);
+      await page.click('#volpoben [data-lpakt=auf]'); await page.click('#voliste [data-lpe="1"]'); await page.click('#volpleiste [data-lpakt=neu]');
+      assert.equal(await page.locator('#voauftragliste li.mp').count(), 1);
+      assert.match(await info(), /^1 Asbest-Einheit → 3 Einzelproben, 1 Laborprobe \(Mischprobe am Ende der Liste\) im Auftrag\./);
+      await page.click('#volpleiste [data-lpakt=zu]');
+      assert.deepEqual((await datei()).laborproben, [{nr: 1, aus: [{einheit: 1, ep: 1}, {einheit: 1, ep: 2}, {einheit: 1, ep: 3}]}]);
+    });
+    await fall(V([E(1, 'Deckenputz', 'EG Küche', P)]), async ({page}) => { assert.equal(await page.textContent('#volpoben'), ''); });
     // 3) Nicht gezählt: eine Probe statt der Planzahl (80 % = 4), gelb mit Hinweis und Namen. Zwei Beutel 1 + 4 gezählt: fünf Proben.
     await fall(V([E(1, 'Wandputz', 'EG Flur', P, {k: 0, km: [0]}), E(2, 'Rohrdämmung', 'KG Heizung', 'Rohrisolierungen (Gips-Basis)', {p: 50, k: 5, km: [1, 4]})]), async ({page, datei, zeilen, info}) => {
       assert.deepEqual(await zeilen(), ['Probe 1Wandputz · eine Probe Etikett, wird untersucht · noch nicht gezählt', 'Probe 2–6Rohrdämmung · 5 Proben Etikett, werden einzeln untersucht']);

@@ -1545,7 +1545,8 @@ function zeigeLp(){
   /* oben, direkt über der Liste: der sichtbare Einstieg (Wunsch Dr. S 16.12.2026: „intuitiv und sichtbar, Häkchen setzen“) */
   if(LP_AN)LPO.innerHTML="<div class='lp-an' role='note'><span><b>Einheiten ankreuzen</b><small>dann unten „→ Laborprobe“ antippen. Nur gleiche Matrix. Ohne Häkchen wird jede Probe der Einheit für sich untersucht („einzeln“).</small></span>"
     +"</div>";
-  else LPO.innerHTML=es.length<2&&!hand?"":"<button type='button' class='lp-start' data-lpakt='auf'><span class='cb' aria-hidden='true'>✓</span><span class='t'><b>Laborproben zusammenstellen</b>"
+  /* 1.25.0 (Codex #32): auch bei nur einer Einheit, wenn sie mehrere Proben hat – von selbst entsteht keine Mischprobe mehr */
+  else LPO.innerHTML=es.reduce(function(t,x){return t+epAnzahl(x)},0)<2&&!hand?"":"<button type='button' class='lp-start' data-lpakt='auf'><span class='cb' aria-hidden='true'>✓</span><span class='t'><b>Laborproben zusammenstellen</b>"
     +"<small>"+(hand?lps.length+" Laborprobe"+(lps.length>1?"n":"")+" von Hand – antippen zum Ändern":"Einheiten ankreuzen, die das Labor zusammen als eine Probe untersucht")+"</small></span><span class='pf2' aria-hidden='true'>›</span></button>";
   /* unten, unter der Liste: die Laborproben hervorgehoben */
   var h="";
