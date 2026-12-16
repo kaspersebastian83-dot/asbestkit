@@ -84,6 +84,16 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     assert.doesNotMatch(tx.join('\n'), /Mischprobe|MP \d|Einzelproben|ohne Stufe|Haufwerk/);
     await page.evaluate(() => { navigator.share = async d => { window.__geteilt = await Promise.all(d.files.map(async f => ({name: f.name, type: f.type, text: await f.text()}))); }; });
 
+    // 2e) Chrome am iPhone (CriOS): Liste sofort in neuem Tab öffnen statt Teilen/Download
+    await page.waitForTimeout(2700);
+    await page.evaluate(() => { window.__geteilt = null; window.__offen = null; Object.defineProperty(navigator, 'userAgent', {get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1', configurable: true}); window.open = u => { window.__offen = u; return {}; }; });
+    let dlC = false; const merkC = () => { dlC = true; }; page.on('download', merkC);
+    await knopf.click();
+    assert.match(await page.evaluate(() => window.__offen), /^blob:/); assert.equal(await page.evaluate(() => window.__geteilt), null);
+    assert.match(await page.textContent('#vofotohinweis'), /Chrome am iPhone/);
+    await page.waitForTimeout(400); assert.equal(dlC, false); page.off('download', merkC);
+    await page.evaluate(() => { delete navigator.userAgent; });
+
     // 3) Objektwechsel offen: keine Probenliste unter fremder Projekt-Nr.
     await page.evaluate(() => { window.__geteilt = null; });
     await page.fill('#voobjekt', 'Anderer Weg 9'); await page.locator('#voobjekt').dispatchEvent('change');

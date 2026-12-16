@@ -52,7 +52,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.21.2</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.21.3</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -1141,7 +1141,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.21.2";
+var VERSION="1.21.3";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1756,16 +1756,7 @@ function klick(e){
 }
 L.addEventListener("click",klick);
 BL.addEventListener("click",klick);
-function mpText(x,s){var b=beutel(x,s);return b&&b.g.length>1?" ("+b.g.map(function(gi,i){return "MP "+(i+1)+": "+b.km[i]+"/"+gi}).join(", ")+")":""}
-function text(){
-  var t=["Probenplanung"+(V.projekt?" "+V.projekt:"")+" ("+new Date().toLocaleDateString("de-DE")+")"];
-  V.e.forEach(function(x){var s=soll(x),n=bauteilVon(x)||(x.typ==="a"?"Asbest-Einheit":"Haufwerk");
-    if(x.typ==="a")t.push("- "+n+": Asbest, "+(x.p?x.p+" % → "+s.n+" Einzelproben, "+s.mp+" Mischprobe"+(s.mp>1?"n":""):"Stufe offen")+(s?", entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):"")+(x.matrix?", Matrix "+x.matrix:"")+(fotosVon(x).length?", Foto "+fotosVon(x).join(", "):""));
-    else t.push("- "+n+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n+mpText(x,s):"Volumen offen"));
-  });
-  t.push("Asbest: Standardumfang je Stufe nach GVSS-Expertenempfehlung 11/2025 (nach VDI 6202 Blatt 3). PN 98: Staffel LAGA PN 98.");
-  return t.join("\n");
-}
+/* 1.21.3: alte Planungsliste (text/mpText mit Einzel- und Mischproben-Angaben) entfernt – „Liste teilen“ und Liste.txt nehmen probenlisteText(). */
 /* 1.7.0: Probenahme an LabelKit – Datei <Nr>_AsbestKit_Probenahme.json (Format asbestkit-probenahme, Fassung 1).
    LabelKit „Aus AsbestKit übernehmen“ legt daraus ein Feldprotokoll „Materialprobe Asbest“ und je Mischprobe eine Asbestprobe an. */
 function deDatum(iso){var m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+"."+m[2]+"."+m[1]:String(iso||"")}
@@ -1865,7 +1856,7 @@ document.getElementById("vosichern").onclick=function(){
   if(V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objektwechsel oben klären");zeigeFremd();var F=document.getElementById("vofremd");if(F&&F.scrollIntoView)F.scrollIntoView({block:"center"});return}   /* Codex #17: nie unter fremder Projekt-Nr. */
   var fN0=V.fotoN||0,fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(fd.fehlt){fotosNachladen(fd.fehlt);return}   /* nie eine Sicherung ohne einen Teil der Fotos */
   var d=uebergabeDaten(),uid0=V.uid,zipName=sicherungsName(),enc=new TextEncoder(),basis=(String(V.kopf.nr||"").trim().replace(/[^\w.\-]+/g,"_")||"Projekt")+"_AsbestKit_";
-  var e=[{name:basis+"Probenahme.json",daten:enc.encode(JSON.stringify(d,null,1))},{name:basis+"Liste.txt",daten:enc.encode(text())},{name:basis+"Probenliste.csv",daten:enc.encode(probenlisteCsv())}];   /* 1.21.0 */
+  var e=[{name:basis+"Probenahme.json",daten:enc.encode(JSON.stringify(d,null,1))},{name:basis+"Liste.txt",daten:enc.encode(probenlisteText())},{name:basis+"Probenliste.csv",daten:enc.encode(probenlisteCsv())}];   /* 1.21.0; 1.21.3: Liste.txt = Probenliste je Einheit (Wunsch Dr. S: ohne Mischproben) */
   b.textContent="Sicherung wird erstellt …";b.disabled=true;
   Promise.all(fd.dateien.map(function(f){return f.arrayBuffer().then(function(a){return {name:"Fotos/"+f.name,daten:new Uint8Array(a)}})})).then(function(fotos){
     herunterladen(zipBlob(e.concat(fotos)),zipName);   /* Name vom Start (Codex #17) */
@@ -1933,6 +1924,14 @@ document.getElementById("voprobenliste").onclick=function(){
   /* 1.21.1: Teilen-Menü nur am Handy/Tablet – am PC öffnet Chrome/Edge sonst den Windows-Teilen-Dialog statt zu speichern.
      Klappt das Teilen nicht (außer „Abbrechen“), wird die Datei gespeichert, statt still nichts zu tun. */
   var handy=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches);
+  /* 1.21.3: Chrome am iPhone (CriOS) speichert keine Blob-Downloads und teilt die Datei nicht – dort die Liste sofort
+     (noch im Tippen, sonst blockt Chrome das Fenster) in einem neuen Tab öffnen; von dort über Teilen sichern. */
+  if(/CriOS/.test(navigator.userAgent||"")){
+    var u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),w=window.open(u,"_blank");setTimeout(function(){URL.revokeObjectURL(u)},60000);
+    if(w){info("Probenliste geöffnet ✓");fotoHinweis("Chrome am iPhone: Die Probenliste ist in einem neuen Tab offen. Dort über Teilen (□↑) in Dateien oder Excel sichern. In Safari geht das Teilen direkt.")}
+    else fotoHinweis("Chrome hat das Fenster blockiert. Bitte „Liste teilen / kopieren“ nehmen oder AsbestKit in Safari öffnen.");
+    return;
+  }
   if(handy&&file&&navigator.canShare&&navigator.canShare({files:[file]}))
     navigator.share({files:[file],title:name}).then(function(){info("Probenliste geteilt ✓")},function(e){if(e&&e.name==="AbortError")return;laden();
       fotoHinweis("Teilen ging in diesem Browser nicht"+(e&&e.name?" ("+e.name+")":"")+". Die Probenliste wurde stattdessen gespeichert. Fehlt sie, AsbestKit bitte in Safari öffnen.")});   /* Chrome am iPhone teilt oft keine Dateien */

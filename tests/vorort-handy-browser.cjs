@@ -165,7 +165,7 @@ const shots = process.env.SHOTS || '';
     assert.match(zeilen[1], /^Probe 5Mischprobe aus Proben 1–4 ohne Etikett, wird untersucht$/);
     assert.match(zeilen[3], /Mischprobe aus Proben 6–\d+ \(1\/2\)/);
     assert.match(await page.locator('#volkinfo').textContent(), /→ \d+ Einzelproben und 3 Mischproben im Auftrag/);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.21.2');
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.21.3');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
