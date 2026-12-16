@@ -7,7 +7,7 @@ const name = process.argv[2] || 'chromium';
 const V0 = {projekt: '99.9003 Musterweg 3', e: [
   {id: 1, typ: 'a', name: 'Wandputz', p: 50, k: 0, raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['intakt'], matrix: 'Putze / Spachtelmassen', foto: '7', bem: 'Teilfläche; "hinten"'},
   {id: 2, typ: 'a', name: '', matrix: 'Fußbodenplatten (Flexplatten)', p: 98, k: 2, km: [2], raum: '1. OG Bad', bindung: 'fest gebunden', zustand: ['beschädigt', 'verdeckt']},
-  {id: 3, typ: 'a', name: 'ohne Stufe', raum: 'KG', bindung: '', zustand: []},
+  {id: 3, typ: 'a', name: 'ohne Stufe', raum: 'KG', bindung: '', zustand: [], foto: '12'},
   {id: 4, typ: 'p', name: 'Haufwerk Hof', vol: '50', k: 4, km: [1, 3]}],
   n: 4, listeObjekt: '99.9003 Musterweg 3',
   kopf: {nr: '99.9003', objekt: 'Musterweg 3', datum: '2026-12-16', auftraggeber: '', probenehmer: 'Abc', labor: 'Testlabor', anlass: [], anlassSonstiges: '', baujahr: '',
@@ -104,7 +104,7 @@ print(json.dumps({"n":n,"liste":z.read(n[1]).decode(),"hw":z.read(n[3]).decode()
     const zj = JSON.parse(zp);
     assert.deepEqual(zj.n, ['99.9003_AsbestKit_Probenahme.json', '99.9003_AsbestKit_Liste.txt', '99.9003_AsbestKit_Probenliste.csv', '99.9003_AsbestKit_Weitere_Eintraege.txt']);
     assert.match(zj.liste, /^Probenliste /); assert.doesNotMatch(zj.liste, /Mischprobe|Haufwerk/);
-    assert.match(zj.hw, /Haufwerk Hof: PN 98, 50 m³ → \d+ Einzelproben, \d+ Mischproben\/Laborproben, entnommen 4\/\d+ \(MP 1: 1\/\d+, MP 2: 3\/\d+/); assert.match(zj.hw, /Einheit 3: KG, ohne Stufe – Asbest, Stufe offen/);
+    assert.match(zj.hw, /Haufwerk Hof: PN 98, 50 m³ → \d+ Einzelproben, \d+ Mischproben\/Laborproben, entnommen 4\/\d+ \(MP 1: 1\/\d+, MP 2: 3\/\d+/); assert.match(zj.hw, /Einheit 3: KG, ohne Stufe, Foto 12 – Asbest, Stufe offen \(Fotos: …_E3_Foto_…\)/);
 
     // 3) Objektwechsel offen: keine Probenliste unter fremder Projekt-Nr.
     await page.evaluate(() => { window.__geteilt = null; });

@@ -1763,7 +1763,7 @@ function mpZaehler(x,s){var b=beutel(x,s);return b&&b.g.length>1?" ("+b.g.map(fu
 function weitereText(){
   var a=V.e.filter(function(x){return x.typ==="a"&&!x.p}),h=V.e.filter(function(x){return x.typ!=="a"});if(!a.length&&!h.length)return "";
   var t=["Weitere Einträge (nicht in der Probenliste)"+(V.projekt?" "+V.projekt:"")+(V.kopf.datum?" ("+deDatum(V.kopf.datum)+")":"")];
-  a.forEach(function(x){t.push("- "+titel(x)+": "+[String(x.raum||"").trim(),bauteilVon(x),x.bindung||""].filter(Boolean).join(", ")+(x.matrix?", Matrix "+x.matrix:"")+" – Asbest, Stufe offen")});
+  a.forEach(function(x){t.push("- "+titel(x)+": "+[String(x.raum||"").trim(),bauteilVon(x),x.bindung||""].filter(Boolean).join(", ")+(x.matrix?", Matrix "+x.matrix:"")+(fotoText(x)?", Foto "+fotoText(x):"")+" – Asbest, Stufe offen (Fotos: …_E"+x.id+"_Foto_…)")});   /* Codex #27: Fotos über die feste id zuordenbar */
   h.forEach(function(x){var s=soll(x);t.push("- "+(nameVon(x)||titel(x))+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n+mpZaehler(x,s):"Volumen offen"))});
   return t.join("\n");
 }
