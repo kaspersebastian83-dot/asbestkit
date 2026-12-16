@@ -1,4 +1,4 @@
-// AsbestKit 1.22.0 – Laborproben von Hand: Einheiten antippen und einer Laborprobe zuweisen (Variante A, Wahl Dr. S 16.12.2026).
+// AsbestKit 1.23.0 – Laborproben von Hand: Einheiten antippen und einer Laborprobe zuweisen (Variante A, Wahl Dr. S 16.12.2026).
 // Alle Einzelproben dieser Einheiten bilden zusammen eine Mischprobe; Einheiten ohne Laborprobe bleiben automatisch je Einheit.
 // node tests/vorort-laborproben-browser.cjs [chromium|webkit]   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
