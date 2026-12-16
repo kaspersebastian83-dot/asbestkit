@@ -158,13 +158,12 @@ const shots = process.env.SHOTS || '';
     assert.equal('matrix' in d.einheiten[1], false, 'ohne Wahl kein Feld matrix');
     assert.equal(d.einheiten[1].bauteil, 'Fliesenkleber');
     assert.equal(d.einheiten[1].mischproben, 2); assert.equal(d.einheiten[1].jeMischprobe.length, 2);   // 1.15.0: Beutel-Zähler als Zusatzfeld
-    // 1.15.0: Proben für den Auftrag – Einzelproben einzeln, je Mischprobe eine „leere“ Probe
-    assert.equal(await page.locator('#voauftrag summary').textContent(), 'Proben für den Auftrag (' + (d.einheiten[0].einzelproben + 1 + d.einheiten[1].einzelproben + 2) + ')');
+    // 1.25.0: Proben für den Auftrag – jede gezählte Probe für sich, keine Mischprobe von selbst; nicht gezählt = eine Probe (mit Hinweis)
+    assert.equal(d.einheiten[0].entnommen, 4); assert.equal(d.einheiten[1].entnommen, 0);
+    assert.equal(await page.locator('#voauftrag summary').textContent(), 'Proben für den Auftrag (5)');
     const zeilen = await page.locator('#voauftragliste li').allTextContents();
-    assert.match(zeilen[0], /^Probe 1–4Wandputz · 4 Einzelproben Etikett, zurückgestellt$/);
-    assert.match(zeilen[1], /^Probe 5Mischprobe aus Proben 1–4 ohne Etikett, wird untersucht$/);
-    assert.match(zeilen[3], /Mischprobe aus Proben 6–\d+ \(1\/2\)/);
-    assert.match(await page.locator('#volkinfo').textContent(), /→ \d+ Einzelproben und 3 Mischproben im Auftrag/);
+    assert.deepEqual(zeilen, ['Probe 1–4Wandputz · 4 Proben Etikett, werden einzeln untersucht', 'Probe 5Fliesenkleber · eine Probe Etikett, wird untersucht · noch nicht gezählt']);
+    assert.match(await page.locator('#volkinfo').textContent(), /→ 5 Proben im Auftrag \(jede wird untersucht\)\..*Nicht gezählt: Fliesenkleber/);
     assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.25.0');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
