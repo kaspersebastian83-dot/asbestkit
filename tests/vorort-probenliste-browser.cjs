@@ -94,7 +94,7 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     await page.waitForTimeout(400); assert.equal(dlC, false); page.off('download', merkC);
     await page.evaluate(() => { delete navigator.userAgent; });
 
-    // 2f) ZIP-Sicherung: Liste.txt = Probenliste, Haufwerke PN 98 in eigener Datei (Codex #27)
+    // 2f) ZIP-Sicherung: Liste.txt = Probenliste, Einheiten ohne Stufe und Haufwerke PN 98 in eigener Datei (Codex #27)
     await page.waitForTimeout(2700);
     const wz = page.waitForEvent('download', {timeout: 15000}); await page.locator('#vosichern').click(); const dz = await wz;
     const zp = require('node:child_process').execFileSync('python3', ['-I', '-c', `
@@ -102,9 +102,9 @@ import zipfile,sys,json
 z=zipfile.ZipFile(sys.argv[1]);n=z.namelist()
 print(json.dumps({"n":n,"liste":z.read(n[1]).decode(),"hw":z.read(n[3]).decode() if len(n)>3 else ""}))`, await dz.path()]).toString();
     const zj = JSON.parse(zp);
-    assert.deepEqual(zj.n, ['99.9003_AsbestKit_Probenahme.json', '99.9003_AsbestKit_Liste.txt', '99.9003_AsbestKit_Probenliste.csv', '99.9003_AsbestKit_Haufwerke_PN98.txt']);
+    assert.deepEqual(zj.n, ['99.9003_AsbestKit_Probenahme.json', '99.9003_AsbestKit_Liste.txt', '99.9003_AsbestKit_Probenliste.csv', '99.9003_AsbestKit_Weitere_Eintraege.txt']);
     assert.match(zj.liste, /^Probenliste /); assert.doesNotMatch(zj.liste, /Mischprobe|Haufwerk/);
-    assert.match(zj.hw, /Haufwerk Hof: 50 m³ → \d+ Einzelproben/);
+    assert.match(zj.hw, /Haufwerk Hof: PN 98, 50 m³ → \d+ Einzelproben/); assert.match(zj.hw, /Einheit 3: KG, ohne Stufe – Asbest, Stufe offen/);
 
     // 3) Objektwechsel offen: keine Probenliste unter fremder Projekt-Nr.
     await page.evaluate(() => { window.__geteilt = null; });

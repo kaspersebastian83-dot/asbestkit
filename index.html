@@ -1757,12 +1757,13 @@ function klick(e){
 L.addEventListener("click",klick);
 BL.addEventListener("click",klick);
 /* 1.21.3: alte Planungsliste (text/mpText mit Einzel- und Mischproben-Angaben) entfernt – „Liste teilen“ und Liste.txt nehmen probenlisteText().
-   Haufwerke PN 98 stehen weder dort noch in der Übergabe – damit die Sicherung sie nicht verliert (Codex #27), eine eigene Datei. */
-function haufwerkeText(){
-  var h=V.e.filter(function(x){return x.typ!=="a"});if(!h.length)return "";
-  var t=["Haufwerke PN 98"+(V.projekt?" "+V.projekt:"")+(V.kopf.datum?" ("+deDatum(V.kopf.datum)+")":"")];
-  h.forEach(function(x){var s=soll(x);t.push("- "+(nameVon(x)||titel(x))+": "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n:"Volumen offen"))});
-  t.push("Staffel nach LAGA PN 98.");
+   Haufwerke PN 98 und Asbest-Einheiten ohne Stufe stehen weder dort noch in der Übergabe – damit die Sicherung sie nicht verliert
+   (Codex #27), eine eigene Datei „Weitere_Eintraege.txt“. */
+function weitereText(){
+  var a=V.e.filter(function(x){return x.typ==="a"&&!x.p}),h=V.e.filter(function(x){return x.typ!=="a"});if(!a.length&&!h.length)return "";
+  var t=["Weitere Einträge (nicht in der Probenliste)"+(V.projekt?" "+V.projekt:"")+(V.kopf.datum?" ("+deDatum(V.kopf.datum)+")":"")];
+  a.forEach(function(x){t.push("- "+titel(x)+": "+[String(x.raum||"").trim(),bauteilVon(x),x.bindung||""].filter(Boolean).join(", ")+(x.matrix?", Matrix "+x.matrix:"")+" – Asbest, Stufe offen")});
+  h.forEach(function(x){var s=soll(x);t.push("- "+(nameVon(x)||titel(x))+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n:"Volumen offen"))});
   return t.join("\n");
 }
 /* 1.7.0: Probenahme an LabelKit – Datei <Nr>_AsbestKit_Probenahme.json (Format asbestkit-probenahme, Fassung 1).
@@ -1865,7 +1866,7 @@ document.getElementById("vosichern").onclick=function(){
   var fN0=V.fotoN||0,fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"}));if(fd.fehlt){fotosNachladen(fd.fehlt);return}   /* nie eine Sicherung ohne einen Teil der Fotos */
   var d=uebergabeDaten(),uid0=V.uid,zipName=sicherungsName(),enc=new TextEncoder(),basis=(String(V.kopf.nr||"").trim().replace(/[^\w.\-]+/g,"_")||"Projekt")+"_AsbestKit_";
   var e=[{name:basis+"Probenahme.json",daten:enc.encode(JSON.stringify(d,null,1))},{name:basis+"Liste.txt",daten:enc.encode(probenlisteText())},{name:basis+"Probenliste.csv",daten:enc.encode(probenlisteCsv())}];   /* 1.21.0; 1.21.3: Liste.txt = Probenliste je Einheit (Wunsch Dr. S: ohne Mischproben) */
-  if(haufwerkeText())e.push({name:basis+"Haufwerke_PN98.txt",daten:enc.encode(haufwerkeText())});   /* 1.21.3 (Codex #27) */
+  var wt=weitereText();if(wt)e.push({name:basis+"Weitere_Eintraege.txt",daten:enc.encode(wt)});   /* 1.21.3 (Codex #27) */
   b.textContent="Sicherung wird erstellt …";b.disabled=true;
   Promise.all(fd.dateien.map(function(f){return f.arrayBuffer().then(function(a){return {name:"Fotos/"+f.name,daten:new Uint8Array(a)}})})).then(function(fotos){
     herunterladen(zipBlob(e.concat(fotos)),zipName);   /* Name vom Start (Codex #17) */
