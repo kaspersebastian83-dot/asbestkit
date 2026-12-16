@@ -52,7 +52,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.21.3</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.23.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -229,6 +229,7 @@ html.blatt-offen,html.blatt-offen body{overflow:hidden}
 .ak-auftrag li.mp{background:var(--blue2);border:1px solid #c4cbe8;font-weight:600}
 .ak-auftrag .pn{font-family:ui-monospace,Menlo,monospace;font-weight:700;min-width:5.2em;white-space:nowrap;flex:0 0 auto}
 .ak-auftrag .wz{font-weight:400;color:var(--mute);font-size:.9em}
+.ak-auftrag li.ez{background:var(--gelbbg)}
 @media (prefers-color-scheme:dark){.ak-auftrag li.mp{border-color:#3d4a7a}}
 #voauftrag summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:40px;display:flex;align-items:center}
 .kv{margin:6px 0 4px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.95em;color:var(--ink)}
@@ -252,6 +253,51 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
   .tipp{font-size:.86em}
 }
 .pf2+.vs{margin:-6px 0 12px}
+/* 1.23.0 Laborproben von Hand: Proben wählen und einer Laborprobe zuweisen (Variante A, Wahl Dr. S 16.12.2026) */
+.vo-lp{margin-top:14px}
+.lp-oben{margin:0 0 10px}.lp-oben:empty{display:none}
+.lp-start{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--blue);border-radius:12px;padding:10px 12px;min-height:56px;cursor:pointer}
+.lp-start .cb{width:24px;height:24px;border:2px solid var(--blue);border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--blue);font-size:15px;line-height:1}
+.lp-start .t{flex:1;min-width:0}.lp-start .t b{color:var(--blue)}.lp-start .t small,.lp-an small{display:block;color:var(--mute);font-size:.84em;margin-top:1px}
+.lp-start .pf2{color:var(--blue);font-size:1.5em;line-height:1}
+.lp-an{display:flex;align-items:center;gap:10px;background:var(--blue2);border:1.5px solid var(--blue);border-radius:12px;padding:10px 12px}
+.lp-an>span{flex:1;min-width:0}
+.lp-leiste .gew.leer{flex:1}
+.lp-leiste .lp-reihe.oben{margin-bottom:6px}.lp-leiste .lp-reihe.oben .gew{flex:1}.lp-leiste .lp-reihe.oben .gew small{display:inline;margin-left:8px}
+.lp-links{display:flex;gap:4px 16px;flex-wrap:wrap;margin:2px 2px 0}
+.vz.lpz{display:block;padding:0;min-width:0;overflow:hidden}.vz.lpz .lp-ep{border:0;margin:0;background:none;border-radius:8px;min-height:64px;padding:8px 10px 8px 8px}
+.vz.lpz.an{border-color:var(--blue);border-left-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.vz-auf .lp-tag{margin-right:2px;font-size:.92em;padding:1px 6px}
+.lp-leiste .gew small.viel{color:var(--gelbt);font-weight:700}
+.lp-ep{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 6px;min-height:52px;cursor:pointer}
+.lp-ep .cb{width:24px;height:24px;border:2px solid var(--line2);border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px;line-height:1}
+.lp-ep[aria-pressed=true] .cb{background:var(--blue);border-color:var(--blue)}
+@media (prefers-color-scheme:dark){.lp-ep[aria-pressed=true] .cb{color:#0d1620}}
+.lp-ep .pn{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--mute);font-size:.88em;min-width:4.6em;white-space:nowrap}
+.lp-ep .t{flex:1;min-width:0}.lp-ep .t b{font-size:.98em}
+.lp-ep .t small{display:block;color:var(--mute);font-size:.82em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp-tag{font-size:.8em;font-weight:800;border-radius:8px;padding:3px 7px;background:var(--blue2);color:var(--blue);border:1px solid #c4cbe8;white-space:nowrap}
+.lp-tag.auto{background:none;border:1px dashed var(--line2);color:var(--mute);font-weight:600}
+.lp-ep:disabled{opacity:.55;cursor:not-allowed}
+.lp-leiste .gew small{display:block;font-weight:500;color:var(--mute);font-size:.8em}
+.lp-ueber{font-size:.78em;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:800;margin:14px 2px 7px;display:flex;justify-content:space-between;gap:8px}
+.lp-karte{background:var(--blue2);border:1.5px solid #c4cbe8;border-radius:12px;padding:9px 11px;margin:0 0 7px}
+.lp-karte .k{display:flex;justify-content:space-between;align-items:center;gap:8px}.lp-karte .k b{font-size:1em}
+.lp-karte small{display:block;color:var(--mute);font-size:.84em;margin-top:2px}
+.lp-karte .hin{color:var(--gelbt);font-size:.82em;margin-top:3px}
+.lp-karte.fehler{border-color:var(--pr)}.lp-karte.fehler .hin{color:var(--badl);font-weight:600}
+.lp-weg{border:0;background:none;color:var(--mute);font:inherit;font-size:.88em;font-weight:600;cursor:pointer;padding:6px 4px;min-height:36px}
+@media (prefers-color-scheme:dark){.lp-tag,.lp-karte{border-color:#3d4a7a}}
+.lp-leiste{max-width:900px;margin:0 auto}
+.lp-leiste .lp-reihe{display:flex;gap:8px;align-items:center}
+.lp-leiste .gew{font-weight:800;white-space:nowrap;font-size:.95em}
+.lp-leiste .btn{min-height:48px}.lp-leiste .haupt{flex:1;font-weight:700;white-space:nowrap;padding:0 10px}
+.lp-leiste .zweit{background:var(--card);color:var(--blue);border:1.5px solid var(--blue);white-space:nowrap;padding:0 12px}
+.lp-leiste .aus{background:none;border:0;color:var(--mute);font-size:1.2em;cursor:pointer;min-width:40px;min-height:44px}
+.lp-ziele{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.lp-ziele button{border:1.5px solid var(--line2);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 13px;font:inherit;font-weight:700;font-size:.92em;cursor:pointer;min-height:40px}
+.lp-ziele button:disabled{opacity:.45;cursor:not-allowed}
+.lp-ziele small{font-weight:500;color:var(--mute)}
 #voende .leiste{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #voende .leiste .btn{padding:12px 8px;min-height:48px}
 #voende details{margin-top:10px;font-size:.88em;color:var(--mute)}
@@ -284,9 +330,11 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
     <h2 class="vo-frage">Welche Proben nimmst du?</h2>
     <div class="vo-kacheln" id="vokacheln" role="group" aria-label="Probenart"></div>
     <div class="vo-verpack" id="voverpack" role="note"><span><b>Jede Einzelprobe einzeln verpacken.</b> Gemischt wird im Labor.</span></div>
+    <div class="lp-oben" id="volpoben"></div>
     <div class="vo-liste" id="voliste"></div>
     <div id="voleer"></div>
     <div class="vo-neu" id="voneu"></div>
+    <div class="vo-lp" id="volp"></div>
   </div>
   <div class="card" id="voprotkarte">
     <details id="voprot" class="prot2">
@@ -320,10 +368,10 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
     <button type="button" class="btn" id="vouebernehmen" style="margin-top:8px;width:100%;min-height:48px" hidden>Übernehmen</button>
     <p id="vouemeld" role="status"></p>
   </details>
-  <div class="vofuss" id="vofuss" hidden><div class="in">
+  <div class="vofuss" id="vofuss" hidden><div class="in" id="vofussin">
     <button type="button" class="pille" id="vooffen" hidden></button>
     <button type="button" class="btn haupt" id="volabelkit">An LabelKit →</button>
-  </div></div>
+  </div><div class="lp-leiste" id="volpleiste" hidden></div></div>
   <div class="blatt" id="voblatt" hidden>
     <div class="blatt-in" role="dialog" aria-modal="true" aria-labelledby="voblatt-t"></div>
   </div>
@@ -1160,7 +1208,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.22.1";
+var VERSION="1.23.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1404,19 +1452,146 @@ function bereich(a,b){return a===b?String(a):b===a+1?a+", "+b:a+"–"+b}
 /** Vorschau der Proben im Auftrag über die ganze Liste (Nummern vergibt LabelKit; in einem leeren Projekt sind sie gleich).
     [{x, nr, mp:true|false, i (Mischprobe), von, bis (Einzelproben), geplant}] */
 function auftragsProben(){
-  var r=[],n=0;
-  V.e.forEach(function(x){if(x.typ!=="a"||!x.p)return;var s=soll(x),b=beutel(x,s),je=jeMischprobe(x,s);
+  var lps=lpListe(),zu=lpZuordnung(lps),r=[],n=0;
+  V.e.forEach(function(x){if(x.typ!=="a"||!x.p)return;var s=soll(x),b=beutel(x,s),je=jeMischprobe(x,s),o=zu[x.id];
+    if(o){var m=summe(je);for(var j=1;j<=m;j++)r.push({x:x,nr:++n,mp:false,j:j,lp:o.nr});return}   /* 1.23.0 von Hand: Mischprobe erst am Ende */
     je.forEach(function(k,i){var von=n+1;for(var j=1;j<=k;j++)r.push({x:x,nr:++n,mp:false,i:i,j:j,k:k});r.push({x:x,nr:++n,mp:true,i:i,von:von,bis:n-1,anz:je.length,geplant:!(b.km[i]>0)})})});
+  lps.forEach(function(o){var nrs=r.filter(function(a){return !a.mp&&a.lp===o.nr}).map(function(a){return a.nr});
+    r.push({x:o.e[0],xs:o.e,nr:++n,mp:true,lp:o.nr,nrs:nrs})});
   return r;
 }
+/** „1, 2, 3, 5“ → „1–3, 5“ */
+function bereiche(nrs){var a=nrs.slice().sort(function(p,q){return p-q}),t=[];
+  for(var i=0;i<a.length;){var j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;t.push(bereich(a[i],a[j]));i=j+1}return t.join(", ")}
 function auftragZeilen(liste,mitName){
   var h="",i=0;
   while(i<liste.length){var a=liste[i];
-    if(!a.mp){var e=i;while(e+1<liste.length&&!liste[e+1].mp&&liste[e+1].x===a.x&&liste[e+1].i===a.i)e++;var b=liste[e];
-      h+="<li><span class='pn'>Probe "+bereich(a.nr,b.nr)+"</span><span>"+(mitName?esc(bauteilVon(a.x)||titel(a.x))+" · ":"")+(b.nr>a.nr?(b.nr-a.nr+1)+" Einzelproben":"Einzelprobe")+" <span class='wz'>Etikett, zurückgestellt</span></span></li>";i=e+1;continue}
+    if(!a.mp){var e=i;while(e+1<liste.length&&!liste[e+1].mp&&liste[e+1].x===a.x&&(a.lp?liste[e+1].lp===a.lp:liste[e+1].i===a.i)&&liste[e+1].nr===liste[e].nr+1)e++;var b=liste[e];
+      var einzeln=false;
+      h+="<li"+(einzeln?" class='ez'":"")+"><span class='pn'>Probe "+bereich(a.nr,b.nr)+"</span><span>"+(mitName?esc(bauteilVon(a.x)||titel(a.x))+" · ":"")+(b.nr>a.nr?(b.nr-a.nr+1)+" Einzelproben":"Einzelprobe")+" <span class='wz'>"+(einzeln?"Etikett, wird einzeln untersucht":"Etikett, zurückgestellt"+(a.lp?" · Laborprobe "+a.lp:""))+"</span></span></li>";i=e+1;continue}
+    if(a.lp){h+="<li class='mp'><span class='pn'>Probe "+a.nr+"</span><span>Laborprobe "+a.lp+": Mischprobe aus Proben "+bereiche(a.nrs)+" <span class='wz'>ohne Etikett, wird untersucht</span></span></li>";i++;continue}
     h+="<li class='mp'><span class='pn'>Probe "+a.nr+"</span><span>Mischprobe aus Proben "+bereich(a.von,a.bis)+(a.anz>1?" <span class='wz'>("+(a.i+1)+"/"+a.anz+")</span>":"")+" <span class='wz'>ohne Etikett, wird untersucht"+(a.geplant?" · Einzelproben nach Plan, noch nicht gezählt":"")+"</span></span></li>";i++}
   return "<ol class='ak-auftrag'>"+h+"</ol>";
 }
+/* 1.23.0 Laborproben von Hand (Wunsch Dr. S 16.12.2026, Variante A; Wahl „Einheiten auswählen“): Einheiten in der Liste antippen und
+   einer Laborprobe zuweisen – alle Einzelproben dieser Einheiten bilden zusammen die Mischprobe. V.lp = [{aus:[Einheit-id, …]}].
+   Einheiten ohne Laborprobe bleiben automatisch wie bisher (je Einheit, höchstens 5 Einzelproben je Mischprobe).
+   Bedienung (Rückmeldung Dr. S 16.12.2026: „intuitiv und sichtbar, Häkchen setzen“): Knopf direkt über der Liste, dann trägt jede Zeile
+   der Liste selbst das Häkchen; unten in der Fußleiste „→ Laborprobe k“. Die fertigen Laborproben stehen hervorgehoben unter der Liste.
+   Gesperrt ist nur verschiedene Matrix. Mehr als 5 Einzelproben in einer Laborprobe gibt nur einen Hinweis (Wahl Dr. S 16.12.2026).
+   Übergabe: Zusatzfeld laborproben:[{nr, aus:[{einheit, ep}]}] mit allen Einzelproben der Einheiten (Fassung 1 bleibt; LabelKit ab 5.16.0
+   legt erst alle Einzelproben und am Ende je Laborprobe eine Mischprobe an). */
+var LP_MAX=5,LP_SEL=[],LP_ZIELE=false,LP_MELD=null,LP_AN=false;   /* LP_AN: Liste zeigt Häkchen statt Zähler (nur Oberfläche, nicht gespeichert) */
+function epAnzahl(x){var s=soll(x);return s?summe(jeMischprobe(x,s)):0}
+function lpEinheitenListe(){return V.e.filter(function(x){return x.typ==="a"&&x.p})}
+/** Gültige Laborproben (nur Einheiten mit Stufe, jede nur einmal, leere fallen weg), durchnummeriert ab 1. {l, e:[Einheiten], n:Einzelproben} */
+function lpListe(){
+  var da={},seen={},r=[];lpEinheitenListe().forEach(function(x){da[x.id]=x});
+  (Array.isArray(V.lp)?V.lp:[]).forEach(function(l){var a=[];(l&&Array.isArray(l.aus)?l.aus:[]).forEach(function(id){if(da[id]&&!seen[id]){seen[id]=1;a.push(da[id])}});
+    if(a.length)r.push({l:l,e:a.sort(function(p,q){return V.e.indexOf(p)-V.e.indexOf(q)})})});
+  r.forEach(function(o,i){o.nr=i+1;o.n=o.e.reduce(function(t,x){return t+epAnzahl(x)},0)});return r;
+}
+function vonHand(){return lpListe().length>0}
+/** Erste Laborprobe mit verschiedener Matrix (z. B. nach späterer Änderung einer Einheit, Codex #28): {o, t} oder null.
+    Mehr als 5 Einzelproben sperrt nicht (Wahl Dr. S 16.12.2026: nur Hinweis). */
+function lpFehler(lps){lps=lps||lpListe();for(var i=0;i<lps.length;i++){var o=lps[i];
+  if(lpMatrizes(o.e).length>1)return {o:o,t:"Laborprobe "+o.nr+" hat verschiedene Matrix"}}return null}
+function lpZuordnung(lps){var z={};lps.forEach(function(o){o.e.forEach(function(x){z[x.id]=o})});return z}
+function lpMatrizes(es){var r=[];es.forEach(function(x){if(x.matrix&&r.indexOf(x.matrix)<0)r.push(x.matrix)});return r}
+function lpBauteile(es){var r=[];es.forEach(function(x){var b=bauteilVon(x)||titel(x);if(r.indexOf(b)<0)r.push(b)});return r}
+function lpNamen(es){return es.map(function(x){return titel(x).replace(/^Einheit /,"")}).join(", ")}
+function epText(n){return n+" Einzelprobe"+(n===1?"":"n")}
+/** Passt die Auswahl (Einheiten-ids) in die Laborprobe o (null = neue)? Rückgabe Fehlertext oder "" – gesperrt ist nur verschiedene Matrix */
+function lpPasst(o,sel){
+  var neu=sel.map(finde).filter(Boolean),alle=(o?o.e.filter(function(x){return sel.indexOf(x.id)<0}):[]).concat(neu);
+  var mx=lpMatrizes(alle);if(mx.length>1)return "Eine Laborprobe nur aus gleicher Matrix ("+mx.map(matrixKurz).join(", ")+").";
+  return "";
+}
+function lpIndex(o){var l=Array.isArray(V.lp)?V.lp:[];for(var i=0;i<l.length;i++)if(l[i]===o.l)return i;return -1}
+/** Aufräumen: Einheiten, die es nicht mehr gibt, und leere Laborproben weg */
+function lpAufraeumen(){var ids={};V.e.forEach(function(x){ids[x.id]=1});
+  V.lp=(Array.isArray(V.lp)?V.lp:[]).map(function(l){return {aus:(l&&Array.isArray(l.aus)?l.aus:[]).filter(function(id){return ids[id]})}}).filter(function(l){return l.aus.length})}
+function lpZuweisen(o){   /* o = Laborprobe aus lpListe() oder null (neue) */
+  var f=lpPasst(o,LP_SEL);if(f){lpMeldung(f);return}
+  var sel=LP_SEL.slice(),ix=o?lpIndex(o):-1;   /* Index vor dem Umbau merken (gleiche Reihenfolge) */
+  V.lp=(Array.isArray(V.lp)?V.lp:[]).map(function(l){return {aus:(l&&Array.isArray(l.aus)?l.aus:[]).filter(function(id){return sel.indexOf(id)<0})}});
+  if(ix>=0)V.lp[ix].aus=V.lp[ix].aus.concat(sel);else V.lp.push({aus:sel});
+  lpAufraeumen();LP_SEL=[];LP_ZIELE=false;LP_MELD=null;sichere();zeige();
+}
+function lpMeldung(t){LP_MELD=t;zeigeLp();setTimeout(function(){if(LP_MELD===t){LP_MELD=null;zeigeLp()}},5000)}
+/** Zeile der Liste, solange die Häkchen an sind: ganze Zeile ist das Häkchen, rechts „LP k“ oder „auto“ */
+function zeileWahlHtml(x,o){
+  var st=stand(x),n=epAnzahl(x),an=LP_SEL.indexOf(x.id)>=0,nm=bauteilVon(x),ohne=!x.p;
+  var info=ohne?"erst Stufe wählen":[String(x.raum||"").trim(),x.matrix?matrixKurz(x.matrix):"Matrix fehlt",epText(n)].filter(Boolean).join(" · ");
+  return "<div class='vz ve lpz s-"+st.s+(an?" an":"")+"' data-id='"+x.id+"'><button type='button' class='lp-ep' data-lpe='"+x.id+"' aria-pressed='"+an+"'"+(ohne?" disabled":"")
+    +" aria-label='"+esc(titel(x)+(nm?", "+nm:"")+", "+info+(o?", Laborprobe "+o.nr:""))+"'>"
+    +"<span class='cb' aria-hidden='true'>"+(an?"✓":"")+"</span><span class='t'><b>"+titel(x)+(nm?" · "+esc(nm):"")+"</b><small>"+esc(info)+"</small></span>"
+    +(ohne?"":o?"<span class='lp-tag'>LP "+o.nr+"</span>":"<span class='lp-tag auto'>auto</span>")+"</button></div>";
+}
+function lpListeNeu(){L.innerHTML=vonArt(ART).map(zeileHtml).join("");zeigeLp()}
+function lpAus(){LP_AN=false;LP_SEL=[];LP_ZIELE=false;LP_MELD=null}
+var LPW=document.getElementById("volp"),LPO=document.getElementById("volpoben"),LPL=document.getElementById("volpleiste"),FUI=document.getElementById("vofussin");
+function zeigeLp(){
+  if(!LPW)return;
+  var es=ART==="a"?lpEinheitenListe():[],lps=lpListe(),hand=lps.length>0;
+  if(!es.length){LPO.innerHTML="";LPW.innerHTML="";lpAus();zeigeLpLeiste([]);return}
+  var zu=lpZuordnung(lps),ids={};es.forEach(function(x){ids[x.id]=1});
+  LP_SEL=LP_SEL.filter(function(id){return ids[id]});
+  /* oben, direkt über der Liste: der sichtbare Einstieg (Wunsch Dr. S 16.12.2026: „intuitiv und sichtbar, Häkchen setzen“) */
+  if(LP_AN)LPO.innerHTML="<div class='lp-an' role='note'><span><b>Einheiten ankreuzen</b><small>dann unten „→ Laborprobe“ antippen. Nur gleiche Matrix. Ohne Häkchen bleibt die Einheit für sich („auto“).</small></span>"
+    +"</div>";
+  else LPO.innerHTML=es.length<2&&!hand?"":"<button type='button' class='lp-start' data-lpakt='auf'><span class='cb' aria-hidden='true'>✓</span><span class='t'><b>Laborproben zusammenstellen</b>"
+    +"<small>"+(hand?lps.length+" Laborprobe"+(lps.length>1?"n":"")+" von Hand – antippen zum Ändern":"Einheiten ankreuzen, die das Labor zusammen als eine Probe untersucht")+"</small></span><span class='pf2' aria-hidden='true'>›</span></button>";
+  /* unten, unter der Liste: die Laborproben hervorgehoben */
+  var h="";
+  if(hand){var auto=es.filter(function(x){return !zu[x.id]}).length;
+    h+="<div class='lp-ueber'><span>Laborproben von Hand ("+lps.length+")</span>"+(auto?"<span>"+auto+" Einheit"+(auto>1?"en":"")+" automatisch</span>":"<span>✓ alle zugeordnet</span>")+"</div>";
+    lps.forEach(function(o){var mx=lpMatrizes(o.e),bt=lpBauteile(o.e),fehler=mx.length>1;
+      h+="<div class='lp-karte"+(fehler?" fehler":"")+"' data-lp='"+o.nr+"'><div class='k'><b>Laborprobe "+o.nr+"</b><button type='button' class='lp-weg' data-lpweg='"+o.nr+"' aria-label='Laborprobe "+o.nr+" auflösen'>auflösen ✕</button></div>"
+        +"<small>aus Einheit"+(o.e.length>1?"en ":" ")+esc(lpNamen(o.e))+" · "+esc(bt.join(", "))+" · "+epText(o.n)+"</small>"
+        +(mx.length>1?"<div class='hin'>Verschiedene Matrix ("+esc(mx.map(matrixKurz).join(", "))+") – bitte auflösen oder Matrix angleichen.</div>":"")
+        +(o.n>LP_MAX?"<div class='hin'>Mehr als "+LP_MAX+" Einzelproben in einer Mischprobe – üblich sind höchstens "+LP_MAX+".</div>":"")+"</div>"});
+    h+="<div class='lp-links'><button type='button' class='linkbtn' data-lpakt='alleweg'>Alle auflösen</button>"+(LP_AN?"":"<button type='button' class='linkbtn' data-lpakt='auf'>Ändern</button>")+"</div>";
+  }
+  LPW.innerHTML=h;zeigeLpLeiste(lps);
+}
+function zeigeLpLeiste(lps){
+  LPL.hidden=!LP_AN;FUI.hidden=LP_AN;   /* solange die Häkchen an sind, ersetzt die Leiste „An LabelKit“ – so bleibt sichtbar, was gerade läuft */
+  if(!LP_AN){LPL.innerHTML="";LP_ZIELE=false;return}
+  if(!LP_SEL.length){LP_ZIELE=false;LPL.innerHTML="<div class='lp-reihe'><span class='gew leer'>Einheiten ankreuzen<small>für Laborprobe "+(lps.length+1)+"</small></span><button type='button' class='btn haupt' data-lpakt='zu'>Fertig</button></div>";return}
+  var n=LP_SEL.reduce(function(t,id){var x=finde(id);return t+(x?epAnzahl(x):0)},0),h="";
+  if(LP_MELD)h+="<div class='fb warn' role='alert' style='margin:0 0 8px'>"+esc(LP_MELD)+"</div>";
+  if(LP_ZIELE&&lps.length)h+="<div class='lp-ziele' role='group' aria-label='Zu welcher Laborprobe?'>"+lps.map(function(o){var f=lpPasst(o,LP_SEL);
+    return "<button type='button' data-lpziel='"+o.nr+"'"+(f?" disabled title='"+esc(f)+"'":"")+">LP "+o.nr+" <small>"+o.n+" EP</small></button>"}).join("")+"</div>";
+  var gew="<span class='gew'>"+LP_SEL.length+" gewählt<small"+(n>LP_MAX?" class='viel'":"")+">"+epText(n)+"</small></span>",weg="<button type='button' class='aus' data-lpakt='abwahl' aria-label='Auswahl aufheben'>✕</button>",
+      neu="<button type='button' class='btn haupt' data-lpakt='neu'>→ Laborprobe "+(lps.length+1)+"</button>";
+  /* gibt es schon Laborproben, kommt „zu LP …“ dazu – dann zwei Zeilen, sonst passt es am Handy nicht */
+  h+=lps.length?"<div class='lp-reihe oben'>"+gew+weg+"</div><div class='lp-reihe'><button type='button' class='btn zweit' data-lpakt='ziele' aria-expanded='"+LP_ZIELE+"'>zu LP …</button>"+neu+"</div>"
+    :"<div class='lp-reihe'>"+gew+neu+weg+"</div>";
+  LPL.innerHTML=h;
+}
+function lpTipp(id){var i=LP_SEL.indexOf(id);if(i>=0)LP_SEL.splice(i,1);else LP_SEL.push(id);LP_MELD=null;lpListeNeu();
+  var nb=L.querySelector("[data-lpe='"+id+"']");if(nb)nb.focus({preventScroll:true})}
+function lpKlick(e){
+  var b=e.target.closest("button");if(!b||b.disabled)return;
+  if(b.dataset.lpweg){var o=lpListe()[+b.dataset.lpweg-1];if(o){var ix=lpIndex(o);if(ix>=0)V.lp.splice(ix,1);lpAufraeumen();sichere();zeige()}return}
+  var a=b.dataset.lpakt;if(!a)return;
+  if(a==="auf"){LP_AN=true;if(BLATT!=null)schliesse();zeige();var O=document.getElementById("voverpack");if(e.currentTarget===LPW&&O&&O.scrollIntoView)O.scrollIntoView({block:"start"});return}
+  if(a==="zu"){lpAus();zeige();return}
+  if(a==="alleweg"){
+    if(b.dataset.sicher!=="1"){b.dataset.sicher="1";var t0=b.textContent;b.textContent="Wirklich alle auflösen?";setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.textContent=t0}},4000);return}
+    V.lp=[];LP_SEL=[];sichere();zeige();return}
+}
+LPW.addEventListener("click",lpKlick);LPO.addEventListener("click",lpKlick);
+LPL.addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||b.disabled)return;
+  if(b.dataset.lpziel){var o=lpListe()[+b.dataset.lpziel-1];if(o)lpZuweisen(o);return}
+  var a=b.dataset.lpakt;
+  if(a==="neu"){lpZuweisen(null);return}
+  if(a==="ziele"){LP_ZIELE=!LP_ZIELE;zeigeLp();return}
+  if(a==="abwahl"){LP_SEL=[];LP_ZIELE=false;LP_MELD=null;lpListeNeu();return}
+  if(a==="zu"){lpAus();zeige();return}
+});
 var GESCHOSS=["KG","EG","1. OG","2. OG","3. OG","DG","außen"],
     RAUM=["Flur","Treppenhaus","Küche","Bad","WC","Wohnen","Schlafen","Kinderzimmer","Abstellraum","Heizung","Technik","Dachboden","Fassade","Dach","Halle","Büro"],
     BEM=["unter Belag","mehrschichtig","verdeckt","schwer zugänglich","durchfeuchtet","nur Teilfläche beprobt"];
@@ -1562,9 +1737,11 @@ function fotoDateien(einheiten){var ids={},out=[],nrs=[],fehlt=0;einheiten.forEa
     try{out.push(new File([b],fName(x,nr,b.type),{type:b.type||"image/jpeg"}));nrs.push(nr)}catch(e){fehlt++}})});
   return {dateien:out,nrs:nrs,fehlt:fehlt}}
 function zeileHtml(x){
+  var lpo=x.typ==="a"?lpZuordnung(lpListe())[x.id]:null;
+  if(LP_AN&&x.typ==="a")return zeileWahlHtml(x,lpo);
   var s=soll(x),st=stand(x),k=x.k||0,t=titel(x),nm=bauteilVon(x),z2;
   if(st.s!=="g")z2="<span class='z2 warn'>"+esc(st.text)+"</span>";
-  else if(x.typ==="a")z2="<span class='z2'>"+esc([String(x.raum||"").trim(),x.p+" %",(x.bindung||"").replace(" gebunden",""),(x.zustand||[]).join(", "),x.matrix&&nameVon(x)?matrixKurz(x.matrix):""].filter(Boolean).join(" · "))+(s.mp>1?" → "+s.mp+" Laborproben":"")+"</span>";
+  else if(x.typ==="a")z2="<span class='z2'>"+(lpo?"<span class='lp-tag' aria-label='Laborprobe "+lpo.nr+"'>LP "+lpo.nr+"</span> ":"")+esc([String(x.raum||"").trim(),x.p+" %",(x.bindung||"").replace(" gebunden",""),(x.zustand||[]).join(", "),x.matrix&&nameVon(x)?matrixKurz(x.matrix):""].filter(Boolean).join(" · "))+(lpo?"":s.mp>1?" → "+s.mp+" Laborproben":"")+"</span>";
   else z2="<span class='z2'>"+esc(fmt(pnZahl(x.vol)))+" m³ → "+s.n+" Einzel-, "+s.mp+" Mischproben</span>";
   var h="<div class='vz ve s-"+st.s+"' data-id='"+x.id+"'>";
   h+="<button type='button' class='vz-auf' data-akt='auf' aria-label='"+esc(t+(nm?", "+nm:"")+" bearbeiten")+"'><b>"+t+"</b>"+(fotosVon(x).length?"<span class='ak-badge' aria-label='"+fotosVon(x).length+" Foto"+(fotosVon(x).length>1?"s":"")+"'>📷 "+fotosVon(x).length+"</span>":"")+(nm?" · "+esc(nm):"")+z2+"</button>";
@@ -1625,7 +1802,7 @@ function blattHtml(x){
       h+="</div><span class='tipp'>"+(x.typ==="a"?"Die Einzelproben einer Mischprobe gemeinsam kennzeichnen (z. B. Sammelbeutel).":"Nur Einzelproben dieses Haufwerks je Mischprobe.")+" „+“ in der Liste zählt bei der nächsten offenen Mischprobe.</span></div>";
     }
   }
-  if(s&&x.typ==="a"){var ap=auftragsProben().filter(function(a){return a.x===x});
+  if(s&&x.typ==="a"){var ap=auftragsProben().filter(function(a){return a.x===x||(a.xs&&a.xs.indexOf(x)>=0)});
     if(ap.length)h+="<div class='pf'><span>Im Laborauftrag</span>"+auftragZeilen(ap,false)+"<span class='tipp'>Vorschau – die Nummern vergibt LabelKit (in einem leeren Projekt genau so).</span></div>";}
   if(x.typ==="a"){
     var nf=naechstesFoto(x),an=analogListe(x.analog),anderAuswahl=raeumeDerListe(x).filter(function(r){return r!==x.raum});
@@ -1703,6 +1880,7 @@ function schritte(){
   var bo=document.getElementById("bandobjekt");if(bo)bo.textContent=window.asbestkitObjekt()||"Probenplanung Asbest und Schadstoffe";
 }
 function zeige(fokusId){
+  if(LP_AN&&(ART!=="a"||!lpEinheitenListe().length))lpAus();   /* Häkchen nur in der Asbest-Liste */
   var l=vonArt(ART);
   L.innerHTML=l.map(zeileHtml).join("");
   LE.hidden=l.length>0;document.getElementById("voverpack").hidden=ART!=="a";
@@ -1713,13 +1891,13 @@ function zeige(fokusId){
   var ges=0,ent=0;V.e.forEach(function(x){var s=soll(x);if(s){ges+=s.n;ent+=Math.min(x.k||0,s.n)}});
   document.getElementById("vosumme").textContent=V.e.length+(V.e.length>1?" Einträge":" Eintrag")+" · entnommen "+ent+" von "+ges+" Einzelproben";
   var of=V.e.filter(function(x){return stand(x).s!=="g"}).length;OF.hidden=!of;OF.textContent=of+" offen →";
-  zeigeFremd();lkInfo();schritte();
+  zeigeFremd();lkInfo();schritte();zeigeLp();
   if(BLATT!=null)zeigeBlatt();
   if(fokusId)oeffne(fokusId);
 }
 function eintrag(el){var v=el.closest(".ve");return v?finde(+v.dataset.id):null}
 function listeStart(){if(!V.e.length)V.listeObjekt=window.asbestkitObjekt()}
-function neu(typ,vorlage){listeStart();V.n=(V.n||0)+1;var x={id:V.n,typ:typ,name:"",k:0};if(typ==="a"){x.p=null;if(vorlage)x.raum=vorlage.raum}else{x.vol="";x.t="";x.d="1,8"}
+function neu(typ,vorlage){lpAus();listeStart();V.n=(V.n||0)+1;var x={id:V.n,typ:typ,name:"",k:0};if(typ==="a"){x.p=null;if(vorlage)x.raum=vorlage.raum}else{x.vol="";x.t="";x.d="1,8"}
   V.e.push(x);ART=V.ansicht=typ;sichere();zeige(x.id)}
 KA.addEventListener("click",function(e){var b=e.target.closest("button[data-art]");if(!b)return;ART=V.ansicht=b.dataset.art;sichere();zeige()});
 NE.addEventListener("click",function(e){var b=e.target.closest("button[data-neu]");if(!b)return;var w=b.dataset.neu;
@@ -1752,6 +1930,7 @@ BL.addEventListener("input",eingabe);
 BL.addEventListener("change",function(e){var t=e.target;if(!t.dataset||!t.dataset.foto)return;var x=eintrag(t);if(x)fotosDazu(x,t.files);try{t.value=""}catch(_){}});
 function klick(e){
   var b=e.target.closest("button");if(!b||!e.currentTarget.contains(b))return;
+  if(b.dataset.lpe){if(!b.disabled)lpTipp(+b.dataset.lpe);return}   /* 1.23.0: Häkchen in der Liste */
   var a=b.dataset.akt;
   if(a==="zu"){schliesse();return}
   var x=eintrag(b);
@@ -1816,21 +1995,28 @@ function uebergabeDaten(){
       foto:fotoText(x),analog:String(x.analog||"").trim(),bemerkung:String(x.bem||"").trim(),
       stufe:x.p,einzelproben:s.n,mischproben:s.mp,entnommen:x.k||0,jeMischprobe:beutel(x,s).km.slice()});
     if(x.matrix)ein[ein.length-1].matrix=x.matrix});   /* 1.18.0: Zusatzfeld nur, wenn gewählt (Fassung 1 bleibt; ältere LabelKit schlagen selbst vor) */   /* 1.15.0: Zusatzfeld, Fassung 1 bleibt (LabelKit ≤ 5.10 übergeht es) */
-  return {format:"asbestkit-probenahme",fassung:1,id:V.uid,erstellt:new Date().toISOString(),app:"AsbestKit "+VERSION,
+  var d={format:"asbestkit-probenahme",fassung:1,id:V.uid,erstellt:new Date().toISOString(),app:"AsbestKit "+VERSION,
     kopf:{projektNr:String(K.nr||"").trim(),objekt:String(K.objekt||"").trim(),datum:deDatum(K.datum),auftraggeber:K.auftraggeber||"",probenehmer:K.probenehmer||"",labor:K.labor||"",
       anlass:K.anlass.slice(),anlassSonstiges:K.anlassSonstiges||"",baujahr:K.baujahr||"",baujahrUnbekannt:!!K.baujahrUnbekannt,schutz:K.schutz.slice(),
       entnahme:K.entnahme.slice(),entnahmeSonstiges:K.entnahmeSonstiges||"",verpackung:K.verpackung.slice(),versiegelt:!!K.versiegelt,lage:K.lage.slice()},
     einheiten:ein};
+  var lps=lpListe();   /* 1.23.0: Zuordnung von Hand als Zusatzfeld (Fassung 1 bleibt), nur wenn es sie gibt */
+  if(lps.length)d.laborproben=lps.map(function(o){var a=[];o.e.forEach(function(x){for(var j=1,m=epAnzahl(x);j<=m;j++)a.push({einheit:x.id,ep:j})});return {nr:o.nr,aus:a}});
+  return d;
 }
 /** Inhalt der Übergabe ohne id/erstellt – zum Vergleich mit der zuletzt übergebenen Datei */
-function uebergabeStand(d){d=d||uebergabeDaten();return JSON.stringify([d.kopf,d.einheiten])}
+function uebergabeStand(d){d=d||uebergabeDaten();var a=[d.kopf,d.einheiten];if(d.laborproben)a.push(d.laborproben);return JSON.stringify(a)}   /* 1.23.0: ohne Zuordnung von Hand wie bisher */
 function lkInfo(){
   var I=document.getElementById("volkinfo");if(!I)return;
   var a=V.e.filter(function(x){return x.typ==="a"}),ok=a.filter(function(x){return x.p}),pn=V.e.length-a.length,t=[];
   var mp=ok.reduce(function(s,x){return s+soll(x).mp},0);
-  var ap=auftragsProben(),nep=ap.filter(function(a){return !a.mp}).length;
-  t.push(ok.length?ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+nep+" Einzelprobe"+(nep>1?"n":"")+" und "+mp+" Mischprobe"+(mp>1?"n":"")+" im Auftrag (untersucht wird je Mischprobe, die Einzelproben werden zurückgestellt).":"Noch keine Asbest-Einheit mit Stufe.");
+  var ap=auftragsProben(),nep=ap.filter(function(a){return !a.mp}).length,lps=lpListe();
+  if(lps.length){var amp=ap.filter(function(a){return a.mp&&!a.lp}).length;   /* 1.23.0 von Hand */
+    t.push(ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+nep+" Einzelprobe"+(nep>1?"n":"")+", "+lps.length+" Laborprobe"+(lps.length>1?"n":"")+" von Hand (Mischprobe am Ende der Liste)"+(amp?" und "+amp+" Mischprobe"+(amp>1?"n":"")+" automatisch je Einheit":"")+" im Auftrag. Die Einzelproben werden zurückgestellt.")}
+  else t.push(ok.length?ok.length+" Asbest-Einheit"+(ok.length>1?"en":"")+" → "+nep+" Einzelprobe"+(nep>1?"n":"")+" und "+mp+" Mischprobe"+(mp>1?"n":"")+" im Auftrag (untersucht wird je Mischprobe, die Einzelproben werden zurückgestellt).":"Noch keine Asbest-Einheit mit Stufe.");
   var AD=document.getElementById("voauftrag");if(AD){AD.hidden=!ap.length;if(ap.length){AD.querySelector("summary").textContent="Proben für den Auftrag ("+ap.length+")";document.getElementById("voauftragliste").innerHTML=auftragZeilen(ap,true)+"<p class='tipp'>So legt LabelKit sie mit „Aus AsbestKit …“ an. Die Nummern vergibt LabelKit (in einem leeren Projekt genau so).</p>"}}
+  var lf=lpFehler(lps);if(lf)t.push(lf.t+" – bitte ändern, so geht die Übergabe nicht.");   /* Codex #28 */
+  var viel=lps.filter(function(o){return o.n>LP_MAX});if(viel.length)t.push("Mehr als "+LP_MAX+" Einzelproben: "+viel.map(function(o){return "Laborprobe "+o.nr+" ("+o.n+")"}).join(", ")+" – üblich sind höchstens "+LP_MAX+" je Mischprobe.");
   if(a.length>ok.length)t.push((a.length-ok.length)+" ohne Stufe werden nicht übergeben.");
   if(pn)t.push("Haufwerke PN 98 kommen in einem späteren Schritt dazu.");
   var nf=0;ok.forEach(function(x){nf+=fotosVon(x).length});
@@ -1847,6 +2033,8 @@ document.getElementById("vodatei").onclick=function(){uebergeben(this,true)};   
 function uebergeben(b,nurDatei){
   if(!b.dataset.t0)b.dataset.t0=b.textContent;function info(m){b.textContent=m;setTimeout(function(){b.textContent=b.dataset.t0},2600)}
   if(gesperrt(info))return;
+  var lf=lpFehler();if(lf){info("Erst Laborprobe "+lf.o.nr+" korrigieren");zeigeLp();   /* Codex #28: nie eine Laborprobe mit verschiedener Matrix übergeben */
+    var K=LPW&&LPW.querySelector("[data-lp='"+lf.o.nr+"']");if(K&&K.scrollIntoView)K.scrollIntoView({block:"center"});return}
   var d=uebergabeDaten();if(!d.einheiten.length){info("Keine Asbest-Einheit mit Stufe");return}
   MERK.forEach(function(k){merke(k,V.kopf[k])});
   var stand0=uebergabeStand(d);
