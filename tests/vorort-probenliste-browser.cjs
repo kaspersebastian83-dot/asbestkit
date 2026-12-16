@@ -7,8 +7,8 @@ const name = process.argv[2] || 'chromium';
 const V0 = {projekt: '99.9003 Musterweg 3', e: [
   {id: 1, typ: 'a', name: 'Wandputz', p: 50, k: 0, raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['intakt'], matrix: 'Putze / Spachtelmassen', foto: '7', bem: 'Teilfläche; "hinten"'},
   {id: 2, typ: 'a', name: '', matrix: 'Fußbodenplatten (Flexplatten)', p: 98, k: 2, km: [2], raum: '1. OG Bad', bindung: 'fest gebunden', zustand: ['beschädigt', 'verdeckt']},
-  {id: 3, typ: 'a', name: 'ohne Stufe', raum: 'KG', bindung: '', zustand: []},
-  {id: 4, typ: 'p', name: 'Haufwerk Hof', vol: '50'}],
+  {id: 3, typ: 'a', name: 'ohne Stufe', raum: 'KG', bindung: '', zustand: [], foto: '12'},
+  {id: 4, typ: 'p', name: 'Haufwerk Hof', vol: '50', k: 4, km: [1, 3]}],
   n: 4, listeObjekt: '99.9003 Musterweg 3',
   kopf: {nr: '99.9003', objekt: 'Musterweg 3', datum: '2026-12-16', auftraggeber: '', probenehmer: 'Abc', labor: 'Testlabor', anlass: [], anlassSonstiges: '', baujahr: '',
     baujahrUnbekannt: false, schutz: [], entnahme: [], entnahmeSonstiges: '', verpackung: [], versiegelt: false, lage: []}};
@@ -83,6 +83,28 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
     assert.match(tx[3], /^Einheit 2\t1\. OG Bad, /);
     assert.doesNotMatch(tx.join('\n'), /Mischprobe|MP \d|Einzelproben|ohne Stufe|Haufwerk/);
     await page.evaluate(() => { navigator.share = async d => { window.__geteilt = await Promise.all(d.files.map(async f => ({name: f.name, type: f.type, text: await f.text()}))); }; });
+
+    // 2e) Chrome am iPhone (CriOS): Liste sofort in neuem Tab öffnen statt Teilen/Download
+    await page.waitForTimeout(2700);
+    await page.evaluate(() => { window.__geteilt = null; window.__offen = null; Object.defineProperty(navigator, 'userAgent', {get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1', configurable: true}); window.open = u => { window.__offen = u; return {}; }; });
+    let dlC = false; const merkC = () => { dlC = true; }; page.on('download', merkC);
+    await knopf.click();
+    assert.match(await page.evaluate(() => window.__offen), /^blob:/); assert.equal(await page.evaluate(() => window.__geteilt), null);
+    assert.match(await page.textContent('#vofotohinweis'), /Chrome am iPhone/);
+    await page.waitForTimeout(400); assert.equal(dlC, false); page.off('download', merkC);
+    await page.evaluate(() => { delete navigator.userAgent; });
+
+    // 2f) ZIP-Sicherung: Liste.txt = Probenliste, Einheiten ohne Stufe und Haufwerke PN 98 in eigener Datei (Codex #27)
+    await page.waitForTimeout(2700);
+    const wz = page.waitForEvent('download', {timeout: 15000}); await page.locator('#vosichern').click(); const dz = await wz;
+    const zp = require('node:child_process').execFileSync('python3', ['-I', '-c', `
+import zipfile,sys,json
+z=zipfile.ZipFile(sys.argv[1]);n=z.namelist()
+print(json.dumps({"n":n,"liste":z.read(n[1]).decode(),"hw":z.read(n[3]).decode() if len(n)>3 else ""}))`, await dz.path()]).toString();
+    const zj = JSON.parse(zp);
+    assert.deepEqual(zj.n, ['99.9003_AsbestKit_Probenahme.json', '99.9003_AsbestKit_Liste.txt', '99.9003_AsbestKit_Probenliste.csv', '99.9003_AsbestKit_Weitere_Eintraege.txt']);
+    assert.match(zj.liste, /^Probenliste /); assert.doesNotMatch(zj.liste, /Mischprobe|Haufwerk/);
+    assert.match(zj.hw, /Haufwerk Hof: PN 98, 50 m³ → \d+ Einzelproben, \d+ Mischproben\/Laborproben, entnommen 4\/\d+ \(MP 1: 1\/\d+, MP 2: 3\/\d+/); assert.match(zj.hw, /Einheit 3: KG, ohne Stufe, Foto 12 – Asbest, Stufe offen \(Fotos: …_E3_Foto_…\)/);
 
     // 3) Objektwechsel offen: keine Probenliste unter fremder Projekt-Nr.
     await page.evaluate(() => { window.__geteilt = null; });
