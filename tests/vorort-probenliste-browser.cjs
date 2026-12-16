@@ -165,11 +165,11 @@ print(json.dumps({"n":n,"liste":z.read(n[1]).decode(),"hw":z.read(n[3]).decode()
 
     // 7) 1.24.0 (Wunsch Dr. S 16.12.2026): Laborproben von Hand stehen in allen Probenlisten – Spalte „Laborprobe“ je Einheit und
     //    am Ende je Laborprobe eine Zeile. Ohne Laborproben (oben) bleibt die Liste, wie sie war.
-    const mitLp = async (lp) => {
+    const mitLp = async (lp, aendern) => {
       const v = JSON.parse(JSON.stringify(V0));
       v.e.push({id: 5, typ: 'a', name: 'Deckenputz', p: 50, k: 0, raum: 'EG Küche', bindung: 'fest gebunden', zustand: ['intakt'], matrix: 'Putze / Spachtelmassen'},
         {id: 6, typ: 'a', name: 'Wandputz', p: 50, k: 0, raum: 'EG Flur', bindung: 'schwach gebunden', zustand: ['beschädigt'], matrix: 'Putze / Spachtelmassen'});
-      v.n = 6; v.lp = lp;
+      v.n = 6; v.lp = lp; if (aendern) aendern(v);
       const c = await browser.newContext({acceptDownloads: true, viewport: {width: 1280, height: 900}, deviceScaleFactor: 1});
       await c.addInitScript(w => { localStorage.setItem('asbestkit-vorort-v1', w); navigator.share = async d => { window.__text = d.text; }; }, JSON.stringify(v));
       const q = await c.newPage(); q.on('pageerror', e => errors.push(e.message));
@@ -203,6 +203,10 @@ print(json.dumps({"liste":z.read(n[1]).decode(),"csv":z.read(n[2]).decode()}))`,
     assert.deepEqual(l2.csv.slice(1).map(l => l.split(';').slice(0, 2)), [['Einheit 1', 'Laborprobe 1'], ['Einheit 2', ''], ['Einheit 4', 'Laborprobe 1'], ['Einheit 5', ''], ['Laborprobe 1', '']]);
     assert.match(l2.csv[5], /^Laborprobe 1;;Mischprobe aus Einheiten 1, 4;intakt;/);
     await l2.c.close();
+    // Codex #31: gleicher Zustand in anderer Reihenfolge angetippt zählt als gleich
+    const l2b = await mitLp([{aus: [1, 5]}], v => { v.e[0].zustand = ['intakt', 'verdeckt']; v.e[4].zustand = ['verdeckt', 'intakt']; });
+    assert.match(l2b.csv[5], /^Laborprobe 1;;Mischprobe aus Einheiten 1, 4;intakt, verdeckt;/);
+    await l2b.c.close();
     // keine Laborprobe: Liste ohne die Spalte
     const l3 = await mitLp([]);
     assert.equal(l3.csv[0], 'Einheit;Probenbezeichnung;Zustand;Matrix (Labor);Probenahmedatum;Foto;Bemerkung'); assert.equal(l3.csv.length, 5);

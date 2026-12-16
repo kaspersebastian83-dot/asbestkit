@@ -2148,7 +2148,7 @@ function probenlisteZeilen(){
     var z=["Einheit "+nummer(x),probenBezeichnung(x),(x.zustand||[]).join(", "),x.matrix||"",dat,fotoText(x),String(x.bem||"").trim()];
     if(lps.length)z.splice(1,0,zu[x.id]?"Laborprobe "+zu[x.id].nr:"");return z});
   /* 1.24.0: am Ende je Laborprobe von Hand eine Zeile (Stand jetzt, wie unter der Liste) */
-  lps.forEach(function(o){r.push(["Laborprobe "+o.nr,"",lpBezeichnung(o),lpGleich(o.e,function(x){return (x.zustand||[]).join(", ")}),lpMatrizes(o.e).join(" / "),dat,"",""])});
+  lps.forEach(function(o){r.push(["Laborprobe "+o.nr,"",lpBezeichnung(o),lpZustand(o.e),lpMatrizes(o.e).join(" / "),dat,"",""])});
   return r;
 }
 /* 1.24.0 (Wunsch Dr. S 16.12.2026: „bei den Probenlisten-Exporten auch immer die aktuellen Laborproben mit dabei“): Gibt es Laborproben von
@@ -2157,6 +2157,8 @@ function probenlisteZeilen(){
    Gilt für „Probenliste (Excel)“, „Liste teilen / kopieren“ und Liste.txt / Probenliste.csv in der ZIP-Sicherung (alle über probenlisteZeilen). */
 function probenlisteKopf(){var k=["Einheit","Probenbezeichnung","Zustand","Matrix (Labor)","Probenahmedatum","Foto","Bemerkung"];if(vonHand())k.splice(1,0,"Laborprobe");return k}
 function lpGleich(es,f){var w=[];es.forEach(function(x){var v=String(f(x)||"");if(w.indexOf(v)<0)w.push(v)});return w.length===1?w[0]:""}
+/* gleicher Zustand unabhängig von der Reihenfolge des Antippens (Codex #31); ausgegeben wie bei der ersten Einheit */
+function lpZustand(es){return lpGleich(es,function(x){return (x.zustand||[]).slice().sort().join("|")||" "})?(es[0].zustand||[]).join(", "):""}
 function lpBezeichnung(o){return "Mischprobe aus Einheit"+(o.e.length>1?"en ":" ")+lpNamen(o.e)}   /* Dr. S 16.12.2026: „Mischprobe aus Einheiten reicht“ – Räume und Bauteile stehen in den Zeilen der Einheiten */
 function probenlisteCsv(){
   var z=[probenlisteKopf()].concat(probenlisteZeilen());
