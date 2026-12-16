@@ -70,7 +70,7 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
 import zipfile,json,sys
 z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None
 n=z.namelist();d=json.loads(z.read(n[0]).decode());t=z.read(n[1]).decode()
-print(json.dumps({"n":n,"format":d["format"],"fassung":d["fassung"],"fotos":[e["foto"] for e in d["einheiten"]],"txt":"Wandputz" in t,"jpg":[z.read(x)[:2].hex() for x in n[3:]]}))`, ziel]).toString();
+print(json.dumps({"n":n,"format":d["format"],"fassung":d["fassung"],"fotos":[e["foto"] for e in d["einheiten"]],"txt":"Wandputz" in t and "Mischprobe" not in t and t.startswith("Probenliste"),"jpg":[z.read(x)[:2].hex() for x in n[3:]]}))`, ziel]).toString();
     const z = JSON.parse(py);
     const uid5 = (await V()).uid.slice(-5);
     assert.deepEqual(z.n, ['99.9002_AsbestKit_Probenahme.json', '99.9002_AsbestKit_Liste.txt', '99.9002_AsbestKit_Probenliste.csv',
