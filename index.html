@@ -1411,7 +1411,7 @@ document.getElementById("voprojekte").addEventListener("click",function(e){var b
   else if(b.dataset.weg){try{localStorage.removeItem(b.dataset.weg)}catch(_){}zeigeFremd()}});
 /* Umschalter Fotos | Asbest */
 window.asbestkitWechsel={
-  ortDa:function(){zeigeNeu()},nr:function(){return nrVon(V)},laeuft:function(){return NIMMT_FOTO>0},gesichert:allesGesichert,
+  ortDa:function(){zeigeNeu()},liste:function(){return V.lid+"|"+(V.e.length?V.e[0].id:"")},nr:function(){return nrVon(V)},laeuft:function(){return NIMMT_FOTO>0},gesichert:allesGesichert,
   hinweis:function(nr){var h=offenerName()||nrVon(V),n=V.e.length,m=mengeText(V,null);
     if(h)return "Hier ist es "+h+(n?" ("+m+", bleibt gespeichert)":"")+".";
     return n?"Hier: "+m+" ohne Projekt-Nr. "+(listeZuNr(nr)?"Das bleibt gespeichert.":"Mit „Ja“ gilt dafür diese Nummer."):""},
@@ -2604,7 +2604,7 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.s
 <!-- VORORT-WECHSEL – Umschalter „Fotos | Asbest“ (Wunsch Dr. S 22.12.2026). Dieser Block steht gleich in AsbestKit/index.html und FotoKit/vorort.html:
      hier ändern heißt dort mitändern. Beide Apps bleiben eigene Seiten mit eigenem Speicher. Gemeinsam ist nur localStorage „spektron-vorort“
      = { app: zuletzt benutzte App, nr: Projekt-Nr. beim Umschalten (nur bis zur Ankunft), nein: Nummern-Paar, für das „Nein“ gewählt wurde,
-         ort: { app, nr, raum, ab, zeit } = wo zuletzt gearbeitet wurde, siehe vorortOrt }. -->
+         ort: { app, nr, liste, raum, ab, zeit } = wo zuletzt gearbeitet wurde, siehe vorortOrt }. -->
 <style>
 .sw{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.28);border-radius:12px;padding:4px}
 .sw a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:9px;color:#fff;font-size:17px;font-weight:700;text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -2620,7 +2620,7 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.s
 </style>
 <script>
 /* app = { ich: 'fotos'|'asbest', kopf: Kopfband, frageIn: Element, nr(): offene Projekt-Nr., hinweis(nr): Satz zur Liste hier, oeffnen(nr), laeuft(): speichert gerade ein Foto,
-   gesichert(): alles liegt auf dem Handy, sonst Meldung zeigen und false, ortDa(): bei der Ankunft gibt es einen Raum-Vorschlag (freiwillig) } */
+   gesichert(): alles liegt auf dem Handy, sonst Meldung zeigen und false, liste(): Kennung der offenen Liste, ortDa(): bei der Ankunft gibt es einen Raum-Vorschlag (freiwillig) } */
 function vorortWechsel(app){
   const KEY = 'spektron-vorort', ICH = app.ich, ANDERE = ICH === 'fotos' ? 'asbest' : 'fotos';
   const APPS = {
@@ -2636,7 +2636,8 @@ function vorortWechsel(app){
   /* Raum mitnehmen (Wunsch Dr. S 22.12.2026): hier() merkt sich, wo in dieser App zuletzt gearbeitet wurde, dort() liefert den Ort aus der anderen App –
      nur im selben Projekt, nur am selben Tag und nur, bis hier selbst ein Raum gewählt wird. Er wird immer nur vorgeschlagen, nie still eingetragen. */
   window.vorortOrt = {
-    hier(raum, ab){ merke({ ort: { app: ICH, nr: app.nr(), raum, ab: ab || '', zeit: Date.now() } }); },
+    hier(raum, ab){ const alt = lies().ort || null; merke({ ort: { app: ICH, nr: app.nr(), liste: app.liste(), raum, ab: ab || '', zeit: Date.now() } }); return alt; },
+    zurueck(alt){ merke({ ort: alt }); },   // für „Rückgängig“: alt = was hier() geliefert hat
     dort(){ const o = lies().ort; return o && o.app === ANDERE && o.raum && o.nr === app.nr() && Date.now() - o.zeit < 432e5 ? o : null; }
   };
   const ortZeigen = () => { if (app.ortDa && window.vorortOrt.dort()) app.ortDa(); };
@@ -2656,7 +2657,7 @@ function vorortWechsel(app){
     wennFertig(a, () => {
       if (!app.gesichert()){ unterwegs = false; return; }   // Speicher voll: die letzten Eingaben stehen nur im Arbeitsspeicher und wären nach dem Wechsel weg. Die App zeigt die Meldung.
       const nr = app.nr(), ort = lies().ort; merke({ nr: nrOk(nr) ? nr : '' });
-      if (ort && ort.app === ICH && !ort.nr) merke({ ort: Object.assign(ort, { nr }) });   // die Projekt-Nr. kam erst nach dem Raum dazu
+      if (ort && ort.app === ICH && !ort.nr) merke({ ort: ort.liste === app.liste() ? Object.assign(ort, { nr }) : null });   // die Projekt-Nr. kam erst nach dem Raum dazu; ist inzwischen eine andere Liste offen, gehört er nicht zu dieser Nummer (Codex #34)
       merkeTab('sw-y-' + ICH, scrollY); merkeTab('sw-da', '1');
       location.replace(a.href);   // replace: „Zurück“ springt nicht zwischen den Apps hin und her
     });
@@ -2687,7 +2688,7 @@ function vorortWechsel(app){
 </script>
 <!-- /VORORT-WECHSEL -->
 <script>
-vorortWechsel({ich:"asbest",kopf:document.querySelector(".band"),frageIn:document.getElementById("haupt"),nr:asbestkitWechsel.nr,hinweis:asbestkitWechsel.hinweis,oeffnen:asbestkitWechsel.oeffnen,laeuft:asbestkitWechsel.laeuft,gesichert:asbestkitWechsel.gesichert,ortDa:asbestkitWechsel.ortDa});
+vorortWechsel({ich:"asbest",kopf:document.querySelector(".band"),frageIn:document.getElementById("haupt"),nr:asbestkitWechsel.nr,hinweis:asbestkitWechsel.hinweis,oeffnen:asbestkitWechsel.oeffnen,laeuft:asbestkitWechsel.laeuft,gesichert:asbestkitWechsel.gesichert,ortDa:asbestkitWechsel.ortDa,liste:asbestkitWechsel.liste});
 </script>
 </body>
 </html>
