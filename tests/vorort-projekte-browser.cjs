@@ -113,6 +113,24 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await tippe(d, '#vonr', ''); await d.evaluate(() => { asbestkitWechsel.oeffnen('99.9001'); }); assert.equal((await V(d)).projekt, '99.9001 Musterweg 1'); assert.equal(await d.locator('#vofremd').isVisible(), false); assert.equal((await ab(d)).length, 0);
     await tippe(d, '#vonr', ''); await Promise.all([d.waitForEvent('load'), d.evaluate(() => { asbestkitWechsel.oeffnen('99.9008'); })]); await d.locator('#voproben').waitFor();
     assert.equal((await V(d)).e.length, 0); assert.equal((await ab(d))[0].v.projekt, '99.9001 Musterweg 1');
+    // 11) Einträge noch 99.9001, oben und Häkchen schon 99.9002: Wechsel zu einem dritten Projekt mit eigener Checkliste verliert die Häkchen von 99.9002 nicht (Codex #33)
+    const H2 = {typ: HAKEN.typ, objekt: '99.9002 Musterweg 2', s: {w: Object.assign({}, HAKEN.s.w), i: {}, k: {}}}, H3 = Object.assign({}, HAKEN, {objekt: '99.9003 Musterweg 3'});
+    const leer = (nr, o) => ({projekt: nr + ' ' + o, listeObjekt: nr + ' ' + o, e: [], n: 0, kopf: Object.assign({}, ALT.kopf, {nr, objekt: o}), verlauf: {}});
+    for (const fall of ['eigene', 'vorhandene', 'neu', 'selbst']) {
+      const f = await neu(ALT, HAKEN);
+      await f.evaluate(([ck, pk, h2, h3, l2, l3, fall]) => { const z = '2026-01-02T10:00:00.000Z';
+        localStorage.setItem(pk + 'l-3', JSON.stringify({v: Object.assign(l3, {lid: 'l-3'}), c: h3, zeit: z}));
+        if (fall === 'vorhandene' || fall === 'selbst') localStorage.setItem(pk + 'l-2', JSON.stringify({v: Object.assign(l2, {lid: 'l-2'}), c: null, zeit: z}));
+        localStorage.setItem(ck, JSON.stringify(h2)); }, [CK, PK, H2, H3, leer('99.9002', 'Musterweg 2'), leer('99.9003', 'Musterweg 3'), fall]);
+      await f.reload(); await f.locator('#voproben').waitFor(); await tippe(f, '#vonr', '99.9002'); await tippe(f, '#voobjekt', 'Musterweg 2');
+      const ziel = {neu: '99.9007', selbst: '99.9002'}[fall] || '99.9003';
+      await Promise.all([f.waitForEvent('load'), f.evaluate(z => { asbestkitWechsel.oeffnen(z); }, ziel)]); await f.locator('#voproben').waitFor();
+      l = await ab(f); const von = n => l.filter(x => x.v.projekt.startsWith(n));
+      assert.equal((await V(f)).kopf.nr, ziel, fall); assert.equal(von('99.9001').length, 1); assert.equal(von('99.9001')[0].v.e.length, 2);
+      if (fall === 'selbst') { assert.equal(von('99.9002').length, 0); assert.deepEqual((await C(f)).s, H2.s); }
+      else { assert.equal(von('99.9002').length, 1, fall); assert.deepEqual(von('99.9002')[0].c, H2); assert.deepEqual((await C(f)).s.w, fall === 'neu' ? {} : H3.s.w); }
+      await f.context().close();
+    }
     const br = await d.evaluate(() => document.documentElement.scrollWidth); assert.ok(br <= 390, 'kein waagerechtes Scrollen: ' + br);
     assert.deepEqual(errors, []);
     console.log(`vorort-projekte-browser (${name}): OK`);

@@ -1363,19 +1363,29 @@ function wechsle(ziel){
   if(WECHSELT)return;if(NIMMT_FOTO){setTimeout(function(){wechsle(ziel)},200);return}
   if(window.asbestkitAndereListe())return;
   if(!allesGesichert())return;
-  var v0,c0,c=checkliste(),jetzt=window.asbestkitObjekt(),alt=JSON.parse(JSON.stringify(V)),neu,cNeu=null,ab=PKEY+V.lid,altName=offenerName();
+  var c=checkliste(),jetzt=window.asbestkitObjekt(),alt=JSON.parse(JSON.stringify(V)),neu,cNeu=null,cOben=null,ab=PKEY+V.lid,altName=offenerName();
   if(altName){var m=nameTeilen(altName);alt.kopf.nr=m.nr;alt.kopf.objekt=m.objekt;alt.projekt=alt.listeObjekt=altName;
-    if(haken(c)&&jetzt&&String(c.objekt||"")===jetzt){cNeu=c;c=null}}   /* Häkchen wurden schon für das neue Objekt gesetzt */
-  if(ziel.key){var p=null;try{p=JSON.parse(localStorage.getItem(ziel.key))}catch(e){}if(!p||!p.v){zeigeProjekte();return}neu=p.v;neu.lid=ziel.key.slice(PKEY.length);if(haken(p.c)||!cNeu)cNeu=p.c||null}
+    if(haken(c)&&jetzt&&String(c.objekt||"")===jetzt){cOben=c;c=null}}   /* Häkchen wurden schon für das Objekt gesetzt, das jetzt oben steht */
+  if(ziel.key){var p=null;try{p=JSON.parse(localStorage.getItem(ziel.key))}catch(e){}if(!p||!p.v){zeigeProjekte();return}neu=p.v;neu.lid=ziel.key.slice(PKEY.length);cNeu=p.c||null}
   else{var k=leererKopf(V.kopf);k.nr=ziel.nr||"";k.objekt=ziel.objekt||"";neu={projekt:(k.nr+" "+k.objekt).trim(),e:[],n:0,kopf:k,verlauf:V.verlauf||{},lid:neueLid()};neu.listeObjekt=neu.projekt}
+  /* Diese Häkchen gehen mit, wenn genau dieses Objekt aufgeht und dort noch keine sind. Sonst kommen sie zur abgelegten Liste ihres Objekts oder bekommen eine eigene (Codex #33) */
+  var schreib=[],da,ko;
+  if(cOben){var nrOben=nrVon(V);
+    if(!haken(cNeu)&&(nrOben?nrVon(neu)===nrOben:String(neu.projekt||"")===jetzt)){cNeu=cOben;cNeu.objekt=neu.projekt}
+    else{da=geparkt().filter(function(q){return q.key!==ziel.key&&!haken(q.c)&&(nrOben?nrVon(q.v)===nrOben:String(q.v.projekt||"")===jetzt)})[0];
+      if(da){cOben.objekt=da.v.projekt;schreib.push([da.key,{v:da.v,c:cOben,zeit:da.zeit}])}
+      else{ko=leererKopf(V.kopf);ko.nr=V.kopf.nr;ko.objekt=V.kopf.objekt;var lo=neueLid();
+        schreib.push([PKEY+lo,{v:{projekt:jetzt,listeObjekt:jetzt,e:[],n:0,kopf:ko,verlauf:V.verlauf||{},lid:lo},c:cOben,zeit:new Date().toISOString()}])}}}
   if(!cNeu)cNeu={typ:"",objekt:neu.projekt||"",s:{w:{},i:{},k:{}}};
   var ak=alt.kopf,behalten=alt.e.length||haken(c)||(nrVon(alt)!==nrVon(neu)&&(ak.objekt||ak.auftraggeber||ak.baujahr||(ak.anlass||[]).length||(ak.lage||[]).length));
+  if(behalten)schreib.push([ab,{v:alt,c:c,zeit:new Date().toISOString()}]);
+  schreib.push([VKEY,neu],[CKEY_,cNeu]);
   try{
-    v0=localStorage.getItem(VKEY);c0=localStorage.getItem(CKEY_);
-    if(behalten)localStorage.setItem(ab,JSON.stringify({v:alt,c:c,zeit:new Date().toISOString()}));
-    localStorage.setItem(VKEY,JSON.stringify(neu));localStorage.setItem(CKEY_,JSON.stringify(cNeu));
+    schreib.forEach(function(w){w[2]=localStorage.getItem(w[0])});
+    schreib.forEach(function(w){localStorage.setItem(w[0],JSON.stringify(w[1]))});
   }catch(e){   /* Speicher voll: alles wie vorher */
-    try{localStorage.removeItem(ab);if(v0!=null)localStorage.setItem(VKEY,v0);if(c0!=null)localStorage.setItem(CKEY_,c0)}catch(_){}
+    schreib.forEach(function(w){if(w[2]==null)try{localStorage.removeItem(w[0])}catch(_){}});
+    schreib.forEach(function(w){try{if(w[2]!=null&&localStorage.getItem(w[0])!==w[2])localStorage.setItem(w[0],w[2])}catch(_){}});
     wechselMeldung("Projekt wechseln ging nicht – ist der Speicher voll? Es ist nichts verloren, diese Liste bleibt offen. Bitte unten „Sichern (ZIP)“ antippen und Platz schaffen.");return}
   WECHSELT=true;try{if(ziel.key)localStorage.removeItem(ziel.key);sessionStorage.removeItem("sw-y-asbest")}catch(e){}
   location.reload();
