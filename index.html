@@ -1296,7 +1296,7 @@ var L=document.getElementById("voliste"),PN=document.getElementById("vonr"),PO=d
 PN.value=V.kopf.nr||"";PO.value=V.kopf.objekt||"";
 /* 1.16.1: Die Zahlentastatur (inputmode decimal) zeigt auf deutschen Handys nur das Komma – in der Projekt-Nr. wird daraus der Punkt (26,0999 → 26.0999) */
 function nrPunkt(){if(PN.value.indexOf(",")<0)return;var c=PN.selectionStart;PN.value=PN.value.replace(/,/g,".");try{if(c!=null)PN.setSelectionRange(c,c)}catch(e){}}
-function kopfEingabe(){nrPunkt();V.kopf.nr=PN.value;V.kopf.objekt=PO.value;V.projekt=projektText();sichere();schritte()}
+function kopfEingabe(){nrPunkt();V.kopf.nr=PN.value;V.kopf.objekt=PO.value;V.projekt=projektText();sichere();lkInfo();schritte()}
 PN.oninput=kopfEingabe;PO.oninput=kopfEingabe;
 PN.onchange=PO.onchange=function(){kopfEingabe();listeObjektPruefen();objektGeaendert()};
 /* Objekt, zu dem Vor-Ort-Liste und Checkliste gehören (1.6.1) */
@@ -1541,8 +1541,9 @@ PF.addEventListener("click",function(e){
 kuerzelDatalist();
 zeigeKopf();
 /* 1.12.0: Schritt ② (Datum, Probenehmer, Labor) nach jeder Änderung im Protokollkopf neu bewerten */
-PF.addEventListener("input",function(){schritte()});
-PF.addEventListener("click",function(){setTimeout(schritte,0)});
+/* lkInfo: „seitdem geändert – bitte neu sichern“ gilt auch fürs Protokoll (Codex #35) */
+PF.addEventListener("input",function(){lkInfo();schritte()});
+PF.addEventListener("click",function(){setTimeout(function(){lkInfo();schritte()},0)});
 
 function soll(x){
   if(x.typ==="a")return x.p?{n:STANDARD[x.p],mp:Math.ceil(STANDARD[x.p]/5)}:null;
