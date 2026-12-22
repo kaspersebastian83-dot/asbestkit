@@ -56,7 +56,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.28.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.28.1</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -677,6 +677,7 @@ details.card summary{cursor:pointer;font-weight:600}
   <div class="card nichtdruck">
     <h2>Gefährdungsbeurteilung Probenahme</h2>
     <p>Vorlage für die Gefährdungsbeurteilung vor der Probenahme an asbestverdächtigen Materialien. Die Büro-Grundvorlage ist vorausgefüllt. Ergänze je Objekt die Kopfdaten, hake an, was zutrifft, und passe die Maßnahmen an. Danach drucken oder als PDF speichern und unterschreiben.</p>
+    <div id="gbfremd" class="fb warn" role="status" style="margin-bottom:10px" hidden></div>
     <div class="leiste">
       <button class="btn" id="gbdruck">Drucken / als PDF speichern</button>
       <button class="btn ghost" id="gbneu">Neue Beurteilung</button>
@@ -1198,8 +1199,27 @@ function stand(){
   if(!D.risiko)h.push("Risikobereich nach TRGS 519 einstufen");
   else if(!String(D.risikogrund||"").trim())h.push("Einstufung begründen");
   if(D.risiko==="hoch")h.push("Hohes Risiko: Probenahme nur mit zugelassenem Betrieb und entsprechender Qualifikation, Beurteilung fachkundig erweitern");
+  pruefeNr();
   document.getElementById("gbhinweis").textContent=h.length?"Noch offen: "+h.join(" · "):"";
 }
+/* 1.28.1 (Rückmeldung Dr. S 22.12.2026): Die Beurteilung gibt es nur einmal je Gerät, sie wechselt nicht mit dem Projekt. Steht darin eine andere
+   Projekt-Nr. als im offenen Projekt, warnt der Kasten, und Drucken fragt einmal nach. Umbenannt wird nichts. Fehlt eine der Nummern, gibt es nichts zu vergleichen. */
+function fremdeNr(){
+  var offen=window.asbestkitNr?window.asbestkitNr():"",gb=String(D.projekt||"").trim();
+  if(!offen||!gb)return "";
+  return gb.replace(/(\d),(?=\d)/g,"$1.").split(/[\s,;()]+/).indexOf(offen)>=0?"":gb;   /* „99.9001 Musterweg 1“ im Nummernfeld ist dasselbe Projekt */
+}
+var DRUCK=document.getElementById("gbdruck"),DRUCKTEXT=DRUCK.textContent,DRUCKFRAGE="";
+function druckFrage(nr){DRUCKFRAGE=nr;DRUCK.textContent=nr?"Beurteilung für "+nr+" drucken? Nochmal tippen":DRUCKTEXT}
+function pruefeNr(){
+  var nr=fremdeNr(),K=document.getElementById("gbfremd"),t="";
+  if(DRUCKFRAGE&&DRUCKFRAGE!==nr)druckFrage("");
+  if(nr)t="Diese Beurteilung ist für "+[nr,String(D.objekt||"").trim()].filter(Boolean).join(" ")+". Offen ist gerade das Projekt "+window.asbestkitObjekt()+". Wird sie noch gebraucht, bitte erst als PDF speichern. Danach „Neue Beurteilung“ wählen.";
+  if(K.textContent!==t)K.textContent=t;
+  K.hidden=!t;
+}
+window.asbestkitGbPruefen=pruefeNr;
+window.addEventListener("asbestkit-objekt",pruefeNr);
 function sichere(){try{localStorage.setItem(GKEY,JSON.stringify(D))}catch(e){}}
 F.addEventListener("input",function(e){
   var t=e.target,k=t.dataset&&t.dataset.gb;if(!k)return;
@@ -1211,7 +1231,11 @@ F.addEventListener("input",function(e){
 });
 function hoehe(){F.querySelectorAll("textarea").forEach(function(t){t.style.height="auto";t.style.height=(t.scrollHeight+2)+"px"})}
 window.addEventListener("beforeprint",hoehe);
-document.getElementById("gbdruck").onclick=function(){hoehe();window.print()};
+DRUCK.onclick=function(){
+  pruefeNr();var nr=fremdeNr();
+  if(nr&&DRUCKFRAGE!==nr){druckFrage(nr);return}
+  druckFrage("");hoehe();window.print();
+};
 document.getElementById("gbneu").onclick=function(){
   var b=this;
   if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich leeren? Nochmal klicken";setTimeout(function(){b.dataset.sicher="";b.textContent="Neue Beurteilung"},4000);return}
@@ -1221,7 +1245,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.28.0";
+var VERSION="1.28.1";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1301,6 +1325,7 @@ PN.oninput=kopfEingabe;PO.oninput=kopfEingabe;
 PN.onchange=PO.onchange=function(){kopfEingabe();listeObjektPruefen();objektGeaendert()};
 /* Objekt, zu dem Vor-Ort-Liste und Checkliste gehören (1.6.1) */
 window.asbestkitObjekt=function(){return String(V.projekt||"").trim()};
+window.asbestkitNr=function(){return nrVon(V)};
 function objektGeaendert(){try{window.dispatchEvent(new Event("asbestkit-objekt"))}catch(e){}}
 /* 1.7.0: auch die Einträge der Liste gehören zu einem Objekt. Geprüft beim Verlassen des Feldes, nicht bei jedem Tastendruck. */
 function listeObjektPruefen(){
@@ -2579,6 +2604,7 @@ function tab(name){
     document.getElementById("tab-"+t).hidden=t!==name;
     var b=document.querySelector(".tabs [data-tab='"+t+"']");b.setAttribute("aria-selected",t===name);b.tabIndex=t===name?0:-1;
   });
+  if(name==="gb")window.asbestkitGbPruefen();
   try{localStorage.setItem("asbestkit-tab",name)}catch(e){}
 }
 var TABS=["vorort","rechner","cl","gb","merkblatt","faelle"];   /* Reihenfolge wie die Reiter (Pfeiltasten) */
