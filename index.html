@@ -1722,7 +1722,7 @@ function raumTeile(r){r=String(r||"").trim();
   return {gs:"",rm:r}}
 /* 1.27.0 (Wunsch Dr. S 22.12.2026): der Raum, in dem zuletzt fotografiert wurde, als Vorschlag; umgekehrt merkt sich die Foto-App den Raum der neuesten Einheit */
 function ortVonFotos(){var o=window.vorortOrt&&window.vorortOrt.dort();return o?o.raum+(o.ab?", "+o.ab:""):""}
-function ortMerken(x){var l=vonArt("a"),r=x&&String(x.raum||"").trim();if(r&&window.vorortOrt&&x===l[l.length-1])window.vorortOrt.hier(r)}
+function ortMerken(x){var l=vonArt("a"),r=x&&String(x.raum||"").trim();if(!window.vorortOrt||!x||x!==l[l.length-1])return;if(r)window.vorortOrt.hier(r);else if(!ortVonFotos())window.vorortOrt.zurueck(null)}
 function raeumeDerListe(x){var r=[];for(var i=V.e.length-1;i>=0;i--){var y=V.e[i];var w=String(y.raum||"").trim();if(y!==x&&w&&r.indexOf(w)<0)r.push(w)}return r.slice(0,6)}
 function naechstesFoto(x){var m=0;V.e.forEach(function(y){if(y===x)return;var n=parseInt(String(y.foto||"").replace(/\D+/g," ").trim().split(" ").pop(),10);if(n>m)m=n});return m?m+1:0}
 function analogListe(t){return String(t||"").split(",").map(function(s){return s.trim()}).filter(Boolean)}
@@ -2026,7 +2026,7 @@ function zeige(fokusId){
 function eintrag(el){var v=el.closest(".ve");return v?finde(+v.dataset.id):null}
 function listeStart(){if(!V.e.length)V.listeObjekt=window.asbestkitObjekt()}
 function neu(typ,vorlage){lpAus();listeStart();V.n=(V.n||0)+1;var x={id:V.n,typ:typ,name:"",k:0};if(typ==="a"){x.p=null;if(vorlage)x.raum=vorlage.raum}else{x.vol="";x.t="";x.d="1,8"}
-  V.e.push(x);ART=V.ansicht=typ;sichere();ortMerken(x);zeige(x.id)}
+  V.e.push(x);ART=V.ansicht=typ;sichere();if(x.raum)ortMerken(x);zeige(x.id)}
 KA.addEventListener("click",function(e){var b=e.target.closest("button[data-art]");if(!b)return;ART=V.ansicht=b.dataset.art;sichere();zeige()});
 NE.addEventListener("click",function(e){var b=e.target.closest("button[data-neu]");if(!b)return;var w=b.dataset.neu;
   if(w==="ort"){neu("a",{raum:ortVonFotos()});return}
@@ -2634,11 +2634,11 @@ function vorortWechsel(app){
   const merkeTab = (k, v) => { try{ sessionStorage.setItem(k, v); }catch(e){} };
   const nrOk = s => /^\d{2}\.\d{2,6}$/.test(s);
   /* Raum mitnehmen (Wunsch Dr. S 22.12.2026): hier() merkt sich, wo in dieser App zuletzt gearbeitet wurde, dort() liefert den Ort aus der anderen App –
-     nur im selben Projekt, nur am selben Tag und nur, bis hier selbst ein Raum gewählt wird. Er wird immer nur vorgeschlagen, nie still eingetragen. */
+     nur bei gleicher Projekt-Nr. (ohne Nummer weiß niemand, ob es dasselbe Projekt ist), höchstens 12 Stunden lang und nur, bis hier selbst ein Raum gewählt wird. Er wird immer nur vorgeschlagen, nie still eingetragen. */
   window.vorortOrt = {
     hier(raum, ab){ const alt = lies().ort || null; merke({ ort: { app: ICH, nr: app.nr(), liste: app.liste(), raum, ab: ab || '', zeit: Date.now() } }); return alt; },
-    zurueck(alt){ merke({ ort: alt }); },   // für „Rückgängig“: alt = was hier() geliefert hat
-    dort(){ const o = lies().ort; return o && o.app === ANDERE && o.raum && o.nr === app.nr() && Date.now() - o.zeit < 432e5 ? o : null; }
+    zurueck(alt){ merke({ ort: alt }); },   // für „Rückgängig“: alt = was hier() geliefert hat; null = kein Vorschlag mehr
+    dort(){ const o = lies().ort; return o && o.app === ANDERE && o.raum && nrOk(o.nr) && o.nr === app.nr() && Date.now() - o.zeit < 432e5 ? o : null; }
   };
   const ortZeigen = () => { if (app.ortDa && window.vorortOrt.dort()) app.ortDa(); };
   const nav = document.createElement('nav'); nav.className = 'sw'; nav.setAttribute('aria-label', 'App wechseln');
