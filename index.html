@@ -56,7 +56,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.26.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.27.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -1220,7 +1220,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.26.0";
+var VERSION="1.27.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1411,7 +1411,7 @@ document.getElementById("voprojekte").addEventListener("click",function(e){var b
   else if(b.dataset.weg){try{localStorage.removeItem(b.dataset.weg)}catch(_){}zeigeFremd()}});
 /* Umschalter Fotos | Asbest */
 window.asbestkitWechsel={
-  nr:function(){return nrVon(V)},laeuft:function(){return NIMMT_FOTO>0},gesichert:allesGesichert,
+  ortDa:function(){zeigeNeu()},nr:function(){return nrVon(V)},laeuft:function(){return NIMMT_FOTO>0},gesichert:allesGesichert,
   hinweis:function(nr){var h=offenerName()||nrVon(V),n=V.e.length,m=mengeText(V,null);
     if(h)return "Hier ist es "+h+(n?" ("+m+", bleibt gespeichert)":"")+".";
     return n?"Hier: "+m+" ohne Projekt-Nr. "+(listeZuNr(nr)?"Das bleibt gespeichert.":"Mit „Ja“ gilt dafür diese Nummer."):""},
@@ -1714,11 +1714,15 @@ LPL.addEventListener("click",function(e){
   if(a==="zu"){lpAus();zeige();return}
 });
 var GESCHOSS=["KG","EG","1. OG","2. OG","3. OG","DG","außen"],
+    GESCHOSS_ALLE=["KG","EG","1. OG","2. OG","3. OG","4. OG","5. OG","6. OG","7. OG","DG","außen"],   /* wie FotoKit Vor Ort; die Knöpfe über dem 3. OG erscheinen nur, wenn der Raum dort liegt */
     RAUM=["Flur","Treppenhaus","Küche","Bad","WC","Wohnen","Schlafen","Kinderzimmer","Abstellraum","Heizung","Technik","Dachboden","Fassade","Dach","Halle","Büro"],
     BEM=["unter Belag","mehrschichtig","verdeckt","schwer zugänglich","durchfeuchtet","nur Teilfläche beprobt"];
 function raumTeile(r){r=String(r||"").trim();
-  for(var i=0;i<GESCHOSS.length;i++){var g=GESCHOSS[i];if(r===g)return {gs:g,rm:""};if(r.indexOf(g+" ")===0)return {gs:g,rm:r.slice(g.length+1).trim()}}
+  for(var i=0;i<GESCHOSS_ALLE.length;i++){var g=GESCHOSS_ALLE[i];if(r===g)return {gs:g,rm:""};if(r.indexOf(g+" ")===0)return {gs:g,rm:r.slice(g.length+1).trim()}}
   return {gs:"",rm:r}}
+/* 1.27.0 (Wunsch Dr. S 22.12.2026): der Raum, in dem zuletzt fotografiert wurde, als Vorschlag; umgekehrt merkt sich die Foto-App den Raum der neuesten Einheit */
+function ortVonFotos(){var o=window.vorortOrt&&window.vorortOrt.dort();return o?o.raum+(o.ab?", "+o.ab:""):""}
+function ortMerken(x){var l=vonArt("a"),r=x&&String(x.raum||"").trim();if(r&&window.vorortOrt&&x===l[l.length-1])window.vorortOrt.hier(r)}
 function raeumeDerListe(x){var r=[];for(var i=V.e.length-1;i>=0;i--){var y=V.e[i];var w=String(y.raum||"").trim();if(y!==x&&w&&r.indexOf(w)<0)r.push(w)}return r.slice(0,6)}
 function naechstesFoto(x){var m=0;V.e.forEach(function(y){if(y===x)return;var n=parseInt(String(y.foto||"").replace(/\D+/g," ").trim().split(" ").pop(),10);if(n>m)m=n});return m?m+1:0}
 function analogListe(t){return String(t||"").split(",").map(function(s){return s.trim()}).filter(Boolean)}
@@ -1891,11 +1895,11 @@ function blattHtml(x){
         +"<button type='button' class='ak-fx' data-fweg='"+nr+"' aria-label='Foto "+nr+" löschen'><span>✕</span></button></div>"}).join("")+"</div>":"")
       +"<label class='ak-galerie'><input type='file' class='ak-datei' accept='image/*' multiple data-foto='galerie'>oder aus der Galerie wählen</label>"
       +"<div class='tipp'>"+(fl0.length?"Im Protokoll steht die Foto-Nr. "+fl0.join(", ")+" von selbst. ":"z. B. Übersicht und Entnahmestelle. ")+"Fotos bleiben nur auf diesem Gerät, bis sie mit „An LabelKit →“ geteilt werden.</div></div>";
-    var rt=raumTeile(x.raum),andere=raeumeDerListe(x);
+    var rt=raumTeile(x.raum),vf=ortVonFotos(),andere=raeumeDerListe(x);if(vf)andere=[vf].concat(andere.filter(function(r){return r!==vf}));
     /* häufige Räume zuerst, der Rest hinter „mehr …“ (sonst schiebt die Raumliste am Handy alles nach unten) */
     var alle=RAUM_ALLE||(rt.rm&&RAUM_KURZ.indexOf(rt.rm)<0&&RAUM.indexOf(rt.rm)>=0),rl=alle?RAUM_KURZ.concat(RAUM.filter(function(r){return RAUM_KURZ.indexOf(r)<0})):RAUM_KURZ;
     var rh=vsHtml("data-urm","raum",rl,rt.rm);if(!alle)rh=rh.replace(/<\/div>$/,"<button type='button' data-rmehr='1' aria-expanded='false'>mehr …</button></div>");
-    h+=feldF("Raum / Ort",inp("raum","antippen oder tippen","","Raum / Ort")+vsHtml("data-ug","raum",andere,x.raum,"wie:")+vsHtml("data-ugs","raum",GESCHOSS,rt.gs)+rh,"Raum");
+    h+=feldF("Raum / Ort",inp("raum","antippen oder tippen","","Raum / Ort")+vsHtml("data-ug","raum",andere,x.raum,"wie:")+vsHtml("data-ugs","raum",GESCHOSS_ALLE.filter(function(g){return g===rt.gs||GESCHOSS.indexOf(g)>=0}),rt.gs)+rh,"Raum");
     h+=materialFeldHtml(x,fl("Bauteil")||fl("Matrix"));
     h+="<div class='pf pf-wahl"+fl("Stufe")+"'><span>Trefferwahrscheinlichkeit</span><div class='stufen4' role='group' aria-label='Trefferwahrscheinlichkeit'>";
     [[98,"einheitlich"],[80,"flächig"],[50,"Teilflächen"],[20,"fleckig"]].forEach(function(p){h+="<button type='button' data-p='"+p[0]+"' aria-pressed='"+(x.p===p[0])+"'><b>"+p[0]+" %</b><small>"+p[1]+"</small></button>"});
@@ -1989,7 +1993,8 @@ function zeigeKacheln(){
 function zeigeNeu(){
   if(ART==="p"){NE.innerHTML="<button type='button' class='btn' data-neu='p'>+ Haufwerk</button>";return}
   var l=vonArt("a"),r=l.length?String(l[l.length-1].raum||"").trim():"";
-  NE.innerHTML="<button type='button' class='btn' data-neu='a'>+ Einheit</button>"+(r?"<button type='button' class='btn ghost' data-neu='raum'>+ gleicher Raum<small>"+esc(r)+"</small></button>":"");
+  var vf=ortVonFotos();
+  NE.innerHTML="<button type='button' class='btn' data-neu='a'>+ Einheit</button>"+(vf&&vf!==r?"<button type='button' class='btn ghost' data-neu='ort'>+ wie bei Fotos<small>"+esc(vf)+"</small></button>":r?"<button type='button' class='btn ghost' data-neu='raum'>+ gleicher Raum<small>"+esc(r)+"</small></button>":"");
 }
 function schritte(){
   var a=vonArt("a"),K=V.kopf;
@@ -2021,9 +2026,10 @@ function zeige(fokusId){
 function eintrag(el){var v=el.closest(".ve");return v?finde(+v.dataset.id):null}
 function listeStart(){if(!V.e.length)V.listeObjekt=window.asbestkitObjekt()}
 function neu(typ,vorlage){lpAus();listeStart();V.n=(V.n||0)+1;var x={id:V.n,typ:typ,name:"",k:0};if(typ==="a"){x.p=null;if(vorlage)x.raum=vorlage.raum}else{x.vol="";x.t="";x.d="1,8"}
-  V.e.push(x);ART=V.ansicht=typ;sichere();zeige(x.id)}
+  V.e.push(x);ART=V.ansicht=typ;sichere();ortMerken(x);zeige(x.id)}
 KA.addEventListener("click",function(e){var b=e.target.closest("button[data-art]");if(!b)return;ART=V.ansicht=b.dataset.art;sichere();zeige()});
 NE.addEventListener("click",function(e){var b=e.target.closest("button[data-neu]");if(!b)return;var w=b.dataset.neu;
+  if(w==="ort"){neu("a",{raum:ortVonFotos()});return}
   if(w==="raum"){var l=vonArt("a");neu("a",l[l.length-1])}else neu(w)});
 OF.onclick=function(){var x=V.e.filter(function(y){return stand(y).s!=="g"})[0];if(!x)return;if(x.typ!==ART){ART=V.ansicht=x.typ;sichere();zeige()}oeffne(x.id)};
 document.getElementById("voschritte").addEventListener("click",function(e){var b=e.target.closest("button[data-schritt]");if(!b)return;var n=b.dataset.schritt,ziel;
@@ -2050,7 +2056,8 @@ function eingabe(e){
   var of=V.e.filter(function(y){return stand(y).s!=="g"}).length;OF.hidden=!of;OF.textContent=of+" offen →";schritte();
 }
 BL.addEventListener("input",eingabe);
-BL.addEventListener("change",function(e){var t=e.target;if(!t.dataset||!t.dataset.foto)return;var x=eintrag(t);if(x)fotosDazu(x,t.files);try{t.value=""}catch(_){}});
+BL.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.f==="raum")ortMerken(eintrag(t));
+  if(!t.dataset||!t.dataset.foto)return;var x=eintrag(t);if(x)fotosDazu(x,t.files);try{t.value=""}catch(_){}});
 function klick(e){
   var b=e.target.closest("button");if(!b||!e.currentTarget.contains(b))return;
   if(b.dataset.lpe){if(!b.disabled)lpTipp(+b.dataset.lpe);return}   /* 1.23.0: Häkchen in der Liste */
@@ -2071,10 +2078,10 @@ function klick(e){
   if(b.dataset.mxzu){MX_OFFEN=0;zeigeBlatt();return}
   if(b.dataset.mxanders){if(x.mxanders)delete x.mxanders;else{x.mxanders=true;x.matrix="";MX_OFFEN=0}sichere();zeige();if(x.mxanders&&!nameVon(x)){var ni=BI.querySelector("[data-matrixfeld] input[data-f=name]");if(ni)ni.focus({preventScroll:true})}return}
   if(b.dataset.mxmehr){MX_OFFEN=x.id;zeigeBlatt();var m1=BI.querySelector("[data-mxchips] .chips button");if(m1)m1.focus({preventScroll:true});return}
-  if(b.dataset.ug){x.raum=x.raum===b.dataset.w?"":b.dataset.w;sichere();zeige();return}
+  if(b.dataset.ug){x.raum=x.raum===b.dataset.w?"":b.dataset.w;sichere();ortMerken(x);zeige();return}
   if(b.dataset.ugs||b.dataset.urm){var t=raumTeile(x.raum);
     if(b.dataset.ugs)t.gs=t.gs===b.dataset.w?"":b.dataset.w;else t.rm=t.rm===b.dataset.w?"":b.dataset.w;
-    x.raum=[t.gs,t.rm].filter(Boolean).join(" ");sichere();zeige();return}
+    x.raum=[t.gs,t.rm].filter(Boolean).join(" ");sichere();ortMerken(x);zeige();return}
   if(b.dataset.ufoto){x.foto=b.dataset.ufoto;sichere();zeige();return}
   if(b.dataset.uan){x.analog=umschalten(analogListe(x.analog),b.dataset.w).join(", ");sichere();zeige();return}
   if(b.dataset.ubem){x.bem=umschalten(bemListe(x.bem),b.dataset.w).join("; ");sichere();zeige();return}
@@ -2596,7 +2603,8 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.s
 </script>
 <!-- VORORT-WECHSEL – Umschalter „Fotos | Asbest“ (Wunsch Dr. S 22.12.2026). Dieser Block steht gleich in AsbestKit/index.html und FotoKit/vorort.html:
      hier ändern heißt dort mitändern. Beide Apps bleiben eigene Seiten mit eigenem Speicher. Gemeinsam ist nur localStorage „spektron-vorort“
-     = { app: zuletzt benutzte App, nr: Projekt-Nr. beim Umschalten (nur bis zur Ankunft), nein: Nummern-Paar, für das „Nein“ gewählt wurde }. -->
+     = { app: zuletzt benutzte App, nr: Projekt-Nr. beim Umschalten (nur bis zur Ankunft), nein: Nummern-Paar, für das „Nein“ gewählt wurde,
+         ort: { app, nr, raum, ab, zeit } = wo zuletzt gearbeitet wurde, siehe vorortOrt }. -->
 <style>
 .sw{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.28);border-radius:12px;padding:4px}
 .sw a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:9px;color:#fff;font-size:17px;font-weight:700;text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -2612,7 +2620,7 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.s
 </style>
 <script>
 /* app = { ich: 'fotos'|'asbest', kopf: Kopfband, frageIn: Element, nr(): offene Projekt-Nr., hinweis(nr): Satz zur Liste hier, oeffnen(nr), laeuft(): speichert gerade ein Foto,
-   gesichert(): alles liegt auf dem Handy, sonst Meldung zeigen und false } */
+   gesichert(): alles liegt auf dem Handy, sonst Meldung zeigen und false, ortDa(): bei der Ankunft gibt es einen Raum-Vorschlag (freiwillig) } */
 function vorortWechsel(app){
   const KEY = 'spektron-vorort', ICH = app.ich, ANDERE = ICH === 'fotos' ? 'asbest' : 'fotos';
   const APPS = {
@@ -2625,6 +2633,13 @@ function vorortWechsel(app){
   const merke = o => { try{ localStorage.setItem(KEY, JSON.stringify(Object.assign(lies(), o))); }catch(e){} };
   const merkeTab = (k, v) => { try{ sessionStorage.setItem(k, v); }catch(e){} };
   const nrOk = s => /^\d{2}\.\d{2,6}$/.test(s);
+  /* Raum mitnehmen (Wunsch Dr. S 22.12.2026): hier() merkt sich, wo in dieser App zuletzt gearbeitet wurde, dort() liefert den Ort aus der anderen App –
+     nur im selben Projekt, nur am selben Tag und nur, bis hier selbst ein Raum gewählt wird. Er wird immer nur vorgeschlagen, nie still eingetragen. */
+  window.vorortOrt = {
+    hier(raum, ab){ merke({ ort: { app: ICH, nr: app.nr(), raum, ab: ab || '', zeit: Date.now() } }); },
+    dort(){ const o = lies().ort; return o && o.app === ANDERE && o.raum && o.nr === app.nr() && Date.now() - o.zeit < 432e5 ? o : null; }
+  };
+  const ortZeigen = () => { if (app.ortDa && window.vorortOrt.dort()) app.ortDa(); };
   const nav = document.createElement('nav'); nav.className = 'sw'; nav.setAttribute('aria-label', 'App wechseln');
   nav.innerHTML = ['fotos', 'asbest'].map(a => `<a data-app="${a}" href="${APPS[a].url}"${a === ICH ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${APPS[a].bild}</svg>${APPS[a].name}</a>`).join('');
   app.kopf.prepend(nav);
@@ -2640,7 +2655,8 @@ function vorortWechsel(app){
     unterwegs = true;
     wennFertig(a, () => {
       if (!app.gesichert()){ unterwegs = false; return; }   // Speicher voll: die letzten Eingaben stehen nur im Arbeitsspeicher und wären nach dem Wechsel weg. Die App zeigt die Meldung.
-      const nr = app.nr(); merke({ nr: nrOk(nr) ? nr : '' });
+      const nr = app.nr(), ort = lies().ort; merke({ nr: nrOk(nr) ? nr : '' });
+      if (ort && ort.app === ICH && !ort.nr) merke({ ort: Object.assign(ort, { nr }) });   // die Projekt-Nr. kam erst nach dem Raum dazu
       merkeTab('sw-y-' + ICH, scrollY); merkeTab('sw-da', '1');
       location.replace(a.href);   // replace: „Zurück“ springt nicht zwischen den Apps hin und her
     });
@@ -2657,20 +2673,21 @@ function vorortWechsel(app){
     titel.textContent = 'Gleiches Projekt?';
     t.append(titel, document.createElement('br'), `${ICH === 'fotos' ? 'Bei Asbest' : 'Bei den Fotos'} ist ${nr} offen. ${app.hinweis(nr)}`); d.append(t);
     const knopf = (text, cls, tun) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.className = cls; b.onclick = () => { if (d.dataset.gewaehlt) return; d.dataset.gewaehlt = '1'; wennFertig(b, () => { d.remove(); rollen('auto'); tun(); }); }; d.append(b); };
-    knopf(`Ja, ${nr}`, 'ja', () => { merke({ nein: '' }); app.oeffnen(nr); });
+    knopf(`Ja, ${nr}`, 'ja', () => { merke({ nein: '' }); app.oeffnen(nr); ortZeigen(); });
     knopf(hier ? `Nein, ${hier}` : 'Nein', 'nein', () => { merke({ nein: paar }); anStelle(); });
     app.frageIn.prepend(d);
     /* Die Frage steht oben, darum nicht an die alte Stelle rollen. Ohne beides hielte der Browser den alten Inhalt fest (oder stellte beim Neuladen
        die alte Stelle wieder her), und die Frage läge hinter dem Kopfband. */
     rollen('manual'); scrollTo(0, 0); requestAnimationFrame(() => scrollTo(0, 0));
   } else anStelle();
+  ortZeigen();
   /* die andere App gleich mit für offline vorbereiten – sonst ginge der erste Wechsel im Keller nicht */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register(APPS[ANDERE].sw, APPS[ANDERE].opt).catch(() => {});
 }
 </script>
 <!-- /VORORT-WECHSEL -->
 <script>
-vorortWechsel({ich:"asbest",kopf:document.querySelector(".band"),frageIn:document.getElementById("haupt"),nr:asbestkitWechsel.nr,hinweis:asbestkitWechsel.hinweis,oeffnen:asbestkitWechsel.oeffnen,laeuft:asbestkitWechsel.laeuft,gesichert:asbestkitWechsel.gesichert});
+vorortWechsel({ich:"asbest",kopf:document.querySelector(".band"),frageIn:document.getElementById("haupt"),nr:asbestkitWechsel.nr,hinweis:asbestkitWechsel.hinweis,oeffnen:asbestkitWechsel.oeffnen,laeuft:asbestkitWechsel.laeuft,gesichert:asbestkitWechsel.gesichert,ortDa:asbestkitWechsel.ortDa});
 </script>
 </body>
 </html>
