@@ -124,12 +124,11 @@ print(json.dumps({"n":n,"liste":z.read(n[1]).decode(),"hw":z.read(n[3]).decode()
     assert.equal(await f2.isVisible(), true); assert.match(await f2.textContent(), /Noch nichts geteilt oder gespeichert\..*99\.9003 Musterweg 3.*99\.9003 Anderer Weg 9/);
     const bb = await f2.boundingBox(); assert.ok(bb.y >= 0 && bb.y + bb.height <= 844, 'Frage im sichtbaren Bereich');
     assert.ok(await page.evaluate(() => window.scrollY) > 200, 'nicht nach ganz oben gesprungen');
-    // „Neues Objekt“ löscht erst nach dem zweiten Tippen; „Gleiches Objekt“ ist der hervorgehobene Knopf
+    // „Gleiches Objekt“ ist der hervorgehobene Knopf; „Anderes Objekt“ löscht seit 1.26.0 nichts mehr (tests/vorort-projekte-browser.cjs)
     assert.equal(await f2.locator('button.btn:not(.ghost)').getAttribute('data-fo'), 'gleich');
-    await f2.locator('button[data-fo="neu"]').click();
-    assert.match(await f2.locator('button[data-fo="neu"]').textContent(), /Wirklich 4 Einträge löschen\?/);
+    assert.match(await f2.locator('button[data-fo="neu"]').textContent(), /Anderes Objekt: eigene Liste/);
+    assert.match(await f2.textContent(), /bleibt die bisherige Liste mit Fotos/);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('asbestkit-vorort-v1')).e.length), 4);
-    await page.waitForTimeout(2700);
     await f2.locator('button[data-fo="gleich"]').click();
     assert.equal(await f2.isVisible(), false); assert.equal(await page.locator('#vofremd').isVisible(), false);
     await knopf.click(); await page.waitForFunction(() => window.__geteilt);
