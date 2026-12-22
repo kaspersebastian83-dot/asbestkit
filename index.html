@@ -1255,8 +1255,11 @@ function heuteIso(){var d=new Date();return d.getFullYear()+"-"+String(d.getMont
 function leererKopf(alt){alt=alt||{};return {nr:"",objekt:"",datum:heuteIso(),auftraggeber:"",probenehmer:alt.probenehmer||"",labor:alt.labor||"",
   anlass:[],anlassSonstiges:"",baujahr:"",baujahrUnbekannt:false,schutz:(alt.schutz||[]).slice(),entnahme:(alt.entnahme||[]).slice(),entnahmeSonstiges:"",
   verpackung:(alt.verpackung||[]).filter(function(v){return v!==EINZELN}),versiegelt:false,lage:[]}}
+/* 1.26.0: Protokoll ohne Nummer und Objekt als Text. V.start = so fing die Liste an; weicht das Protokoll davon ab, wurde etwas eingetragen (Codex #33). Listen von vorher haben kein start. */
+function kopfText(k,ohneDatum){k=k||{};return JSON.stringify(Object.keys(k).sort().filter(function(x){var w=k[x];return x!=="nr"&&x!=="objekt"&&!(ohneDatum&&x==="datum")&&(Array.isArray(w)?w.length:w)}).map(function(x){return [x,Array.isArray(k[x])?k[x].slice().sort():k[x]]}))}
+function protokollDa(v){return v.start==null?kopfText(v.kopf,true)!=="[]":kopfText(v.kopf)!==v.start}
 if(!V.kopf||typeof V.kopf!=="object"){
-  V.kopf=leererKopf();
+  V.kopf=leererKopf();if(!V.e.length)V.start=kopfText(V.kopf);
   var m0=String(V.projekt||"").trim().match(/^(\d{2}\.\d{3,4})\s*(.*)$/);   /* 1.6: „26.0999 Musterstraße 1“ in einem Feld */
   if(m0){V.kopf.nr=m0[1];V.kopf.objekt=m0[2]}else V.kopf.objekt=String(V.projekt||"").trim();
   if(V.e.length&&V.listeObjekt==null)V.listeObjekt=String(V.projekt||"").trim();
@@ -1347,7 +1350,7 @@ function listeZuNr(nr){nr=String(nr||"").trim().replace(/,/g,".");return nr?gepa
 function haken(c){return !!(c&&c.s)&&["w","i","k"].some(function(t){return c.s[t]&&Object.keys(c.s[t]).length>0})}
 function mengeText(v,c){var a=0,p=0,f=0;v.e.forEach(function(x){x.typ==="p"?p++:a++;f+=fotosVon(x).length});var t=[];
   if(a)t.push(a+(a===1?" Einheit":" Einheiten"));if(p)t.push(p+(p===1?" Haufwerk":" Haufwerke"));if(f)t.push(f+(f===1?" Foto":" Fotos"));
-  if(haken(c))t.push("Checkliste");return t.join(", ")||"noch leer"}
+  if(haken(c))t.push("Checkliste");if(!t.length&&protokollDa(v))t.push("nur Protokoll");return t.join(", ")||"noch leer"}
 function checkliste(){try{return JSON.parse(localStorage.getItem(CKEY_))}catch(e){return null}}
 function wechselMeldung(t){var m=document.getElementById("vowmeld");m.hidden=!t;m.textContent=t||""}
 /* Oben steht schon ein anderes Objekt, als zu den Einträgen (oder nur zu den Häkchen) gehört, und die Frage dazu ist noch offen: so heißt die Liste wirklich (Codex #33) */
@@ -1367,7 +1370,7 @@ function wechsle(ziel){
   if(altName){var m=nameTeilen(altName);alt.kopf.nr=m.nr;alt.kopf.objekt=m.objekt;alt.projekt=alt.listeObjekt=altName;
     if(haken(c)&&jetzt&&String(c.objekt||"")===jetzt){cOben=c;c=null}}   /* Häkchen wurden schon für das Objekt gesetzt, das jetzt oben steht */
   if(ziel.key){var p=null;try{p=JSON.parse(localStorage.getItem(ziel.key))}catch(e){}if(!p||!p.v){zeigeProjekte();return}neu=p.v;neu.lid=ziel.key.slice(PKEY.length);cNeu=p.c||null}
-  else{var k=leererKopf(V.kopf);k.nr=ziel.nr||"";k.objekt=ziel.objekt||"";neu={projekt:(k.nr+" "+k.objekt).trim(),e:[],n:0,kopf:k,verlauf:V.verlauf||{},lid:neueLid()};neu.listeObjekt=neu.projekt}
+  else{var k=leererKopf(V.kopf);k.nr=ziel.nr||"";k.objekt=ziel.objekt||"";neu={projekt:(k.nr+" "+k.objekt).trim(),e:[],n:0,kopf:k,verlauf:V.verlauf||{},lid:neueLid(),start:kopfText(k)};neu.listeObjekt=neu.projekt}
   /* Diese Häkchen gehen mit, wenn genau dieses Objekt aufgeht und dort noch keine sind. Sonst kommen sie zur abgelegten Liste ihres Objekts oder bekommen eine eigene (Codex #33) */
   var schreib=[],da,ko;
   if(cOben){var nrOben=nrVon(V);
@@ -1375,9 +1378,9 @@ function wechsle(ziel){
     else{da=geparkt().filter(function(q){return q.key!==ziel.key&&!haken(q.c)&&(nrOben?nrVon(q.v)===nrOben:String(q.v.projekt||"")===jetzt)})[0];
       if(da){cOben.objekt=da.v.projekt;schreib.push([da.key,{v:da.v,c:cOben,zeit:da.zeit}])}
       else{ko=leererKopf(V.kopf);ko.nr=V.kopf.nr;ko.objekt=V.kopf.objekt;var lo=neueLid();
-        schreib.push([PKEY+lo,{v:{projekt:jetzt,listeObjekt:jetzt,e:[],n:0,kopf:ko,verlauf:V.verlauf||{},lid:lo},c:cOben,zeit:new Date().toISOString()}])}}}
+        schreib.push([PKEY+lo,{v:{projekt:jetzt,listeObjekt:jetzt,e:[],n:0,kopf:ko,verlauf:V.verlauf||{},lid:lo,start:kopfText(ko)},c:cOben,zeit:new Date().toISOString()}])}}}
   if(!cNeu)cNeu={typ:"",objekt:neu.projekt||"",s:{w:{},i:{},k:{}}};
-  var ak=alt.kopf,behalten=alt.e.length||haken(c)||(nrVon(alt)!==nrVon(neu)&&(ak.objekt||ak.auftraggeber||ak.baujahr||(ak.anlass||[]).length||(ak.lage||[]).length));
+  var ak=alt.kopf,behalten=alt.e.length||haken(c)||protokollDa(alt)||(String(ak.objekt||"").trim()&&(nrVon(alt)?nrVon(alt)!==nrVon(neu):alt.projekt!==neu.projekt));   /* nur Nummer und Objekt, und genau dieses Projekt geht auf: nichts abzulegen */
   if(behalten)schreib.push([ab,{v:alt,c:c,zeit:new Date().toISOString()}]);
   schreib.push([VKEY,neu],[CKEY_,cNeu]);
   try{
@@ -1399,7 +1402,7 @@ function zeigeProjekte(){
   D.querySelector("summary").textContent=l.length?"Andere Projekte ("+l.length+")":"Anderes Projekt anfangen";
   var h=l.map(function(p){var n=String(p.v.projekt||"").trim()||"Ohne Projekt-Nr.",t=mengeText(p.v,p.c),d=p.zeit?new Date(p.zeit).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"}):"";
     return "<div class='pz'><button type='button' class='auf' data-key='"+esc(p.key)+"'><b>"+esc(n)+"</b><small>"+esc(t)+(d?" · "+d:"")+"</small></button>"
-      +(p.v.e.length||haken(p.c)?"":"<button type='button' class='weg' data-weg='"+esc(p.key)+"' aria-label='Leeres Projekt "+esc(n)+" entfernen'>✕</button>")+"</div>"}).join("");
+      +(p.v.e.length||haken(p.c)||protokollDa(p.v)?"":"<button type='button' class='weg' data-weg='"+esc(p.key)+"' aria-label='Leeres Projekt "+esc(n)+" entfernen'>✕</button>")+"</div>"}).join("");
   fremdSetze(document.getElementById("voprojektliste"),h);
 }
 document.getElementById("voprojekte").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
@@ -2383,7 +2386,7 @@ function leeren(){
   var alt=V.kopf,k=leererKopf(alt);
   Object.keys(FURL).forEach(function(u){URL.revokeObjectURL(FURL[u])});FURL={};FBLOB={};
   fotosDerListeWeg(V.uid);   /* 1.14.0: Fotos gehören zur Liste – nur die dieser Liste löschen (Codex #15: andere Tabs) */
-  V={projekt:"",e:[],n:V.n||0,kopf:k,verlauf:V.verlauf||{},lid:V.lid};V.projekt=projektText();V.listeObjekt=V.projekt;
+  V={projekt:"",e:[],n:V.n||0,kopf:k,verlauf:V.verlauf||{},lid:V.lid,start:kopfText(k)};V.projekt=projektText();V.listeObjekt=V.projekt;
   PN.value=k.nr;PO.value=k.objekt;sichere();zeigeKopf();zeige();
   if(window.asbestkitChecklisteLeeren)window.asbestkitChecklisteLeeren();   /* 1.6.1: Häkchen der Checkliste gehören zum Objekt */
   objektGeaendert();

@@ -131,6 +131,22 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       else { assert.equal(von('99.9002').length, 1, fall); assert.deepEqual(von('99.9002')[0].c, H2); assert.deepEqual((await C(f)).s.w, fall === 'neu' ? {} : H3.s.w); }
       await f.context().close();
     }
+    // 12) nur das Protokoll ausgefüllt (Anlass, Entnahme, Labor …), noch keine Einträge: bleibt beim Wechsel erhalten, auch bei gleicher oder ohne Nummer; unberührte Listen werden nicht abgelegt (Codex #33)
+    for (const [feld, wert] of [['anlassSonstiges', 'Wasserschaden'], ['entnahmeSonstiges', 'Bohrkern'], ['entnahme', ['Bruchstück']], ['labor', 'Anderes Labor'], ['datum', '2026-12-05'], ['versiegelt', true]]) {
+      const g = await neu(Object.assign({}, ALT, {e: [], n: 0, uid: undefined, kopf: kopf({auftraggeber: '', baujahr: ''}), projekt: '', listeObjekt: ''}));
+      await g.evaluate(() => { asbestkitWechsel.oeffnen('99.9004'); }); await Promise.all([g.waitForEvent('load'), g.evaluate(() => { asbestkitWechsel.oeffnen('99.9005'); })]); await g.locator('#voproben').waitFor();
+      await g.evaluate(([vk, f, w]) => { const v = JSON.parse(localStorage.getItem(vk)); v.kopf[f] = w; localStorage.setItem(vk, JSON.stringify(v)); }, [VK, feld, wert]); await g.reload(); await g.locator('#voproben').waitFor();
+      await Promise.all([g.waitForEvent('load'), g.evaluate(() => { asbestkitWechsel.oeffnen('99.9006'); })]); await g.locator('#voproben').waitFor();
+      l = (await ab(g)).filter(x => x.v.kopf.nr === '99.9005'); assert.equal(l.length, 1, feld); assert.deepEqual(l[0].v.kopf[feld], wert);
+      // 99.9006 ist unberührt: zurück zu 99.9005 ohne Rest, das Protokoll ist wieder da
+      await Promise.all([g.waitForEvent('load'), g.evaluate(() => { asbestkitWechsel.oeffnen('99.9005'); })]); await g.locator('#voproben').waitFor();
+      assert.deepEqual((await V(g)).kopf[feld], wert); assert.equal((await ab(g)).filter(x => x.v.kopf.nr === '99.9006').length, 0);
+      await g.context().close();
+    }
+    const h = await neu(); await tippe(h, '#voobjekt', 'Musterweg 9'); await h.locator('#tabbtn-cl').click(); await h.evaluate(() => document.querySelector('#tabbtn-vorort').click());
+    await h.evaluate(() => { document.querySelector('#voprojekte').open = true; document.querySelector('#voprojekte').hidden = false; });
+    await Promise.all([h.waitForEvent('load'), h.locator('#voneuprojekt').click()]); await h.locator('#voproben').waitFor();
+    l = await ab(h); assert.equal(l.length, 1); assert.equal(l[0].v.kopf.objekt, 'Musterweg 9'); await h.context().close();
     const br = await d.evaluate(() => document.documentElement.scrollWidth); assert.ok(br <= 390, 'kein waagerechtes Scrollen: ' + br);
     assert.deepEqual(errors, []);
     console.log(`vorort-projekte-browser (${name}): OK`);
