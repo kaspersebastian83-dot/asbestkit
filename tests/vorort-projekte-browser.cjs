@@ -101,7 +101,19 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await tippe(c, '#vonr', '99.9005'); await tippe(c, '#voobjekt', ''); await c.locator('#tabbtn-cl').click();
     await Promise.all([c.waitForEvent('load'), c.locator('#clobjekt button[data-o="neu"]').click()]);
     assert.deepEqual((await C(c)).s.w, {}); assert.equal((await V(c)).kopf.nr, '99.9005'); l = await ab(c); assert.equal(l.length, 1); assert.equal(l[0].v.projekt, '99.9001 Musterweg 1'); assert.deepEqual(l[0].c.s, HAKEN.s);
-    const br = await c.evaluate(() => document.documentElement.scrollWidth); assert.ok(br <= 390, 'kein waagerechtes Scrollen: ' + br);
+    await c.context().close();
+
+    // 10) Frage zum Objekt noch offen (oben schon 99.9002) und beim Umschalten „Ja“ zu 99.9007: die Liste wird unter 99.9001 abgelegt, nicht unter 99.9002 (Codex #33)
+    const d = await neu(ALT, HAKEN); await tippe(d, '#vonr', '99.9002');
+    assert.match(await d.evaluate(() => asbestkitWechsel.hinweis('99.9007')), /Hier ist es 99\.9001 Musterweg 1 \(2 Einheiten, bleibt gespeichert\)/);
+    await Promise.all([d.waitForEvent('load'), d.evaluate(() => { asbestkitWechsel.oeffnen('99.9007'); })]); await d.locator('#voproben').waitFor();
+    assert.equal((await V(d)).kopf.nr, '99.9007'); l = await ab(d); assert.equal(l.length, 1); assert.equal(l[0].v.projekt, '99.9001 Musterweg 1'); assert.equal(l[0].v.kopf.nr, '99.9001'); assert.equal(l[0].v.kopf.objekt, 'Musterweg 1');
+    // zurück, Nummer oben gelöscht: „Ja“ zu einem anderen Projekt nummeriert die Einträge nicht um, „Ja“ zu ihrem eigenen stellt den Kopf wieder her
+    await Promise.all([d.waitForEvent('load'), d.evaluate(() => { asbestkitWechsel.oeffnen('99.9001'); })]); await d.locator('#voproben').waitFor(); assert.equal((await V(d)).e.length, 2);
+    await tippe(d, '#vonr', ''); await d.evaluate(() => { asbestkitWechsel.oeffnen('99.9001'); }); assert.equal((await V(d)).projekt, '99.9001 Musterweg 1'); assert.equal(await d.locator('#vofremd').isVisible(), false); assert.equal((await ab(d)).length, 0);
+    await tippe(d, '#vonr', ''); await Promise.all([d.waitForEvent('load'), d.evaluate(() => { asbestkitWechsel.oeffnen('99.9008'); })]); await d.locator('#voproben').waitFor();
+    assert.equal((await V(d)).e.length, 0); assert.equal((await ab(d))[0].v.projekt, '99.9001 Musterweg 1');
+    const br = await d.evaluate(() => document.documentElement.scrollWidth); assert.ok(br <= 390, 'kein waagerechtes Scrollen: ' + br);
     assert.deepEqual(errors, []);
     console.log(`vorort-projekte-browser (${name}): OK`);
   } finally { await browser.close(); server.close(); }
