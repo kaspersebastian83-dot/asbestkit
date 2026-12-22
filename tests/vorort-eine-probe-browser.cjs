@@ -44,7 +44,7 @@ const V = (e, o = {}) => Object.assign({projekt: '99.9008 Musterweg 8', listeObj
       assert.doesNotMatch(await info(), /Mischprobe aus|zurückgestellt|Nicht gezählt/);
       // die Datei bleibt, wie sie war (Fassung 1, Beutel-Zähler)
       const d = await datei();
-      assert.equal(d.fassung, 1); assert.equal(d.laborproben, undefined); assert.equal(d.app, 'AsbestKit 1.25.0');
+      assert.equal(d.fassung, 1); assert.equal(d.laborproben, undefined); assert.equal(d.app, 'AsbestKit 1.26.0');
       assert.deepEqual(d.einheiten.map(e => [e.entnommen, e.jeMischprobe, e.einzelproben, e.mischproben]), [[1, [1], 4, 1], [1, [1], 4, 1], [1, [1], 4, 1]]);
     });
 

@@ -7,14 +7,14 @@
 <meta name="apple-mobile-web-app-title" content="AsbestKit">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>AsbestKit</title>
-<meta name="theme-color" content="#17222c">
+<meta name="theme-color" content="#b3470b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:search" content="Schulungstool zur Probenplanung für Asbest nach Brandereignissen und für Schadstoffkataster. Man arbeitet Fallszenarien durch, entscheidet je Material über Beprobung, Trefferwahrscheinlichkeit und Probenzahl und bekommt eine Rückmeldung. Dazu ein Probenzahl-Rechner und ein Merkblatt. Schlichtes blau-weißes Layout, deutschsprachig.">
 <style>
-:root{--bg:#f3f5f7;--card:#fff;--ink:#17222c;--mute:#5b6b78;--line:#dfe6ec;--line2:#b9c8d3;--blue:#5469b8;--blue2:#eef0f9;--hdr:#17222c;--gelb:#e4c04a;--gelbbg:#fff9e0;--gelbt:#8a6d00;--pg:#27ae60;--py:#f39c12;--pr:#e74c3c;--ok:#e2f3e5;--okl:#2f7d43;--bad:#fbe8e5;--badl:#b0483a;--warn:#fff3d4;--warnl:#8a6a12}
-@media (prefers-color-scheme:dark){:root{--bg:#101820;--card:#18232f;--ink:#e6edf5;--mute:#9fb0c3;--line:#2c3b4c;--line2:#3d5064;--blue:#9aa8e6;--blue2:#252f4d;--hdr:#0b1117;--gelbbg:#3a3118;--gelbt:#e6cb7a;--ok:#1c3524;--okl:#8fd3a0;--bad:#3d211d;--badl:#f0a195;--warn:#3a3118;--warnl:#e6cb7a}}
+:root{--bg:#f3f5f7;--card:#fff;--ink:#17222c;--mute:#5b6b78;--line:#dfe6ec;--line2:#b9c8d3;--blue:#b3470b;--blue2:#fdf0e6;--blue3:#eec6a6;--hdr:#b3470b;--sw:#b3470b;--sw-hell:#fdf0e6;--gelb:#e4c04a;--gelbbg:#fff9e0;--gelbt:#8a6d00;--pg:#27ae60;--py:#f39c12;--pr:#e74c3c;--ok:#e2f3e5;--okl:#2f7d43;--bad:#fbe8e5;--badl:#b0483a;--warn:#fff3d4;--warnl:#8a6a12}
+@media (prefers-color-scheme:dark){:root{--bg:#101820;--card:#18232f;--ink:#e6edf5;--mute:#9fb0c3;--line:#2c3b4c;--line2:#3d5064;--blue:#f3a56a;--blue2:#3c2614;--blue3:#6b4223;--hdr:#8f3a0a;--sw-hell:#3c2614;--gelbbg:#3a3118;--gelbt:#e6cb7a;--ok:#1c3524;--okl:#8fd3a0;--bad:#3d211d;--badl:#f0a195;--warn:#3a3118;--warnl:#e6cb7a}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
 h1,h2,h3{line-height:1.25;margin:0 0 .5em}
@@ -36,11 +36,15 @@ button,select,input{font:inherit;color:inherit}
 /* 1.12.0 Kopfband wie in LabelKit: dunkles Band mit App-Name und Objekt, darunter die Reiter */
 header{background:var(--card);border-bottom:1px solid var(--line)}
 @media (max-width:700px){header{position:sticky;top:0;z-index:5}}
-.band{background:var(--hdr);color:#fff;padding-top:env(safe-area-inset-top)}
-.band .wrap{display:flex;align-items:center;gap:12px;min-height:50px;padding-bottom:0}
+.band{background:var(--hdr);color:#fff;padding-top:calc(10px + env(safe-area-inset-top))}
+.band .sw{margin:0 12px}
+#haupt>.sw-frage{margin-top:12px}
+@media (min-width:701px){.band .sw{max-width:868px;margin:0 auto}}
+@media (max-height:500px){header{position:static!important}}   /* Handy quer: der Kopf nähme sonst fast die halbe Höhe */
+.band .wrap{display:flex;align-items:center;gap:12px;min-height:40px;padding-bottom:0}
 .band b{font-size:1.1em;letter-spacing:.01em}
-.band #bandobjekt{flex:1;min-width:0;color:#b9c8d3;font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.band .ver{color:#8a9aa6;font-size:.8em;white-space:nowrap}
+.band #bandobjekt{flex:1;min-width:0;color:#ffe3d0;font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band .ver{color:#ffe3d0;font-size:.8em;white-space:nowrap}
 .band .ver{flex:none}
 /* 1.17.1: Version auch am Handy sichtbar (kurz), Hinweis auf neue Fassung – die Home-Bildschirm-App lädt sonst erst nach dem Beenden neu */
 @media (max-width:520px){.band .ver-w{display:none}.band .ver{font-size:.74em}}
@@ -52,7 +56,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.25.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.26.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -63,7 +67,7 @@ header>.wrap{padding-bottom:0}
   </div></div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="haupt">
 
 <!-- Vor Ort -->
 <style>
@@ -122,7 +126,7 @@ html.blatt-offen,html.blatt-offen body{overflow:hidden}
 .blatt{position:fixed;inset:0;z-index:40;display:flex;justify-content:flex-end;background:rgba(23,34,44,.4)}
 .blatt-in{background:var(--card);width:100%;max-width:460px;height:100%;display:flex;flex-direction:column;box-shadow:-12px 0 40px -12px rgba(0,0,0,.4)}
 .blatt-kopf{background:var(--blue);color:#fff;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
-@media (prefers-color-scheme:dark){.blatt-kopf{background:#3a4785}}
+@media (prefers-color-scheme:dark){.blatt-kopf{background:#8f3a0a}}
 .blatt-kopf>div{flex:1;min-width:0}
 .blatt-kopf b{display:block;font-size:1.08em}
 .blatt-kopf small{display:block;opacity:.88;font-size:.84em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -196,9 +200,8 @@ html.blatt-offen,html.blatt-offen body{overflow:hidden}
 .ve .pnzeile .btn{grid-column:1/-1;padding:10px;min-height:44px}
 .ve .hinw{font-size:.86em;border-radius:8px;padding:7px 10px;margin-top:6px}
 .beutel{display:grid;gap:6px}
-.vo-verpack{display:flex;gap:8px;align-items:flex-start;background:var(--blue2);border:1px solid #c4cbe8;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:.9em;line-height:1.35;color:var(--ink)}
+.vo-verpack{display:flex;gap:8px;align-items:flex-start;background:var(--blue2);border:1px solid var(--blue3);border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:.9em;line-height:1.35;color:var(--ink)}
 .vo-verpack::before{content:"📦";flex:none}
-@media (prefers-color-scheme:dark){.vo-verpack{border-color:#3d4a7a}}
 .ve .zaehler.zb{grid-template-columns:52px 1fr 52px;padding:5px}
 .ve .zaehler.zb button{width:52px;height:52px}
 .ve .zaehler.zb .stand small{font-size:.74em;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
@@ -226,11 +229,10 @@ html.blatt-offen,html.blatt-offen body{overflow:hidden}
 /* 1.15.0 Proben für den Auftrag: Einzelproben einzeln, je Mischprobe eine „leere“ Probe */
 .ak-auftrag{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
 .ak-auftrag li{display:flex;gap:8px;align-items:baseline;font-size:.92em;line-height:1.35;padding:6px 10px;border-radius:8px;background:var(--bg)}
-.ak-auftrag li.mp{background:var(--blue2);border:1px solid #c4cbe8;font-weight:600}
+.ak-auftrag li.mp{background:var(--blue2);border:1px solid var(--blue3);font-weight:600}
 .ak-auftrag .pn{font-family:ui-monospace,Menlo,monospace;font-weight:700;min-width:5.2em;white-space:nowrap;flex:0 0 auto}
 .ak-auftrag .wz{font-weight:400;color:var(--mute);font-size:.9em}
 .ak-auftrag li.ez{background:var(--gelbbg)}
-@media (prefers-color-scheme:dark){.ak-auftrag li.mp{border-color:#3d4a7a}}
 #voauftrag summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:40px;display:flex;align-items:center}
 .kv{margin:6px 0 4px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.95em;color:var(--ink)}
 .kv .zeile{display:flex;gap:6px;margin-top:8px}.kv .zeile input{flex:1;min-width:0}
@@ -276,18 +278,17 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
 .lp-ep .pn{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--mute);font-size:.88em;min-width:4.6em;white-space:nowrap}
 .lp-ep .t{flex:1;min-width:0}.lp-ep .t b{font-size:.98em}
 .lp-ep .t small{display:block;color:var(--mute);font-size:.82em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lp-tag{font-size:.8em;font-weight:800;border-radius:8px;padding:3px 7px;background:var(--blue2);color:var(--blue);border:1px solid #c4cbe8;white-space:nowrap}
+.lp-tag{font-size:.8em;font-weight:800;border-radius:8px;padding:3px 7px;background:var(--blue2);color:var(--blue);border:1px solid var(--blue3);white-space:nowrap}
 .lp-tag.auto{background:none;border:1px dashed var(--line2);color:var(--mute);font-weight:600}
 .lp-ep:disabled{opacity:.55;cursor:not-allowed}
 .lp-leiste .gew small{display:block;font-weight:500;color:var(--mute);font-size:.8em}
 .lp-ueber{font-size:.78em;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:800;margin:14px 2px 7px;display:flex;justify-content:space-between;gap:8px}
-.lp-karte{background:var(--blue2);border:1.5px solid #c4cbe8;border-radius:12px;padding:9px 11px;margin:0 0 7px}
+.lp-karte{background:var(--blue2);border:1.5px solid var(--blue3);border-radius:12px;padding:9px 11px;margin:0 0 7px}
 .lp-karte .k{display:flex;justify-content:space-between;align-items:center;gap:8px}.lp-karte .k b{font-size:1em}
 .lp-karte small{display:block;color:var(--mute);font-size:.84em;margin-top:2px}
 .lp-karte .hin{color:var(--gelbt);font-size:.82em;margin-top:3px}
 .lp-karte.fehler{border-color:var(--pr)}.lp-karte.fehler .hin{color:var(--badl);font-weight:600}
 .lp-weg{border:0;background:none;color:var(--mute);font:inherit;font-size:.88em;font-weight:600;cursor:pointer;padding:6px 4px;min-height:36px}
-@media (prefers-color-scheme:dark){.lp-tag,.lp-karte{border-color:#3d4a7a}}
 .lp-leiste{max-width:900px;margin:0 auto}
 .lp-leiste .lp-reihe{display:flex;gap:8px;align-items:center}
 .lp-leiste .gew{font-weight:800;white-space:nowrap;font-size:.95em}
@@ -298,6 +299,15 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
 .lp-ziele button{border:1.5px solid var(--line2);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 13px;font:inherit;font-weight:700;font-size:.92em;cursor:pointer;min-height:40px}
 .lp-ziele button:disabled{opacity:.45;cursor:not-allowed}
 .lp-ziele small{font-weight:500;color:var(--mute)}
+/* 1.26.0 Projekte: jedes hat seine eigene Liste */
+#voprojekte{margin-top:10px}
+#voprojekte>summary{cursor:pointer;font-weight:700;padding:8px 0;min-height:44px;box-sizing:border-box}
+#voprojekte .pz{display:flex;gap:8px;margin:0 0 7px}
+#voprojekte .pz .auf{flex:1;min-width:0;text-align:left;background:var(--card);border:1.5px solid var(--line2);border-radius:12px;padding:8px 12px;min-height:52px;cursor:pointer}
+#voprojekte .pz b,#voprojekte .pz small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#voprojekte .pz small{color:var(--mute);font-size:.86em}
+#voprojekte .pz .weg{flex:none;width:48px;background:none;border:1.5px solid var(--line2);border-radius:12px;cursor:pointer}
+#voprojekte .btn{width:100%;min-height:48px}
 #voende .leiste{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #voende .leiste .btn{padding:12px 8px;min-height:48px}
 #voende details{margin-top:10px;font-size:.88em;color:var(--mute)}
@@ -320,6 +330,8 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
       <label><span class="vo-lbl">Objekt</span><input type="text" id="voobjekt" autocomplete="off" placeholder="z. B. Musterstraße 1, Aachen"></label>
     </div>
     <div class="fb warn" id="vofremd" hidden></div>
+    <div class="fb warn" id="vowmeld" role="alert" hidden></div>
+    <details id="voprojekte" hidden><summary></summary><div id="voprojektliste"></div><button type="button" class="btn ghost" id="voneuprojekt">+ Neues Projekt</button></details>
   </div>
   <nav class="schritte" id="voschritte" aria-label="Schritte">
     <button type="button" data-schritt="1"><span class="kr">1</span>Proben</button><span class="str" aria-hidden="true"></span>
@@ -353,7 +365,7 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
       <button class="btn ghost" id="vosichern" title="Speichert Übergabedatei, Liste und alle Fotos als eine ZIP-Datei auf dem Gerät (Downloads bzw. Dateien)">Sichern (ZIP)</button>
       <button class="btn ghost" id="voprobenliste" title="Eine Zeile je Einheit mit vollständiger Probenbezeichnung (Raum, Bauteil/Material, Bindung), ohne Einzelproben; mit Laborproben von Hand samt Spalte „Laborprobe“ und den Laborproben am Ende – öffnet in Excel">Probenliste (Excel)</button>
       <button class="btn ghost" id="voteilen" title="Probenliste als Text: eine Zeile je Einheit, ohne Einzelproben, Laborproben von Hand am Ende (Spalten mit Tabulator, Einfügen in Excel trennt sie)">Liste teilen / kopieren</button>
-      <button class="btn ghost" id="voleeren" title="Leert die Vor-Ort-Liste und die Häkchen der Checkliste">Liste leeren</button>
+      <button class="btn ghost" id="voleeren" title="Leert die Vor-Ort-Liste und die Häkchen der Checkliste – nur für dieses Projekt">Liste leeren</button>
     </div>
     <details><summary>Grundlage</summary>Asbest: Standardumfang je Stufe nach GVSS-Expertenempfehlung 11/2025, Tabelle 1 (dort für Abstandhalter in 1.000 m² Betonoberfläche nach VDI 6202 Blatt 3 ermittelt). Für große Flächen im Probenzahl-Rechner „Nach Fläche“ prüfen. PN 98: Staffel nach LAGA PN 98 wie im LabelKit-Probenrechner.</details>
   </div>
@@ -1208,7 +1220,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.25.0";
+var VERSION="1.26.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1252,7 +1264,23 @@ if(!V.kopf||typeof V.kopf!=="object"){
 for(var kk in KOPF_MEHR)if(!Array.isArray(V.kopf[kk]))V.kopf[kk]=[];
 function projektText(){return (String(V.kopf.nr||"").trim()+" "+String(V.kopf.objekt||"").trim()).trim()}
 V.projekt=projektText();
-function sichere(){try{localStorage.setItem(VKEY,JSON.stringify(V))}catch(e){}}
+/* 1.26.0 (Wunsch Dr. S 22.12.2026, Umschalter Fotos | Asbest): jedes Projekt hat seine eigene Liste mit Protokoll, Checkliste und Fotos.
+   Die offene steht wie bisher in VKEY (Checkliste in asbestkit-checkliste-v1), die anderen liegen unter „asbestkit-liste:<lid>“ = { v, c, zeit }.
+   V.lid = feste Kennung der Liste auf diesem Gerät. Ein Wechsel legt die offene ab, holt die andere und lädt die Seite neu; gelöscht wird dabei nichts. */
+var PKEY="asbestkit-liste:",CKEY_="asbestkit-checkliste-v1",WECHSELT=false,NIMMT_FOTO=0;
+function neueLid(){return "l-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7)}
+function lidVon(t){var m=/"lid":"([^"\\]+)"/.exec(t||"");return m?m[1]:""}
+/* In einem anderen Tab wurde das Projekt gewechselt: diese Seite hält noch die alte Liste und darf die offene nicht überschreiben */
+function andereListe(){try{var a=lidVon(localStorage.getItem(VKEY));return !!a&&a!==V.lid}catch(e){return false}}
+function neuLaden(){if(NIMMT_FOTO){setTimeout(neuLaden,200);return}location.reload()}
+window.asbestkitAndereListe=function(){if(WECHSELT)return true;if(!andereListe())return false;neuLaden();return true};
+function sichere(){if(WECHSELT)return;try{
+  if(andereListe()){var p=JSON.parse(localStorage.getItem(PKEY+V.lid)||"null")||(V.e.length?{zeit:new Date().toISOString()}:null);
+    if(p){p.v=V;localStorage.setItem(PKEY+V.lid,JSON.stringify(p))}neuLaden();return}
+  localStorage.setItem(VKEY,JSON.stringify(V))}catch(e){}}
+if(!V.lid){V.lid=neueLid();sichere()}
+window.addEventListener("storage",function(e){if(e.key===VKEY)window.asbestkitAndereListe()});
+document.addEventListener("visibilitychange",function(){if(!document.hidden)window.asbestkitAndereListe()});
 var L=document.getElementById("voliste"),PN=document.getElementById("vonr"),PO=document.getElementById("voobjekt");
 /* 1.17.1: Projekt-Nr. mit Komma aus Fassungen vor 1.16.1 (26,0999) beim Laden auf Punkt umstellen. Liste und Checkliste ziehen mit,
    sonst meldet „Vor Ort“ einen Objektwechsel und sperrt die Übergabe; LabelKit vergleicht die Nummer mit dem Projekt. */
@@ -1280,10 +1308,13 @@ function listeObjektPruefen(){
    war jeder Export gesperrt und die Seite sprang wortlos zum Kasten oben. Jetzt erscheint dieselbe Frage nach dem gesperrten Tippen auch
    direkt bei den Knöpfen (#vofremd2, FREMD_UNTEN), mit dem Satz, dass deshalb nichts geteilt wurde. */
 var FREMD_UNTEN=false;
-/* „Gleiches Objekt“ ist der hervorgehobene Knopf (ändert nichts an den Einträgen). „Neues Objekt“ löscht Einträge und Fotos
-   und fragt deshalb wie „Liste leeren“ nach einem zweiten Tippen. */
-function fremdKnoepfe(){return "<div class='leiste' style='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px'><button type='button' class='btn' data-fo='gleich'>Gleiches Objekt, nur umbenannt</button><button type='button' class='btn ghost' data-fo='neu'>Neues Objekt: Liste leeren</button></div>"}
+/* „Gleiches Objekt“ ist der hervorgehobene Knopf (ändert nichts an den Einträgen). „Anderes Objekt“ legt die Liste ab und beginnt
+   eine eigene (1.26.0; vorher wurden Einträge und Fotos gelöscht). */
+function fremdKnoepfe(){var da=listeZuNr(V.kopf.nr);
+  return "<div class='leiste' style='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px'><button type='button' class='btn' data-fo='gleich'>Gleiches Objekt, nur umbenannt</button><button type='button' class='btn ghost' data-fo='neu'>"
+    +(da?esc(nrVon(da.v))+" öffnen ("+esc(mengeText(da.v,da.c))+")":"Anderes Objekt: eigene Liste")+"</button></div><div style='margin-top:6px;font-size:.92em'>Bei „"+(da?"öffnen":"Anderes Objekt")+"“ bleibt die bisherige Liste mit Fotos unter „Andere Projekte“ gespeichert.</div>"}
 function zeigeFremd(){
+  zeigeProjekte();
   var F=document.getElementById("vofremd"),F2=document.getElementById("vofremd2"),jetzt=window.asbestkitObjekt();
   if(V.e.length&&V.listeObjekt&&V.listeObjekt!==jetzt){
     var t="Die Einträge unten gehören zu <b>"+esc(V.listeObjekt)+"</b>. Oben steht jetzt <b>"+esc(jetzt||"(kein Objekt)")+"</b>.";
@@ -1292,7 +1323,9 @@ function zeigeFremd(){
     fremdSetze(F,t+fremdKnoepfe());F.hidden=false;
     fremdSetze(F2,FREMD_UNTEN?"<b>Noch nichts geteilt oder gespeichert.</b> Die Einträge gehören zu <b>"+esc(V.listeObjekt)+"</b>, oben steht jetzt <b>"+esc(jetzt||"(kein Objekt)")+"</b>. Bitte erst wählen, dann nochmal tippen:"+fremdKnoepfe():"");
     F2.hidden=!FREMD_UNTEN;
-  }else{FREMD_UNTEN=false;F.hidden=true;fremdSetze(F,"");F2.hidden=true;fremdSetze(F2,"")}
+  }else{FREMD_UNTEN=false;F2.hidden=true;fremdSetze(F2,"");
+    var da=V.e.length?null:listeZuNr(V.kopf.nr);   /* leere Liste, aber zu der eingetippten Nummer liegt schon eine da */
+    F.hidden=!da;fremdSetze(F,da?"Zu <b>"+esc(nrVon(da.v))+"</b> gibt es hier schon eine Liste: "+esc(mengeText(da.v,da.c))+".<div class='leiste' style='margin-top:8px'><button type='button' class='btn' data-fo='da'>"+esc(nrVon(da.v))+" öffnen</button></div>":"")}
 }
 function fremdSetze(el,h){if(el.__h===h)return;el.__h=h;el.innerHTML=h}
 /* Gesperrtes Tippen: Frage bei den Knöpfen zeigen und dorthin rollen (nicht mehr nach ganz oben) */
@@ -1300,13 +1333,74 @@ function fremdMelden(){FREMD_UNTEN=true;zeigeFremd();var F2=document.getElementB
 function fremdKlick(e){
   var b=e.target.closest("button[data-fo]");if(!b)return;
   var alt=V.listeObjekt,jetzt=window.asbestkitObjekt();
-  if(b.dataset.fo==="neu"){
-    if(b.dataset.sicher!=="1"){b.dataset.sicher="1";var nf=alleFotos(),t0=b.textContent;
-      b.textContent="Wirklich "+V.e.length+(V.e.length===1?" Eintrag":" Einträge")+(nf?" und "+nf+" Foto"+(nf>1?"s":""):"")+" löschen?";
-      setTimeout(function(){b.dataset.sicher="";b.textContent=t0},4000);return}
-    leeren(true)}
+  if(b.dataset.fo==="neu"||b.dataset.fo==="da")window.asbestkitEigeneListe(b.dataset.fo==="neu"?alt:"");
   else{V.listeObjekt=jetzt;sichere();if(window.asbestkitChecklisteUmbenennen)window.asbestkitChecklisteUmbenennen(alt,jetzt);zeigeFremd()}
 }
+/* Projekte (1.26.0) */
+function geparkt(){var l=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf(PKEY)!==0)continue;
+    var p=null;try{p=JSON.parse(localStorage.getItem(k))}catch(e){}
+    if(p&&p.v&&Array.isArray(p.v.e)&&k!==PKEY+V.lid)l.push({key:k,v:p.v,c:p.c,zeit:String(p.zeit||"")})}}catch(e){}
+  return l.sort(function(a,b){return b.zeit.localeCompare(a.zeit)})}
+function nrVon(v){return String(v&&v.kopf&&v.kopf.nr||"").trim().replace(/,/g,".")}
+function listeZuNr(nr){nr=String(nr||"").trim().replace(/,/g,".");return nr?geparkt().filter(function(p){return nrVon(p.v)===nr})[0]||null:null}
+function haken(c){return !!(c&&c.s)&&["w","i","k"].some(function(t){return c.s[t]&&Object.keys(c.s[t]).length>0})}
+function mengeText(v,c){var a=0,p=0,f=0;v.e.forEach(function(x){x.typ==="p"?p++:a++;f+=fotosVon(x).length});var t=[];
+  if(a)t.push(a+(a===1?" Einheit":" Einheiten"));if(p)t.push(p+(p===1?" Haufwerk":" Haufwerke"));if(f)t.push(f+(f===1?" Foto":" Fotos"));
+  if(haken(c))t.push("Checkliste");return t.join(", ")||"noch leer"}
+function checkliste(){try{return JSON.parse(localStorage.getItem(CKEY_))}catch(e){return null}}
+function wechselMeldung(t){var m=document.getElementById("vowmeld");m.hidden=!t;m.textContent=t||""}
+/* ziel: { key } = abgelegte Liste öffnen, { nr, objekt } = neue Liste anfangen. altName: so hieß das Objekt der offenen Liste, wenn oben schon ein anderes steht. */
+function wechsle(ziel,altName){
+  if(WECHSELT)return;if(NIMMT_FOTO){setTimeout(function(){wechsle(ziel,altName)},200);return}
+  if(window.asbestkitAndereListe())return;
+  sichere();wechselMeldung("");
+  var v0,c0,c=checkliste(),jetzt=window.asbestkitObjekt(),alt=JSON.parse(JSON.stringify(V)),neu,cNeu=null,ab=PKEY+V.lid;
+  if(altName){var m=altName.match(/^(\d{2}\.\d{2,6})\s*(.*)$/);alt.kopf.nr=m?m[1]:"";alt.kopf.objekt=m?m[2]:altName;alt.projekt=alt.listeObjekt=altName;
+    if(haken(c)&&jetzt&&String(c.objekt||"")===jetzt){cNeu=c;c=null}}   /* Häkchen wurden schon für das neue Objekt gesetzt */
+  if(ziel.key){var p=null;try{p=JSON.parse(localStorage.getItem(ziel.key))}catch(e){}if(!p||!p.v){zeigeProjekte();return}neu=p.v;neu.lid=ziel.key.slice(PKEY.length);if(haken(p.c)||!cNeu)cNeu=p.c||null}
+  else{var k=leererKopf(V.kopf);k.nr=ziel.nr||"";k.objekt=ziel.objekt||"";neu={projekt:(k.nr+" "+k.objekt).trim(),e:[],n:0,kopf:k,verlauf:V.verlauf||{},lid:neueLid()};neu.listeObjekt=neu.projekt}
+  if(!cNeu)cNeu={typ:"",objekt:neu.projekt||"",s:{w:{},i:{},k:{}}};
+  var ak=alt.kopf,behalten=alt.e.length||haken(c)||(nrVon(alt)!==nrVon(neu)&&(ak.objekt||ak.auftraggeber||ak.baujahr||(ak.anlass||[]).length||(ak.lage||[]).length));
+  try{
+    v0=localStorage.getItem(VKEY);c0=localStorage.getItem(CKEY_);
+    if(behalten)localStorage.setItem(ab,JSON.stringify({v:alt,c:c,zeit:new Date().toISOString()}));
+    localStorage.setItem(VKEY,JSON.stringify(neu));localStorage.setItem(CKEY_,JSON.stringify(cNeu));
+  }catch(e){   /* Speicher voll: alles wie vorher */
+    try{localStorage.removeItem(ab);if(v0!=null)localStorage.setItem(VKEY,v0);if(c0!=null)localStorage.setItem(CKEY_,c0)}catch(_){}
+    wechselMeldung("Projekt wechseln ging nicht – ist der Speicher voll? Es ist nichts verloren, diese Liste bleibt offen. Bitte unten „Sichern (ZIP)“ antippen und Platz schaffen.");return}
+  WECHSELT=true;try{if(ziel.key)localStorage.removeItem(ziel.key);sessionStorage.removeItem("sw-y-asbest")}catch(e){}
+  location.reload();
+}
+/* Oben steht ein anderes Objekt als zu den Einträgen (Häkchen) gehört: eigene Liste dafür, die bisherige bleibt unter altName liegen */
+window.asbestkitEigeneListe=function(altName){var da=listeZuNr(V.kopf.nr);wechsle(da?{key:da.key}:{nr:String(V.kopf.nr||"").trim(),objekt:String(V.kopf.objekt||"").trim()},altName)};
+window.asbestkitListeGehoertZu=function(name){return !V.e.length||String(V.listeObjekt||"")===name};
+function zeigeProjekte(){
+  var D=document.getElementById("voprojekte"),l=geparkt();
+  D.hidden=!l.length&&!V.e.length&&!haken(checkliste());
+  D.querySelector("summary").textContent=l.length?"Andere Projekte ("+l.length+")":"Anderes Projekt anfangen";
+  var h=l.map(function(p){var n=String(p.v.projekt||"").trim()||"Ohne Projekt-Nr.",t=mengeText(p.v,p.c),d=p.zeit?new Date(p.zeit).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"}):"";
+    return "<div class='pz'><button type='button' class='auf' data-key='"+esc(p.key)+"'><b>"+esc(n)+"</b><small>"+esc(t)+(d?" · "+d:"")+"</small></button>"
+      +(p.v.e.length||haken(p.c)?"":"<button type='button' class='weg' data-weg='"+esc(p.key)+"' aria-label='Leeres Projekt "+esc(n)+" entfernen'>✕</button>")+"</div>"}).join("");
+  fremdSetze(document.getElementById("voprojektliste"),h);
+}
+document.getElementById("voprojekte").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+  /* steht oben schon ein anderes Objekt als zu den Einträgen gehört, behält die Liste beim Ablegen ihren Namen */
+  var a=V.e.length&&V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()?V.listeObjekt:"";
+  if(b.id==="voneuprojekt")wechsle({},a);
+  else if(b.dataset.key)wechsle({key:b.dataset.key},a);
+  else if(b.dataset.weg){try{localStorage.removeItem(b.dataset.weg)}catch(_){}zeigeFremd()}});
+/* Umschalter Fotos | Asbest */
+window.asbestkitWechsel={
+  nr:function(){return nrVon(V)},laeuft:function(){return NIMMT_FOTO>0},
+  hinweis:function(nr){var h=nrVon(V),n=V.e.length,m=mengeText(V,null);
+    if(h)return "Hier ist es "+h+(n?" ("+m+", bleibt gespeichert)":"")+".";
+    return n?"Hier: "+m+" ohne Projekt-Nr. "+(listeZuNr(nr)?"Das bleibt gespeichert.":"Mit „Ja“ gilt dafür diese Nummer."):""},
+  oeffnen:function(nr){var da=listeZuNr(nr);
+    if(da)wechsle({key:da.key});
+    else if(nrVon(V))wechsle({nr:nr});
+    else{var alt=window.asbestkitObjekt();V.kopf.nr=PN.value=nr;V.projekt=projektText();V.listeObjekt=V.projekt;sichere();
+      window.asbestkitChecklisteUmbenennen(alt,V.projekt);zeige();objektGeaendert()}}
+};
 document.getElementById("vofremd").addEventListener("click",fremdKlick);
 document.getElementById("vofremd2").addEventListener("click",fremdKlick);
 /* Protokollkopf */
@@ -1708,11 +1802,11 @@ function geteilt(nrs,uid){if(uid!==undefined&&V.uid!==uid)return;var g=Array.isA
 function ungeteilt(){var g=Array.isArray(V.fotosGeteilt)?V.fotosGeteilt:[],n=0;V.e.forEach(function(x){if(x.typ==="a")fotosVon(x).forEach(function(nr){if(g.indexOf(nr)<0)n++})});return n}
 function fotoText(x){var a=fotosVon(x).slice().sort(function(p,q){return p-q}).join(", "),m=String(x.foto||"").trim();return a&&m?a+"; "+m:a||m}
 function fotoMeldung(t){var s=document.getElementById("voblatt-st");if(s){s.className="vo-status s-r";s.textContent=t}}
-function fotosLaden(dann){if(!V.uid||!alleFotos()){if(dann)dann();return}ftx("readonly",function(s){return s.getAll()}).then(function(l){(l||[]).forEach(function(o){if(o&&o.uid===V.uid&&o.blob)FBLOB[o.key]=o.blob});fotoBilder(document);if(dann)dann()},function(){if(dann)dann()})}
+function fotosLaden(dann){if(!V.uid||!alleFotos()){if(dann)dann();return}ftx("readonly",function(s){return s.getAll(IDBKeyRange.bound(V.uid+"#",V.uid+"#\uffff"))}).then(function(l){(l||[]).forEach(function(o){if(o&&o.uid===V.uid&&o.blob)FBLOB[o.key]=o.blob});fotoBilder(document);if(dann)dann()},function(){if(dann)dann()})}
 function fotosDazu(x,files){
   files=[].slice.call(files||[]).filter(function(f){return f&&(!f.type||/^image\//.test(f.type))});if(!files.length)return;
   uidSicher();
-  var uid=V.uid,neu=[];
+  var uid=V.uid,neu=[];NIMMT_FOTO++;   /* solange gespeichert wird, bleiben Projekt und App offen */
   /* Nummern in derselben Schreib-Transaktion vergeben (Codex #15): ist die Liste in zwei Tabs offen, sieht jeder die Nummern des anderen,
      add() statt put() überschreibt nie ein vorhandenes Foto */
   ftx("readwrite",function(s){var r=s.getAllKeys(IDBKeyRange.bound(uid+"#",uid+"#\uffff"));
@@ -1722,10 +1816,12 @@ function fotosDazu(x,files){
     neu.forEach(function(o){if(o.nr>(V.fotoN||0))V.fotoN=o.nr});
     if(!Array.isArray(x.fotos))x.fotos=[];neu.forEach(function(o){x.fotos.push(o.nr);FBLOB[o.key]=o.blob});sichere();zeige();
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-  },function(){fotoMeldung("Foto konnte nicht gespeichert werden – ist der Speicher voll?")});
+  },function(){fotoMeldung("Foto konnte nicht gespeichert werden – ist der Speicher voll?")}).then(function(){NIMMT_FOTO--},function(){NIMMT_FOTO--});
 }
 function fotoLoeschen(keys){keys.forEach(function(k){if(FURL[k]){URL.revokeObjectURL(FURL[k]);delete FURL[k]}delete FBLOB[k]});
   if(keys.length)ftx("readwrite",function(s){keys.forEach(function(k){s.delete(k)})}).catch(function(){})}
+/* alle Fotos einer Liste löschen – nicht, wenn eine abgelegte Liste dieselbe Kennung hat (Übertragungstext im selben Browser eingefügt) */
+function fotosDerListeWeg(u){if(!u||geparkt().some(function(p){return p.v.uid===u}))return;ftx("readwrite",function(s){s.delete(IDBKeyRange.bound(u+"#",u+"#\uffff"))}).catch(function(){})}
 function fotoWeg(x,nr){x.fotos=fotosVon(x).filter(function(n){return n!==nr});fotoLoeschen([fKey(nr)]);sichere();zeige();
   var f=BI.querySelector(".ak-fx")||BI.querySelector("input[data-foto='kamera']");if(f)f.focus({preventScroll:true})}   /* Fokus nicht verlieren (Esc, Tab) */
 function fotoBilder(root){(root||document).querySelectorAll("img[data-fkey]").forEach(function(img){var k=img.dataset.fkey;
@@ -2247,9 +2343,9 @@ UB.onclick=function(){
   UB.dataset.sicher="";
   /* Fotos dieses Browsers zur alten Liste löschen (wie „Liste leeren“), mitgebrachte Fotonummern ins Feld „Foto“ */
   Object.keys(FURL).forEach(function(u){URL.revokeObjectURL(FURL[u])});FURL={};FBLOB={};
-  if(V.uid&&V.uid!==n.uid){var u=V.uid;ftx("readwrite",function(s){s.delete(IDBKeyRange.bound(u+"#",u+"#\uffff"))}).catch(function(){})}
+  if(V.uid!==n.uid)fotosDerListeWeg(V.uid);
   var nf2=0;n.e.forEach(function(x){if(Array.isArray(x.fotos)&&x.fotos.length){nf2+=x.fotos.length;x.foto=fotoText(x)}delete x.fotos});
-  n.fotosGeteilt=[];delete n.gesichert;delete n.gesichertN;
+  n.fotosGeteilt=[];delete n.gesichert;delete n.gesichertN;n.lid=V.lid;
   V=n;if(!V.kopf||typeof V.kopf!=="object")V.kopf=leererKopf();for(var kk in KOPF_MEHR)if(!Array.isArray(V.kopf[kk]))V.kopf[kk]=[];
   V.projekt=projektText();if(V.listeObjekt==null)V.listeObjekt=V.projekt;
   PN.value=V.kopf.nr||"";PO.value=V.kopf.objekt||"";sichere();zeigeKopf();zeige();objektGeaendert();
@@ -2261,16 +2357,15 @@ UB.onclick=function(){
 document.getElementById("voleeren").onclick=function(){
   var b=this;
   if(b.dataset.sicher!=="1"){b.dataset.sicher="1";var nf=alleFotos();b.textContent=nf?"Wirklich alles leeren, auch "+nf+" Foto"+(nf>1?"s":"")+"?":"Wirklich alles leeren?";setTimeout(function(){b.dataset.sicher="";b.textContent="Liste leeren"},4000);return}
-  b.dataset.sicher="";b.textContent="Liste leeren";leeren(false);
+  b.dataset.sicher="";b.textContent="Liste leeren";leeren();
 };
 /* Liste leeren: Einträge, Häkchen der Checkliste und alles Objektbezogene im Protokoll. Probenehmer, Labor, Schutz, Entnahme, Verpackung bleiben.
-   neuesObjekt: das oben gerade eingetragene Objekt bleibt stehen (Wechsel von A nach B). */
-function leeren(neuesObjekt){
+   Gilt nur für die offene Liste, abgelegte Projekte bleiben. */
+function leeren(){
   var alt=V.kopf,k=leererKopf(alt);
-  if(neuesObjekt){k.nr=alt.nr;k.objekt=alt.objekt}
   Object.keys(FURL).forEach(function(u){URL.revokeObjectURL(FURL[u])});FURL={};FBLOB={};
-  if(V.uid){var u=V.uid;ftx("readwrite",function(s){s.delete(IDBKeyRange.bound(u+"#",u+"#\uffff"))}).catch(function(){})}   /* 1.14.0: Fotos gehören zur Liste – nur die dieser Liste löschen (Codex #15: andere Tabs) */
-  V={projekt:"",e:[],n:V.n||0,kopf:k,verlauf:V.verlauf||{}};V.projekt=projektText();V.listeObjekt=V.projekt;
+  fotosDerListeWeg(V.uid);   /* 1.14.0: Fotos gehören zur Liste – nur die dieser Liste löschen (Codex #15: andere Tabs) */
+  V={projekt:"",e:[],n:V.n||0,kopf:k,verlauf:V.verlauf||{},lid:V.lid};V.projekt=projektText();V.listeObjekt=V.projekt;
   PN.value=k.nr;PO.value=k.objekt;sichere();zeigeKopf();zeige();
   if(window.asbestkitChecklisteLeeren)window.asbestkitChecklisteLeeren();   /* 1.6.1: Häkchen der Checkliste gehören zum Objekt */
   objektGeaendert();
@@ -2349,7 +2444,7 @@ if(!C||typeof C!=="object")C={typ:"",objekt:"",s:{w:{},i:{},k:{}}};
 if(window.asbestkitNrUmgestellt&&String(C.objekt||"")===window.asbestkitNrUmgestellt.alt){C.objekt=window.asbestkitNrUmgestellt.neu;try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}}   /* 1.17.1 */
 if(!C.s||typeof C.s!=="object")C.s={};
 ["w","i","k"].forEach(function(t){if(!C.s[t]||typeof C.s[t]!=="object")C.s[t]={}});
-function sichere(){try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}}
+function sichere(){if(window.asbestkitAndereListe())return;try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}}
 var L=document.getElementById("clliste");
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})}
 function objektJetzt(){return window.asbestkitObjekt?window.asbestkitObjekt():""}
@@ -2411,7 +2506,9 @@ document.getElementById("cldruck").onclick=function(){
 };
 document.getElementById("clobjekt").addEventListener("click",function(e){
   var b=e.target.closest("button[data-o]");if(!b)return;
-  if(b.dataset.o==="neu")allesLeeren();else{C.objekt=objektJetzt();sichere();zeige()}
+  if(b.dataset.o==="neu"){   /* 1.26.0: die Häkchen des anderen Objekts bleiben als eigenes Projekt liegen (gehören die Einträge schon zum neuen Objekt, wird wie bisher geleert) */
+    if(C.objekt&&window.asbestkitListeGehoertZu(C.objekt))window.asbestkitEigeneListe(C.objekt);else allesLeeren()}
+  else{C.objekt=objektJetzt();sichere();zeige()}
 });
 document.getElementById("clleeren").onclick=function(){
   var b=this;if(!C.typ)return;
@@ -2474,6 +2571,76 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.s
   window.asbestkitVersionNeuer=neuer;
 })();
 })();
+</script>
+<!-- VORORT-WECHSEL – Umschalter „Fotos | Asbest“ (Wunsch Dr. S 22.12.2026). Dieser Block steht gleich in AsbestKit/index.html und FotoKit/vorort.html:
+     hier ändern heißt dort mitändern. Beide Apps bleiben eigene Seiten mit eigenem Speicher. Gemeinsam ist nur localStorage „spektron-vorort“
+     = { app: zuletzt benutzte App, nr: Projekt-Nr. beim Umschalten (nur bis zur Ankunft), nein: Nummern-Paar, für das „Nein“ gewählt wurde }. -->
+<style>
+.sw{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.28);border-radius:12px;padding:4px}
+.sw a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:9px;color:#fff;font-size:17px;font-weight:700;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.sw a svg{width:21px;height:21px;flex:none}
+.sw a[aria-current]{background:#fff;color:var(--sw);cursor:default}
+.sw a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sw-frage{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:2px solid var(--sw);border-radius:12px;background:var(--sw-hell);padding:12px 14px;margin:2px 0 12px;font-size:15.5px;line-height:1.4}
+.sw-frage span{flex:1 1 100%}
+.sw-frage button{flex:1;min-height:46px;border-radius:10px;border:1.5px solid var(--sw);background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:4px 10px}
+.sw-frage button.ja{background:var(--sw);color:#fff}
+@media print{.sw,.sw-frage{display:none!important}}
+</style>
+<script>
+/* app = { ich: 'fotos'|'asbest', kopf: Kopfband, frageIn: Element, nr(): offene Projekt-Nr., hinweis(nr): Satz zur Liste hier, oeffnen(nr), laeuft(): speichert gerade ein Foto } */
+function vorortWechsel(app){
+  const KEY = 'spektron-vorort', ICH = app.ich, ANDERE = ICH === 'fotos' ? 'asbest' : 'fotos';
+  const APPS = {
+    fotos: { name: 'Fotos', url: '/Bildumbenenner/vorort.html', sw: '/Bildumbenenner/sw.js', opt: { scope: '/Bildumbenenner/', updateViaCache: 'none' },
+      bild: '<path d="M4 7.5h3.5L9 5h6l1.5 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>' },
+    asbest: { name: 'Asbest', url: '/asbestkit/', sw: '/asbestkit/sw.js', opt: { scope: '/asbestkit/' },
+      bild: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/>' } };
+  if (!location.pathname.startsWith(APPS[ICH].opt.scope)) return;   // als Datei oder unter anderer Adresse geöffnet: die andere App liegt dann nicht daneben
+  const lies = () => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } };
+  const merke = o => { try{ localStorage.setItem(KEY, JSON.stringify(Object.assign(lies(), o))); }catch(e){} };
+  const merkeTab = (k, v) => { try{ sessionStorage.setItem(k, v); }catch(e){} };
+  const nrOk = s => /^\d{2}\.\d{2,6}$/.test(s);
+  const nav = document.createElement('nav'); nav.className = 'sw'; nav.setAttribute('aria-label', 'App wechseln');
+  nav.innerHTML = ['fotos', 'asbest'].map(a => `<a data-app="${a}" href="${APPS[a].url}"${a === ICH ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${APPS[a].bild}</svg>${APPS[a].name}</a>`).join('');
+  app.kopf.prepend(nav);
+  let unterwegs = false;
+  nav.addEventListener('click', e => {
+    const a = e.target.closest('a'); if (!a) return; e.preventDefault(); if (a.dataset.app === ICH || unterwegs) return;
+    unterwegs = true;
+    (function los(rest){
+      if (app.laeuft() && rest){ setTimeout(los, 150, rest - 1); return; }   // erst das Foto fertig speichern (höchstens 15 s warten)
+      const nr = app.nr(); merke({ nr: nrOk(nr) ? nr : '' });
+      merkeTab('sw-y-' + ICH, scrollY); merkeTab('sw-da', '1');
+      location.replace(a.href);   // replace: „Zurück“ springt nicht zwischen den Apps hin und her
+    })(100);
+  });
+  /* Ankunft. „Zuletzt benutzt“ setzt jede App erst selbst, wenn sie wirklich läuft – aus einer kaputten Seite käme man sonst nicht mehr heraus. */
+  const da = lies(), nr = String(da.nr || ''), hier = app.nr(), paar = [nr, hier].sort().join('|');
+  merke({ app: ICH, nr: '' }); merkeTab('sw-da', '1');
+  let y = 0; try{ y = +sessionStorage.getItem('sw-y-' + ICH) || 0; sessionStorage.removeItem('sw-y-' + ICH); }catch(e){}
+  const rollen = w => { try{ history.scrollRestoration = w; }catch(e){} };
+  const anStelle = () => { if (y) requestAnimationFrame(() => scrollTo(0, y)); };
+  if (nrOk(nr) && nr !== hier && da.nein !== paar){   // nach „Nein“ erst bei einem anderen Projekt wieder fragen
+    const d = document.createElement('div'), t = document.createElement('span'), titel = document.createElement('b');
+    d.className = 'sw-frage'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Gleiches Projekt?');
+    titel.textContent = 'Gleiches Projekt?';
+    t.append(titel, document.createElement('br'), `${ICH === 'fotos' ? 'Bei Asbest' : 'Bei den Fotos'} ist ${nr} offen. ${app.hinweis(nr)}`); d.append(t);
+    const knopf = (text, cls, tun) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.className = cls; b.onclick = () => { d.remove(); rollen('auto'); tun(); }; d.append(b); };
+    knopf(`Ja, ${nr}`, 'ja', () => { merke({ nein: '' }); app.oeffnen(nr); });
+    knopf(hier ? `Nein, ${hier}` : 'Nein', 'nein', () => { merke({ nein: paar }); anStelle(); });
+    app.frageIn.prepend(d);
+    /* Die Frage steht oben, darum nicht an die alte Stelle rollen. Ohne beides hielte der Browser den alten Inhalt fest (oder stellte beim Neuladen
+       die alte Stelle wieder her), und die Frage läge hinter dem Kopfband. */
+    rollen('manual'); scrollTo(0, 0); requestAnimationFrame(() => scrollTo(0, 0));
+  } else anStelle();
+  /* die andere App gleich mit für offline vorbereiten – sonst ginge der erste Wechsel im Keller nicht */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(APPS[ANDERE].sw, APPS[ANDERE].opt).catch(() => {});
+}
+</script>
+<!-- /VORORT-WECHSEL -->
+<script>
+vorortWechsel({ich:"asbest",kopf:document.querySelector(".band"),frageIn:document.getElementById("haupt"),nr:asbestkitWechsel.nr,hinweis:asbestkitWechsel.hinweis,oeffnen:asbestkitWechsel.oeffnen,laeuft:asbestkitWechsel.laeuft});
 </script>
 </body>
 </html>
