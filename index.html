@@ -56,7 +56,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.28.2</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.29.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -255,6 +255,32 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
   .tipp{font-size:.86em}
 }
 .pf2+.vs{margin:-6px 0 12px}
+/* 1.29.0 Aufkleber am Beutel: Nummern vor Ort */
+.vo-etik{margin:0 0 10px}.vo-etik:empty{display:none}
+.vo-etik .lp-start{border-color:var(--line2);min-height:52px}
+.vo-etik .lp-start.an{border-color:var(--blue);background:var(--blue2)}
+.nrz{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle}
+.nrc{display:inline-block;background:var(--ink);color:var(--card);border:1.5px solid var(--ink);border-radius:6px;padding:0 6px;font-weight:700;font-size:.95em;line-height:1.5;white-space:nowrap}
+.nrc.offen{background:none;color:var(--gelbt);border:1.5px dashed var(--gelbt)}
+.vz-auf .nrz{margin:3px 0 0;font-size:.86em;display:flex}
+button.nrc{font:inherit;font-weight:700;min-height:44px;min-width:54px;padding:4px 12px;border-radius:10px;cursor:pointer}
+.nrfeld{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+#aknr{position:fixed;inset:0;z-index:55;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,34,44,.45)}
+#aknr[hidden]{display:none}
+#aknr .in{background:var(--card);color:var(--ink);width:100%;max-width:460px;max-height:100%;overflow-y:auto;border-radius:18px 18px 0 0;padding:14px 18px;padding-bottom:calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 34px -10px rgba(0,0,0,.4)}
+#aknr .kopf{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#aknr .kopf h3{margin:0;font-size:1.2em}
+#aknr .kopf button{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:1.25em;cursor:pointer;margin-right:-10px;flex:none}
+#aknr .gross{font-size:4em;font-weight:800;line-height:1.1;text-align:center}
+#aknr .wo{text-align:center;color:var(--mute);margin:0 0 12px}
+#aknr p{margin:6px 0 12px;line-height:1.4}
+#aknr .btn{width:100%;min-height:54px;margin-top:8px}
+#aknr .zwei{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#aknr .ein{display:flex;align-items:center;gap:8px;margin:8px 0}
+#aknr .ein b{font-size:1.5em}
+#aknr .ein input{flex:1;min-width:0;font-size:1.4em;font-weight:700;min-height:52px;padding:6px 12px;border:1.5px solid var(--line2);border-radius:10px;background:var(--card);color:var(--ink)}
+#aknr .fb{margin:8px 0 0}
+@media (min-width:700px){#aknr{align-items:center}#aknr .in{border-radius:18px}}
 /* 1.23.0 Laborproben von Hand: Proben wählen und einer Laborprobe zuweisen (Variante A, Wahl Dr. S 16.12.2026) */
 .vo-lp{margin-top:14px}
 .lp-oben{margin:0 0 10px}.lp-oben:empty{display:none}
@@ -342,6 +368,7 @@ details.prot[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px
     <h2 class="vo-frage">Welche Proben nimmst du?</h2>
     <div class="vo-kacheln" id="vokacheln" role="group" aria-label="Probenart"></div>
     <div class="vo-verpack" id="voverpack" role="note"><span><b>Jede Einzelprobe einzeln verpacken.</b> Gemischt wird im Labor.</span></div>
+    <div class="vo-etik" id="voetik"></div>
     <div class="lp-oben" id="volpoben"></div>
     <div class="vo-liste" id="voliste"></div>
     <div id="voleer"></div>
@@ -1257,7 +1284,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.28.2";
+var VERSION="1.29.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3) */
@@ -1596,8 +1623,52 @@ function zaehle(x,d,i){   /* d = +1/−1; i = Beutel oder undefiniert (dann näc
   if(i==null||!(i>=0&&i<g.length)){
     if(d>0){i=0;while(i<g.length-1&&km[i]>=g[i])i++}else{i=km.length-1;while(i>0&&!km[i])i--}
   }
-  km[i]=Math.max(0,km[i]+d);x.km=km;x.k=summe(km);
+  km[i]=Math.max(0,km[i]+d);x.km=km;x.k=summe(km);return i;
 }
+/* 1.29.0 Aufkleber am Beutel (Wahl Dr. S 24.12.2026: „Nummern und vorgedruckte Etiketten zuerst“). Je Liste einschaltbar, sonst bleibt alles wie bisher.
+   Eingeschaltet bekommt jede Probe beim Antippen von „+“ sofort ihre feste Nummer A1, A2 … und behält sie, egal in welcher Einheit danach weitergezählt wird.
+   Vorher vergab erst LabelKit die Nummern in der Reihenfolge der Liste – ein Aufkleber am Beutel hätte nach der nächsten Probe nicht mehr gepasst.
+   V.etik = {an, next: nächste Nummer, weg: [verworfene Nummern, nie neu vergeben], raus: [schon übergebene oder gesicherte Nummern],
+             lk: {"l<Einheit>" | "u<Einheit>": Nummer, die LabelKit nach einer Übergabe der Mischprobe bzw. der nicht gezählten Einheit gibt}}
+   x.nrs  = [{n: Nummer, mp: Mischprobe des Plans, ok: Aufkleber klebt}] – so viele Einträge wie x.k. „ok“ setzt nur ein Tipp, nie die App. */
+function nrAn(){return !!(V.etik&&V.etik.an)}
+function nrListe(x){return Array.isArray(x.nrs)?x.nrs:[]}
+function nrGibt(){return nrAn()&&V.e.some(function(x){return x.typ==="a"&&x.p&&nrListe(x).length>0})}
+function nrText(nrs){return bereiche(nrs,"A")}
+/** Wem gehört die Nummer? {x, e} (Probe), "weg" (verworfen), "lk" (hat im Büro schon eine Probe ohne Aufkleber) oder null (frei) */
+function nrWer(n){for(var i=0;i<V.e.length;i++){var l=nrListe(V.e[i]);for(var j=0;j<l.length;j++)if(l[j].n===n)return {x:V.e[i],e:l[j]}}
+  if(!V.etik)return null;if((V.etik.weg||[]).indexOf(n)>=0)return "weg";
+  var k=V.etik.lk||{};for(var s in k)if(k[s]===n)return "lk";return null}
+function nrNaechste(){var n=Math.max(1,Math.floor(+V.etik.next)||1);while(nrWer(n))n++;return n}
+/** Nummern der Einheit in der Reihenfolge der Übergabe: je Mischprobe des Plans, darin wie entnommen. Nach einer kleineren Stufe zählt der letzte Beutel (wie beutel()). */
+function nrSortiert(x){var b=beutel(x),l=nrListe(x);if(!b)return l.slice();var z=b.g.length-1;
+  return l.map(function(e,i){return {e:e,i:i,mp:Math.min(e.mp||0,z)}}).sort(function(p,q){return p.mp-q.mp||p.i-q.i}).map(function(o){return {n:o.e.n,ok:!!o.e.ok,mp:o.mp,e:o.e}})}
+function nrNeu(x,i){var n=nrNaechste(),e={n:n,mp:i||0};if(!Array.isArray(x.nrs))x.nrs=[];x.nrs.push(e);V.etik.next=n+1;return e}
+/** Schon gezählte Proben ohne Nummer nachziehen (beim Einschalten, aus dem Rechner): in der Reihenfolge der Liste, Aufkleber noch offen */
+function nrNachziehen(){if(!nrAn())return;V.e.forEach(function(x){if(x.typ!=="a")return;var b=beutel(x);if(!b)return;
+  var da=b.g.map(function(){return 0});nrSortiert(x).forEach(function(o){da[o.mp]++});
+  b.km.forEach(function(k,i){for(var j=da[i];j<k;j++)nrNeu(x,i)});if(nrListe(x).length)x.km=b.km})}
+/** Nummer frei oder verbraucht? Klebte der Aufkleber schon oder ging die Nummer schon ans Büro, wird sie nie neu vergeben. */
+function nrFrei(e){if(e.ok||(V.etik.raus||[]).indexOf(e.n)>=0){if(!Array.isArray(V.etik.weg))V.etik.weg=[];if(V.etik.weg.indexOf(e.n)<0)V.etik.weg.push(e.n)}
+  else if(V.etik.next===e.n+1)V.etik.next=e.n}
+function nrVerwerfen(x,n){var o=nrSortiert(x).filter(function(a){return a.n===n})[0];if(!o)return;
+  x.nrs=x.nrs.filter(function(e){return e.n!==n});zaehle(x,-1,o.mp);nrFrei(o.e)}
+/** Alle Nummern einer Einheit freigeben, höchste zuerst (damit „nächste“ zurückgehen kann) */
+function nrAlleFrei(x){nrListe(x).slice().sort(function(p,q){return q.n-p.n}).forEach(nrFrei);delete x.nrs}
+function nrRaus(nrs){if(!V.etik||!nrs.length)return;var r=Array.isArray(V.etik.raus)?V.etik.raus:[];nrs.forEach(function(n){if(r.indexOf(n)<0)r.push(n)});V.etik.raus=r}
+/** Nach „An LabelKit“: Mischproben und nicht gezählte Einheiten bekommen im Büro die nächsten Nummern – diese Aufkleber beim nächsten Termin überspringen */
+function nrBuero(){if(!nrGibt())return;var k=V.etik.lk||{};auftragsProben().forEach(function(a){if(a.mp)k["l"+a.x.id]=a.nr;else if(!a.am)k["u"+a.x.id]=a.nr});V.etik.lk=k}
+function nrDatei(d){return (d.nummern||[]).map(function(a){return +a.nr.slice(1)})}
+/** Text, warum eine von Hand getippte Nummer nicht geht, sonst "" */
+function nrFehler(n,selbst){if(!(n>=1&&n<=999))return "Bitte eine Zahl von 1 bis 999 eintippen.";
+  var w=nrWer(n);if(!w||w.e&&w.e===selbst)return "";
+  if(w==="weg")return "A"+n+" wurde schon benutzt und verworfen. Bitte einen anderen Aufkleber nehmen.";
+  if(w==="lk")return "A"+n+" hat im Laborauftrag schon eine Probe ohne Aufkleber (Mischprobe oder nicht gezählt). Bitte einen anderen Aufkleber nehmen.";
+  return "A"+n+" gehört schon zu "+titel(w.x)+(bauteilVon(w.x)?" ("+bauteilVon(w.x)+")":"")+"."}
+function nrChips(x){var l=nrSortiert(x),ok=l.filter(function(o){return o.ok}).map(function(o){return o.n}),of=l.filter(function(o){return !o.ok}).map(function(o){return o.n});if(!l.length)return "";
+  var ch=function(a,k,t){return a.length?nrText(a).split(", ").map(function(s){return "<span class='nrc"+k+"'>"+s+t+"</span>"}).join(""):""};
+  return "<span class='nrz' aria-label='Aufkleber "+esc((ok.length?nrText(ok):"")+(of.length?(ok.length?", ":"")+"noch aufkleben: "+nrText(of):""))+"'>"+ch(ok,"","")+ch(of," offen"," aufkleben")+"</span>"}
+
 /* Proben für den Auftrag. 1.25.0 (Dr. S 16.12.2026: „nur was in AsbestKit angelegt ist“, „keine Mischproben automatisch bilden“):
    Jede GEZÄHLTE Probe ist eine Probe für sich – Etikett, wird untersucht. Eine Mischprobe gibt es nur für eine Laborprobe von Hand
    (dann werden ihre Einzelproben zurückgestellt und die „leere“ Probe „Mischprobe aus Proben …“ steht am Ende). Die Planzahl zählt für
@@ -1606,28 +1677,30 @@ function zaehle(x,d,i){   /* d = +1/−1; i = Beutel oder undefiniert (dann näc
    Rückgabe je Beutel (Mischprobe des Plans): gezählte Proben; die Beutel bleiben, weil LabelKit die Proben danach schlüsselt. */
 function jeMischprobe(x,s){var b=beutel(x,s);if(!b)return [];var km=b.km.map(function(n){return n>0?n:0});if(!summe(km))km[0]=1;return km}
 function ungezaehlt(x){var b=beutel(x);return !!b&&!summe(b.km)}
-function bereich(a,b){return a===b?String(a):b===a+1?a+", "+b:a+"–"+b}
+function bereich(a,b,v){v=v||"";return a===b?v+a:b===a+1?v+a+", "+v+b:v+a+"–"+v+b}
 /** Vorschau der Proben im Auftrag über die ganze Liste (Nummern vergibt LabelKit; in einem leeren Projekt sind sie gleich).
     Probe: {x, nr, mp:false, j, m (Proben der Einheit), solo (wird selbst untersucht), lp (Laborprobe), ungez}; Laborprobe: {mp:true, lp, nrs, xs} */
 function auftragsProben(){
-  var lps=lpListe(),zu=lpZuordnung(lps),r=[],n=0;
-  V.e.forEach(function(x){if(x.typ!=="a"||!x.p)return;var s=soll(x),m=summe(jeMischprobe(x,s)),o=zu[x.id],ug=ungezaehlt(x);
+  var lps=lpListe(),zu=lpZuordnung(lps),r=[],n=0,fest=nrGibt(),lk=fest&&V.etik.lk||{};   /* 1.29.0: Nummern am Beutel sind fest; was keine hat, zählt LabelKit dahinter weiter */
+  if(fest)V.e.forEach(function(x){if(x.typ==="a"&&x.p)nrListe(x).forEach(function(e){n=Math.max(n,e.n)})});
+  for(var ks in lk)n=Math.max(n,lk[ks]);
+  V.e.forEach(function(x){if(x.typ!=="a"||!x.p)return;var s=soll(x),m=summe(jeMischprobe(x,s)),o=zu[x.id],ug=ungezaehlt(x),nl=fest?nrSortiert(x):[];
     /* 1.25.0: eine Laborprobe aus einer einzigen Probe ist diese Probe selbst – keine Mischprobe aus einer Probe */
-    for(var j=1;j<=m;j++)r.push({x:x,nr:++n,mp:false,j:j,m:m,lp:o?o.nr:0,solo:!o||o.n<2,ungez:ug})});
+    for(var j=1;j<=m;j++)r.push({x:x,nr:nl[j-1]?nl[j-1].n:lk["u"+x.id]||++n,am:!!nl[j-1],mp:false,j:j,m:m,lp:o?o.nr:0,solo:!o||o.n<2,ungez:ug})});
   lps.forEach(function(o){if(o.n<2)return;
     var nrs=r.filter(function(a){return !a.mp&&a.lp===o.nr}).map(function(a){return a.nr});
-    r.push({x:o.e[0],xs:o.e,nr:++n,mp:true,lp:o.nr,nrs:nrs})});
+    r.push({x:o.e[0],xs:o.e,nr:lk["l"+o.e[0].id]||++n,mp:true,lp:o.nr,nrs:nrs})});
   return r;
 }
 /** „1, 2, 3, 5“ → „1–3, 5“ */
-function bereiche(nrs){var a=nrs.slice().sort(function(p,q){return p-q}),t=[];
-  for(var i=0;i<a.length;){var j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;t.push(bereich(a[i],a[j]));i=j+1}return t.join(", ")}
+function bereiche(nrs,v){var a=nrs.slice().sort(function(p,q){return p-q}),t=[];
+  for(var i=0;i<a.length;){var j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;t.push(bereich(a[i],a[j],v));i=j+1}return t.join(", ")}
 function auftragZeilen(liste,mitName){
-  var h="",i=0;
+  var h="",i=0,v=nrGibt()?"A":"";
   while(i<liste.length){var a=liste[i];
-    if(a.mp){h+="<li class='mp'><span class='pn'>Probe "+a.nr+"</span><span>Laborprobe "+a.lp+": Mischprobe aus Proben "+bereiche(a.nrs)+" <span class='wz'>ohne Etikett, wird untersucht</span></span></li>";i++;continue}
+    if(a.mp){h+="<li class='mp'><span class='pn'>Probe "+v+a.nr+"</span><span>Laborprobe "+a.lp+": Mischprobe aus Proben "+bereiche(a.nrs,v)+" <span class='wz'>ohne Etikett, wird untersucht</span></span></li>";i++;continue}
     var e=i;while(e+1<liste.length&&!liste[e+1].mp&&liste[e+1].x===a.x&&liste[e+1].nr===liste[e].nr+1)e++;var b=liste[e],k=b.nr-a.nr+1;
-    h+="<li"+(a.ungez?" class='ez'":"")+"><span class='pn'>Probe "+bereich(a.nr,b.nr)+"</span><span>"+(mitName?esc(bauteilVon(a.x)||titel(a.x))+" · ":"")
+    h+="<li"+(a.ungez?" class='ez'":"")+"><span class='pn'>Probe "+bereich(a.nr,b.nr,v)+"</span><span>"+(mitName?esc(bauteilVon(a.x)||titel(a.x))+" · ":"")
       +(a.solo?(k>1?k+" Proben":"eine Probe")+" <span class='wz'>Etikett, "+(k>1?"werden einzeln untersucht":"wird untersucht")+(a.lp?" · Laborprobe "+a.lp:"")+(a.ungez?" · noch nicht gezählt":"")+"</span>"
         :(k>1?k+" Einzelproben":"Einzelprobe")+" <span class='wz'>Etikett, zurückgestellt · Laborprobe "+a.lp+(a.ungez?" · noch nicht gezählt":"")+"</span>")+"</span></li>";i=e+1}
   return "<ol class='ak-auftrag'>"+h+"</ol>";
@@ -1687,7 +1760,7 @@ function zeileWahlHtml(x,o){
     +"<span class='cb' aria-hidden='true'>"+(an?"✓":"")+"</span><span class='t'><b>"+titel(x)+(nm?" · "+esc(nm):"")+"</b><small>"+esc(info)+"</small></span>"
     +(ohne?"":o?"<span class='lp-tag'>LP "+o.nr+"</span>":"<span class='lp-tag auto'>einzeln</span>")+"</button></div>";
 }
-function lpListeNeu(){L.innerHTML=vonArt(ART).map(zeileHtml).join("");zeigeLp()}
+function lpListeNeu(){L.innerHTML=vonArt(ART).map(zeileHtml).join("");zeigeLp();zeigeEtik()}
 function lpAus(){LP_AN=false;LP_SEL=[];LP_ZIELE=false;LP_MELD=null}
 var LPW=document.getElementById("volp"),LPO=document.getElementById("volpoben"),LPL=document.getElementById("volpleiste"),FUI=document.getElementById("vofussin");
 function zeigeLp(){
@@ -1909,6 +1982,7 @@ function zeileHtml(x){
   if(st.s!=="g")z2="<span class='z2 warn'>"+esc(st.text)+"</span>";
   else if(x.typ==="a")z2="<span class='z2'>"+(lpo?"<span class='lp-tag' aria-label='Laborprobe "+lpo.nr+"'>LP "+lpo.nr+"</span> ":"")+esc([String(x.raum||"").trim(),x.p+" %",(x.bindung||"").replace(" gebunden",""),(x.zustand||[]).join(", "),x.matrix&&nameVon(x)?matrixKurz(x.matrix):""].filter(Boolean).join(" · "))+(lpo?"":s.mp>1?" → "+s.mp+" Laborproben":"")+"</span>";
   else z2="<span class='z2'>"+esc(fmt(pnZahl(x.vol)))+" m³ → "+s.n+" Einzel-, "+s.mp+" Mischproben</span>";
+  if(x.typ==="a"&&nrAn())z2=nrChips(x)+z2;   /* 1.29.0 */
   var h="<div class='vz ve s-"+st.s+"' data-id='"+x.id+"'>";
   h+="<button type='button' class='vz-auf' data-akt='auf' aria-label='"+esc(t+(nm?", "+nm:"")+" bearbeiten")+"'><b>"+t+"</b>"+(fotosVon(x).length?"<span class='ak-badge' aria-label='"+fotosVon(x).length+" Foto"+(fotosVon(x).length>1?"s":"")+"'>📷 "+fotosVon(x).length+"</span>":"")+(nm?" · "+esc(nm):"")+z2+"</button>";
   if(s){var f=k>=s.n;
@@ -1919,6 +1993,84 @@ function zeileHtml(x){
   }else h+="<span></span><button type='button' class='vz-oeffnen' data-akt='auf' tabindex='-1' aria-hidden='true'>"+(x.typ==="a"?"Stufe?":"m³?")+"</button>";
   return h+"</div>";
 }
+/* 1.29.0 Aufkleber am Beutel: Knopf über der Liste und das Blatt „Nimm Aufkleber A4“ von unten */
+var NRW=document.getElementById("voetik"),NR=null,NB=document.createElement("div");
+NB.id="aknr";NB.hidden=true;NB.setAttribute("role","dialog");NB.setAttribute("aria-modal","true");NB.setAttribute("aria-labelledby","aknr-t");NB.innerHTML="<div class='in'></div>";document.body.appendChild(NB);
+function zeigeEtik(){
+  if(!NRW)return;if(ART!=="a"||LP_AN||(!vonArt("a").length&&!nrAn())){NRW.innerHTML="";return}
+  var an=nrAn(),of=0;if(an)vonArt("a").forEach(function(x){of+=nrListe(x).filter(function(e){return !e.ok}).length});
+  NRW.innerHTML="<button type='button' class='lp-start"+(an?" an":"")+"' data-nrakt='ein'><span aria-hidden='true' style='font-size:1.3em'>🏷</span><span class='t'><b>"+(an?"Nächster Aufkleber: A"+nrNaechste():"Aufkleber am Beutel benutzen")+"</b>"
+    +"<small>"+(an?(of?of+" noch aufkleben · ":"")+"antippen zum Ändern":"Jede Probe bekommt beim „+“ gleich ihre feste Nummer A1, A2 …")+"</small></span><span class='pf2' aria-hidden='true'>›</span></button>";
+}
+/* NR = {art: "nimm" | "andere" | "weg" | "ein", id, n, fehler, wert, sicher} */
+function nrZeigen(){
+  var h="",x=NR&&NR.id!=null?finde(NR.id):null,e=x&&nrListe(x).filter(function(a){return a.n===NR.n})[0];
+  if(NR&&(NR.art==="nimm"||NR.art==="andere")&&!e||NR&&NR.art==="weg"&&!x)NR=null;
+  if(!NR){NB.hidden=true;return}
+  var kopf=function(t){return "<div class='kopf'><h3 id='aknr-t'>"+t+"</h3><button type='button' data-nrakt='zu' aria-label='Schließen'>✕</button></div>"},
+      wo=x?[bauteilVon(x)||titel(x),String(x.raum||"").trim()].filter(Boolean).join(", "):"",
+      feld=function(l){return "<label class='ein'><b aria-hidden='true'>A</b><input type='text' inputmode='numeric' maxlength='3' autocomplete='off' enterkeyhint='done' aria-label='"+l+"' value='"+esc(NR.wert)+"'></label>"
+        +(NR.fehler?"<div class='fb warn' role='alert'>"+esc(NR.fehler)+"</div>":"")};
+  if(NR.art==="nimm"){
+    h=kopf(e.ok?"Aufkleber klebt ✓":"Nimm Aufkleber")+"<div class='gross'>A"+e.n+"</div><p class='wo'>"+esc(titel(x)+(wo&&wo!==titel(x)?" · "+wo:""))+"</p>"
+      +"<button type='button' class='btn haupt' data-nrakt='"+(e.ok?"zu":"klebt")+"'>"+(e.ok?"Fertig":"✓ Klebt auf dem Beutel")+"</button>"
+      +"<div class='zwei'><button type='button' class='btn ghost' data-nrakt='andere'>Andere Nummer</button><button type='button' class='btn ghost' data-nrakt='keine'>"
+      +(NR.sicher?"Wirklich verwerfen?":e.ok?"Probe verwerfen":"Doch keine Probe")+"</button></div>"
+      +(NR.sicher?"<div class='fb warn' role='alert'>A"+e.n+" wird danach nicht neu vergeben. Zum Verwerfen nochmal tippen.</div>":"");
+  }else if(NR.art==="andere")
+    h=kopf("Welcher Aufkleber klebt?")+"<p class='wo' style='text-align:left'>"+esc(titel(x)+(wo&&wo!==titel(x)?" · "+wo:""))+" · bisher A"+e.n+"</p>"+feld("Nummer auf dem Aufkleber")
+      +"<button type='button' class='btn haupt' data-nrakt='andereok'>✓ Dieser klebt auf dem Beutel</button><button type='button' class='btn ghost' data-nrakt='zurueck'>Zurück</button>";
+  else if(NR.art==="weg"){
+    var l=nrSortiert(x).filter(function(o){return NR.mp==null||o.mp===NR.mp});
+    h=kopf("Welche Probe verwerfen?")+"<p class='wo' style='text-align:left'>"+esc(titel(x)+(wo&&wo!==titel(x)?" · "+wo:""))+"</p><div class='nrfeld'>"+l.map(function(o){return "<button type='button' class='nrc"+(o.ok?"":" offen")+"' data-nrwahl='"+o.n+"'>A"+o.n+"</button>"}).join("")+"</div>"
+      +"<button type='button' class='btn ghost' data-nrakt='zu'>Keine</button>";
+  }else{
+    var an=nrAn(),da=0;V.e.forEach(function(y){if(y.typ==="a")da+=y.k||0});
+    h=kopf("Aufkleber am Beutel")+(an?"<p>Welche Nummer kommt als nächste?</p>"
+      :"<p>Du hast vorgedruckte Aufkleber A1, A2 … dabei (aus LabelKit: „Leere Etiketten“)? Dann nennt dir AsbestKit bei jedem „+“ den nächsten. Die Nummer bleibt fest, LabelKit übernimmt sie genau so.</p><p>Erste Nummer. Zweiter Termin oder zu zweit unterwegs: mit einer freien Nummer beginnen, z. B. 21.</p>")
+      +feld(an?"Nächste Nummer":"Erste Nummer")
+      +(!an&&da?"<p class='tipp'>"+(da===1?"Die schon gezählte Probe bekommt":"Die "+da+" schon gezählten Proben bekommen")+" auch eine Nummer. Den Aufkleber danach bitte nachholen.</p>":"")
+      +"<button type='button' class='btn haupt' data-nrakt='einok'>"+(an?"Übernehmen":"Einschalten")+"</button>"
+      +(an?"<button type='button' class='btn ghost' data-nrakt='aus'>"+(NR.sicher?"Wirklich ausschalten? Nochmal tippen":"Ohne Aufkleber weiter …")+"</button>"+(NR.sicher?"<div class='fb warn' role='alert'>Die Nummern dieser Liste werden gelöscht, LabelKit vergibt neue. Aufkleber auf den Beuteln passen dann nicht mehr.</div>":""):"");
+  }
+  NB.firstChild.innerHTML=h;NB.hidden=false;
+  var f=NB.querySelector("input")||NB.querySelector(NR.sicher?"[data-nrakt=keine],[data-nrakt=aus]":".btn.haupt")||NB.querySelector("button");if(f){f.focus({preventScroll:true});if(f.select)f.select()}
+}
+function nrOeffne(o){NR=o;NR._zurueck=NR._zurueck||fokusSchluessel2(document.activeElement);nrZeigen()}
+/* Wohin der Fokus nach dem Schließen gehört: die Liste wird neu gezeichnet, darum als Selektor merken */
+function fokusSchluessel2(el){if(!el||!el.closest)return null;var z=el.closest(".vz[data-id]"),a=el.dataset&&el.dataset.akt;
+  if(z&&a)return ".vz[data-id='"+z.dataset.id+"'] [data-akt='"+a+"']";
+  if(BI.contains(el)){var k=fokusSchluessel(el);return k?"#voblatt "+k:null}
+  return el.closest("#voetik")?"#voetik button":null}
+function nrZu(){var z=NR&&NR._zurueck;NR=null;NB.hidden=true;var f=z&&document.querySelector(z)||(BLATT!=null?BI.querySelector(".bx"):null);if(f)f.focus({preventScroll:true})}
+function nrFertig(){sichere();zeige();nrZu()}
+function nrKlick(ev){
+  if(ev.target===NB){nrZu();return}
+  var b=ev.target.closest("button");if(!b||!NR)return;var a=b.dataset.nrakt,x=NR.id!=null?finde(NR.id):null,e=x&&nrListe(x).filter(function(q){return q.n===NR.n})[0],n;
+  if(b.dataset.nrwahl){NR={art:"nimm",id:NR.id,n:+b.dataset.nrwahl,sicher:true,_zurueck:NR._zurueck};nrZeigen();return}
+  if(a==="zu"){nrZu();return}
+  if(a==="zurueck"){NR.art="nimm";NR.fehler="";nrZeigen();return}
+  if(a==="klebt"&&e){e.ok=true;nrFertig();return}
+  if(a==="andere"&&e){NR.art="andere";NR.wert="";NR.fehler="";NR.sicher=false;nrZeigen();return}
+  if(a==="keine"&&e){if((e.ok||(V.etik.raus||[]).indexOf(e.n)>=0)&&!NR.sicher){NR.sicher=true;nrZeigen();return}nrVerwerfen(x,e.n);nrFertig();return}
+  var ein=NB.querySelector("input"),t=ein?ein.value.replace(/^\s*a/i,"").trim():"";n=/^\d+$/.test(t)?+t:0;
+  if(a==="andereok"&&e){NR.wert=t;var f=nrFehler(n,e);if(f){NR.fehler=f;nrZeigen();return}
+    /* War es die zuletzt vergebene, geht es hinter dem genommenen Aufkleber weiter; der übersprungene lässt sich von Hand noch eintippen */
+    if(n!==e.n){var alt={n:e.n};if((V.etik.raus||[]).indexOf(alt.n)>=0)nrFrei(alt);if(!e.ok&&V.etik.next===alt.n+1)V.etik.next=n+1;e.n=n}
+    e.ok=true;nrFertig();return}
+  if(a==="einok"){NR.wert=t;var g=nrFehler(n);if(g){NR.fehler=g;nrZeigen();return}
+    if(!V.etik)V.etik={};V.etik.an=true;V.etik.next=n;nrNachziehen();nrFertig();return}
+  if(a==="aus"){if(!NR.sicher){NR.sicher=true;NR.wert=t;nrZeigen();return}
+    V.e.forEach(function(y){if(nrListe(y).length)nrAlleFrei(y)});V.etik.an=false;nrFertig()}
+}
+NB.addEventListener("click",nrKlick);
+NB.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();nrZu();return}
+  if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();var h=NB.querySelector(".btn.haupt");if(h)h.click();return}
+  if(e.key==="Tab"){var f=[].slice.call(NB.querySelectorAll("button,input"));if(!f.length)return;
+    if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}}
+});
+if(NRW)NRW.addEventListener("click",function(ev){if(ev.target.closest("[data-nrakt=ein]"))nrOeffne({art:"ein",wert:String(nrAn()||V.etik?nrNaechste():1)})});
 function blattHtml(x){
   var s=soll(x),st=stand(x),liste=vonArt(x.typ),i=liste.indexOf(x),nm=bauteilVon(x),h="";
   var fl=function(k){return st.f.indexOf(k)>=0?" fehlt":""};
@@ -1969,8 +2121,10 @@ function blattHtml(x){
       h+="</div><span class='tipp'>"+(x.typ==="a"?"Die Einzelproben einer Mischprobe gemeinsam kennzeichnen (z. B. Sammelbeutel).":"Nur Einzelproben dieses Haufwerks je Mischprobe.")+" „+“ in der Liste zählt bei der nächsten offenen Mischprobe.</span></div>";
     }
   }
+  if(s&&x.typ==="a"&&nrAn()&&nrListe(x).length)h+="<div class='pf'><span>Aufkleber am Beutel</span><div class='nrfeld'>"+nrSortiert(x).map(function(o){
+      return "<button type='button' class='nrc"+(o.ok?"":" offen")+"' data-nr='"+o.n+"' aria-label='Aufkleber A"+o.n+(o.ok?", klebt":", noch aufkleben")+"'>A"+o.n+(o.ok?" ✓":" aufkleben")+"</button>"}).join("")+"</div></div>";
   if(s&&x.typ==="a"){var ap=auftragsProben().filter(function(a){return a.x===x||(a.xs&&a.xs.indexOf(x)>=0)});
-    if(ap.length)h+="<div class='pf'><span>Im Laborauftrag</span>"+auftragZeilen(ap,false)+"<span class='tipp'>Vorschau – die Nummern vergibt LabelKit (in einem leeren Projekt genau so).</span></div>";}
+    if(ap.length)h+="<div class='pf'><span>Im Laborauftrag</span>"+auftragZeilen(ap,false)+"<span class='tipp'>"+(ap.every(function(a){return a.am})?"Die Nummern sind fest, LabelKit übernimmt sie genau so.":"Vorschau – die Nummern vergibt LabelKit (in einem leeren Projekt genau so)."+(nrGibt()?" Fest sind nur die Aufkleber.":""))+"</span></div>";}
   if(x.typ==="a"){
     var nf=naechstesFoto(x),an=analogListe(x.analog),anderAuswahl=raeumeDerListe(x).filter(function(r){return r!==x.raum});
     h+="<div class='vo-optional'>Weitere Angaben fürs Protokoll (freiwillig)</div>";
@@ -2059,7 +2213,7 @@ function zeige(fokusId){
   var ges=0,ent=0;V.e.forEach(function(x){var s=soll(x);if(s){ges+=s.n;ent+=Math.min(x.k||0,s.n)}});
   document.getElementById("vosumme").textContent=V.e.length+(V.e.length>1?" Einträge":" Eintrag")+" · entnommen "+ent+" von "+ges+" Einzelproben";
   var of=V.e.filter(function(x){return stand(x).s!=="g"}).length;OF.hidden=!of;OF.textContent=of+" offen →";
-  zeigeFremd();lkInfo();schritte();zeigeLp();
+  zeigeFremd();lkInfo();schritte();zeigeLp();zeigeEtik();
   if(BLATT!=null)zeigeBlatt();
   if(fokusId)oeffne(fokusId);
 }
@@ -2086,7 +2240,7 @@ window.asbestkitVorOrtUebernehmen=function(namen){
 /* 1.10.0: Einheit aus dem Probenzahl-Rechner (Stufe und Zählerstand kommen mit) */
 window.asbestkitVorOrtEinheit=function(o){
   if(!o||!STANDARD[o.p])return false;listeStart();V.n=(V.n||0)+1;
-  V.e.push({id:V.n,typ:"a",name:String(o.name||""),k:Math.max(0,Math.floor(+o.k)||0),p:+o.p});ART=V.ansicht="a";sichere();zeige();return true;
+  V.e.push({id:V.n,typ:"a",name:String(o.name||""),k:Math.max(0,Math.floor(+o.k)||0),p:+o.p});nrNachziehen();ART=V.ansicht="a";sichere();zeige();return true;
 };
 function eingabe(e){
   var f=e.target.dataset.f;if(!f)return;var x=eintrag(e.target);if(!x)return;x[f]=e.target.value;sichere();
@@ -2131,13 +2285,16 @@ function klick(e){
     sichere();zeige();return;
   }
   if(b.dataset.p){x.p=+b.dataset.p;sichere();zeige();return}
-  var mpi=b.dataset.mp!=null?+b.dataset.mp:null;
-  if(a==="plus"){zaehle(x,1,mpi);if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
+  if(b.dataset.nr){nrOeffne({art:"nimm",id:x.id,n:+b.dataset.nr});return}
+  var mpi=b.dataset.mp!=null?+b.dataset.mp:null,mitNr=x.typ==="a"&&nrAn();
+  if(a==="plus"){var bi=zaehle(x,1,mpi);if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}
+    if(mitNr){var ne=nrNeu(x,bi);nrOeffne({art:"nimm",id:x.id,n:ne.n});var zk=NR._zurueck;sichere();zeige();if(NR)NR._zurueck=zk;return}}
+  else if(a==="minus"&&mitNr){if(nrSortiert(x).some(function(o){return mpi==null||o.mp===mpi}))nrOeffne({art:"weg",id:x.id,mp:mpi});return}
   else if(a==="minus"){zaehle(x,-1,mpi)}
   else if(a==="vol"){var m=pnZahl(x.t),d=pnZahl(x.d);if(m>0&&d>0)x.vol=String(Math.ceil(m/d*10-1e-9)/10).replace(".",",");else return}   /* aufrunden: knapp über einer Stufengrenze nie zu wenig Proben */
   else if(a==="weg"){
     if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich entfernen? Nochmal tippen";setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.textContent=titel(x)+" entfernen"}},4000);return}
-    fotoLoeschen(fotosVon(x).map(fKey));V.e=V.e.filter(function(y){return y!==x});sichere();schliesse();return;
+    fotoLoeschen(fotosVon(x).map(fKey));if(V.etik&&nrListe(x).length)nrAlleFrei(x);V.e=V.e.filter(function(y){return y!==x});sichere();schliesse();return;
   }else return;
   sichere();zeige();
 }
@@ -2172,6 +2329,8 @@ function uebergabeDaten(){
     einheiten:ein};
   var lps=lpListe();   /* 1.23.0: Zuordnung von Hand als Zusatzfeld (Fassung 1 bleibt), nur wenn es sie gibt */
   if(lps.length)d.laborproben=lps.map(function(o){var a=[];o.e.forEach(function(x){for(var j=1,m=epAnzahl(x);j<=m;j++)a.push({einheit:x.id,ep:j})});return {nr:o.nr,aus:a}});
+  /* 1.29.0: Nummern der Aufkleber. Nur dann Fassung 2 – ein älteres LabelKit übergeht unbekannte Felder und würde still anders nummerieren, so lehnt es ab. */
+  if(nrGibt()){d.fassung=2;d.nummern=[];V.e.forEach(function(x){if(x.typ==="a"&&x.p)nrSortiert(x).forEach(function(o,j){d.nummern.push({einheit:x.id,ep:j+1,nr:"A"+o.n,geklebt:o.ok})})})}
   return d;
 }
 /* 1.28.0: Fingerabdruck der ganzen Liste (Kopf, alle Einträge, Laborproben). Gesichert ist sie, wenn die letzte ZIP genau diesen Stand hat – oder alles darin ist übergeben samt Fotos.
@@ -2182,7 +2341,7 @@ function istGesichert(v){
   if(v.gesichert&&v.gesichertS===s)return true;
   return !!v.uebergeben&&v.uebergebenS===s&&v.e.every(function(x){return x.typ==="a"&&x.p&&fotosVon(x).every(function(n){return g.indexOf(n)>=0})})}   /* Haufwerke und Einheiten ohne Stufe stehen nicht in der Übergabedatei */
 /** Inhalt der Übergabe ohne id/erstellt – zum Vergleich mit der zuletzt übergebenen Datei */
-function uebergabeStand(d){d=d||uebergabeDaten();var a=[d.kopf,d.einheiten];if(d.laborproben)a.push(d.laborproben);return JSON.stringify(a)}   /* 1.23.0: ohne Zuordnung von Hand wie bisher */
+function uebergabeStand(d){d=d||uebergabeDaten();var a=[d.kopf,d.einheiten];if(d.laborproben)a.push(d.laborproben);if(d.nummern)a.push(d.nummern);return JSON.stringify(a)}   /* 1.23.0: ohne Zuordnung von Hand wie bisher */
 function lkInfo(){
   var I=document.getElementById("volkinfo");if(!I)return;
   var a=V.e.filter(function(x){return x.typ==="a"}),ok=a.filter(function(x){return x.p}),pn=V.e.length-a.length,t=[];
@@ -2195,7 +2354,9 @@ function lkInfo(){
   else t.push(kopf+(nsolo?mz(nsolo,"Probe","Proben")+" ohne Laborprobe, ":"")+mz(nep,"Einzelprobe","Einzelproben")+", "+mz(nlp,"Laborprobe","Laborproben")+" (Mischprobe am Ende der Liste) im Auftrag. Die Einzelproben der Laborproben werden zurückgestellt"+(nsolo?", Proben ohne Laborprobe einzeln untersucht":"")+".");
   var ug=ok.filter(ungezaehlt);
   if(ug.length)t.push("Nicht gezählt: "+ug.slice(0,4).map(function(x){var r=String(x.raum||"").trim();return (bauteilVon(x)||titel(x))+(r?" ("+r+")":"")}).join(", ")+(ug.length>4?" und "+(ug.length-4)+" weitere":"")+" – dafür ist je eine Probe angesetzt.");
-  var AD=document.getElementById("voauftrag");if(AD){AD.hidden=!ap.length;if(ap.length){AD.querySelector("summary").textContent="Proben für den Auftrag ("+ap.length+")";document.getElementById("voauftragliste").innerHTML=auftragZeilen(ap,true)+"<p class='tipp'>So legt LabelKit (ab 5.17.0) sie mit „Aus AsbestKit …“ an. Die Nummern vergibt LabelKit (in einem leeren Projekt genau so).</p>"}}
+  var AD=document.getElementById("voauftrag");if(AD){AD.hidden=!ap.length;if(ap.length){AD.querySelector("summary").textContent="Proben für den Auftrag ("+ap.length+")";document.getElementById("voauftragliste").innerHTML=auftragZeilen(ap,true)+"<p class='tipp'>"+(nrGibt()?"So legt LabelKit (ab 5.19.0) sie mit „Aus AsbestKit …“ an. Die Nummern der Aufkleber sind fest, alle anderen vergibt LabelKit dahinter.":"So legt LabelKit (ab 5.17.0) sie mit „Aus AsbestKit …“ an. Die Nummern vergibt LabelKit (in einem leeren Projekt genau so).")+"</p>"}}
+  if(nrGibt()){var off=[];ok.forEach(function(x){nrListe(x).forEach(function(e){if(!e.ok)off.push(e.n)})});   /* 1.29.0 */
+    if(off.length)t.push("Aufkleber noch nicht bestätigt: "+nrText(off)+". LabelKit übernimmt die Nummer und druckt das Etikett im Büro mit.")}
   var lf=lpFehler(lps);if(lf)t.push(lf.t+" – bitte ändern, so geht die Übergabe nicht.");   /* Codex #28 */
   var viel=lps.filter(function(o){return o.n>LP_MAX});if(viel.length)t.push("Mehr als "+LP_MAX+" Einzelproben: "+viel.map(function(o){return "Laborprobe "+o.nr+" ("+o.n+")"}).join(", ")+" – üblich sind höchstens "+LP_MAX+" je Mischprobe.");
   if(a.length>ok.length)t.push((a.length-ok.length)+" ohne Stufe "+(a.length-ok.length>1?"werden":"wird")+" nicht übergeben.");
@@ -2221,7 +2382,7 @@ function uebergeben(b,nurDatei){
   var stand0=uebergabeStand(d),sicher0=sicherStand(V);
   var name=String(V.kopf.nr).trim().replace(/[^\w.\-]+/g,"_")+"_AsbestKit_Probenahme.json",json=JSON.stringify(d,null,1);
   var uid0=V.uid;   /* Liste kann inzwischen geleert sein (Codex #15): dann nichts mehr als übergeben/geteilt merken */
-  function fertig(){if(V.uid!==uid0)return;V.uebergeben=new Date().toISOString();V.uebergabeStand=stand0;V.uebergebenS=sicher0;sichere();lkInfo();schritte();hinweisWeg();beideZeigen(true)}
+  function fertig(){if(V.uid!==uid0)return;V.uebergeben=new Date().toISOString();V.uebergabeStand=stand0;V.uebergebenS=sicher0;nrRaus(nrDatei(d));if(stand0===uebergabeStand())nrBuero();sichere();lkInfo();schritte();hinweisWeg();beideZeigen(true)}
   var file=null;try{file=new File([json],name,{type:"application/json"})}catch(e){}
   var fd=nurDatei?{dateien:[],nrs:[],fehlt:0}:fotoDateien(d.einheiten),alle=file?[file].concat(fd.dateien):[];   /* 1.14.0: Fotos gehen mit (Blobs liegen schon bereit, sonst verfällt die Geste) */
   if(fd.fehlt){fotosNachladen(fd.fehlt);return}   /* nie nur einen Teil der Fotos schicken (Codex #15) */
@@ -2278,7 +2439,7 @@ document.getElementById("vosichern").onclick=function(){
   b.textContent="Sicherung wird erstellt …";b.disabled=true;
   Promise.all(fd.dateien.map(function(f){return f.arrayBuffer().then(function(a){return {name:"Fotos/"+f.name,daten:new Uint8Array(a)}})})).then(function(fotos){
     herunterladen(zipBlob(e.concat(fotos)),zipName);   /* Name vom Start (Codex #17) */
-    if(V.uid===uid0){V.gesichert=new Date().toISOString();V.gesichertN=fN0;V.gesichertS=sicher0;sichere();lkInfo();beideZeigen(true)}
+    if(V.uid===uid0){V.gesichert=new Date().toISOString();V.gesichertN=fN0;V.gesichertS=sicher0;nrRaus(nrDatei(d));sichere();lkInfo();beideZeigen(true)}
     b.disabled=false;info(fotos.length?"Gesichert: Datei, Liste und "+fotos.length+" Foto"+(fotos.length>1?"s":"")+" ✓":"Gesichert: Datei und Liste ✓");
   },function(){b.disabled=false;info("Sicherung ging nicht – ist der Speicher voll?")});
 };
@@ -2324,19 +2485,20 @@ function probenlisteZeilen(){
   var dat=deDatum(V.kopf.datum);
   /* 1.21.2 (Dr. S 16.12.2026: „Einzelproben raus, nur die Liste der Mischproben, also der Einheiten“): eine Zeile je Asbest-Einheit
      mit Stufe (wie die Übergabe), Nummer wie in der Liste („Einheit 3“) – keine Einzelproben, keine Anzahlen. */
-  var lps=lpListe(),zu=lpZuordnung(lps);
+  var lps=lpListe(),zu=lpZuordnung(lps),mitNr=nrGibt();
   var r=V.e.filter(function(x){return x.typ==="a"&&x.p}).map(function(x){
     var z=["Einheit "+nummer(x),probenBezeichnung(x),(x.zustand||[]).join(", "),x.matrix||"",dat,fotoText(x),String(x.bem||"").trim()];
+    if(mitNr)z.splice(1,0,nrText(nrListe(x).map(function(e){return e.n})));   /* 1.29.0: Nummern der Aufkleber */
     if(lps.length)z.splice(1,0,zu[x.id]?"Laborprobe "+zu[x.id].nr:"");return z});
   /* 1.24.0: am Ende je Laborprobe von Hand eine Zeile (Stand jetzt, wie unter der Liste) */
-  lps.forEach(function(o){r.push(["Laborprobe "+o.nr,"",lpBezeichnung(o),lpZustand(o.e),lpMatrizes(o.e).join(" / "),dat,"",""])});
+  lps.forEach(function(o){r.push(["Laborprobe "+o.nr,""].concat(mitNr?[""]:[],[lpBezeichnung(o),lpZustand(o.e),lpMatrizes(o.e).join(" / "),dat,"",""]))});
   return r;
 }
 /* 1.24.0 (Wunsch Dr. S 16.12.2026: „bei den Probenlisten-Exporten auch immer die aktuellen Laborproben mit dabei“): Gibt es Laborproben von
    Hand, bekommt jede Einheit die Spalte „Laborprobe“ und am Ende der Liste steht je Laborprobe eine Zeile „Mischprobe aus Einheiten 1, 3, 5“
    (dazu Matrix, Datum und der Zustand, wenn er bei allen gleich ist – keine Einzelproben, keine Anzahlen). Ohne Laborproben bleibt die Liste, wie sie war.
    Gilt für „Probenliste (Excel)“, „Liste teilen / kopieren“ und Liste.txt / Probenliste.csv in der ZIP-Sicherung (alle über probenlisteZeilen). */
-function probenlisteKopf(){var k=["Einheit","Probenbezeichnung","Zustand","Matrix (Labor)","Probenahmedatum","Foto","Bemerkung"];if(vonHand())k.splice(1,0,"Laborprobe");return k}
+function probenlisteKopf(){var k=["Einheit","Probenbezeichnung","Zustand","Matrix (Labor)","Probenahmedatum","Foto","Bemerkung"];if(nrGibt())k.splice(1,0,"Aufkleber");if(vonHand())k.splice(1,0,"Laborprobe");return k}
 function lpGleich(es,f){var w=[];es.forEach(function(x){var v=String(f(x)||"");if(w.indexOf(v)<0)w.push(v)});return w.length===1?w[0]:""}
 /* gleicher Zustand unabhängig von der Reihenfolge des Antippens (Codex #31); ausgegeben wie bei der ersten Einheit */
 function lpZustand(es){return lpGleich(es,function(x){return (x.zustand||[]).slice().sort().join("|")||" "})?(es[0].zustand||[]).join(", "):""}
