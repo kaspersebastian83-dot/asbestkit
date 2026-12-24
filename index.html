@@ -1095,7 +1095,7 @@ function vdiBereich(m,i){
 }
 /* 1.28.2: auch für „Nach Fläche“ – dort galt „1.250“ (m²) als 1,25 und ergab viel zu wenige Proben */
 function pnZahl(v){
-  if(v==null)return NaN;var s=String(v).replace(/\s/g,"");var m=s.match(/\d[\d.,]*/);if(!m)return NaN;var t=m[0];
+  if(v==null)return NaN;var s=String(v).replace(/\s/g,"");var m=s.match(/^[.,]?\d[\d.,]*|\d[\d.,]*/);if(!m)return NaN;var t=m[0];
   var c=t.indexOf(",")>=0,d=t.indexOf(".")>=0;
   if(c&&d){t=t.lastIndexOf(",")>t.lastIndexOf(".")?t.replace(/\./g,"").replace(",","."):t.replace(/,/g,"")}
   else if(c)t=t.replace(/\./g,"").replace(",",".");
@@ -1108,8 +1108,10 @@ function pnZahl(v){
   if(+R.fa>0)I.value=String(R.fa).replace(".",",");
   M.innerHTML=Object.keys(VDIMAT).map(function(k){var m=VDIMAT[k];
     return "<button type='button' data-fm='"+k+"' aria-pressed='false'><span>"+m.t+"</span><small>"+m.k+"</small></button>"}).join("");
+  /* nur Ziffern und Trennzeichen: „1e3“ oder Buchstaben ergeben keine Zahl statt einer falschen */
+  function menge(){return /^[\d.,\s]+$/.test(I.value)?pnZahl(I.value):NaN}
   function zeigeF(){
-    var m=VDIMAT[R.fm],a=pnZahl(I.value),hat=a>0;
+    var m=VDIMAT[R.fm],a=menge(),hat=a>0;
     M.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.fm===R.fm)});
     document.getElementById("rfeinheit").textContent=m.e;
     var s=hat?vdiStufe(m,a):null,n=s?s.n:null,t;
@@ -1127,7 +1129,7 @@ function pnZahl(v){
     document.getElementById("rfquelle").textContent="Quelle: "+m.q;
   }
   M.addEventListener("click",function(e){var b=e.target.closest("button[data-fm]");if(!b)return;R.fm=b.dataset.fm;rSichere();zeigeF()});
-  I.oninput=function(){var a=pnZahl(I.value);R.fa=a>0?a:"";rSichere();zeigeF()};
+  I.oninput=function(){var a=menge();R.fa=a>0?a:"";rSichere();zeigeF()};
   document.getElementById("rstufen").addEventListener("click",zeigeF);
   zeigeF();
 })();
