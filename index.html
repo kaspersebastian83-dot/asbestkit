@@ -1623,7 +1623,7 @@ function zaehle(x,d,i){   /* d = +1/−1; i = Beutel oder undefiniert (dann näc
   if(i==null||!(i>=0&&i<g.length)){
     if(d>0){i=0;while(i<g.length-1&&km[i]>=g[i])i++}else{i=km.length-1;while(i>0&&!km[i])i--}
   }
-  km[i]=Math.max(0,km[i]+d);x.km=km;x.k=summe(km);return i;
+  km[i]=Math.max(0,km[i]+d);x.km=km;x.k=summe(km);nrGruppen(x,km.length);return i;
 }
 /* 1.29.0 Aufkleber am Beutel (Wahl Dr. S 24.12.2026: „Nummern und vorgedruckte Etiketten zuerst“). Je Liste einschaltbar, sonst bleibt alles wie bisher.
    Eingeschaltet bekommt jede Probe beim Antippen von „+“ sofort ihre feste Nummer A1, A2 … und behält sie, egal in welcher Einheit danach weitergezählt wird.
@@ -1632,6 +1632,8 @@ function zaehle(x,d,i){   /* d = +1/−1; i = Beutel oder undefiniert (dann näc
              lk: {"l<Einheit>" | "u<Einheit>": Nummer, die LabelKit nach einer Übergabe der Mischprobe bzw. der nicht gezählten Einheit gibt}}
    x.nrs  = [{n: Nummer, mp: Mischprobe des Plans, ok: Aufkleber klebt}] – so viele Einträge wie x.k. „ok“ setzt nur ein Tipp, nie die App. */
 function nrAn(){return !!(V.etik&&V.etik.an)}
+/** Wird der Zähler nach einer kleineren Stufe zusammengelegt (x.km gespeichert), ziehen die Aufkleber mit – sonst passen beide nach der Rückkehr zur größeren Stufe nicht mehr zusammen (Codex #38) */
+function nrGruppen(x,anz){nrListe(x).forEach(function(e){e.mp=Math.min(e.mp||0,anz-1)})}
 function nrListe(x){return Array.isArray(x.nrs)?x.nrs:[]}
 function nrGibt(){return nrAn()&&V.e.some(function(x){return x.typ==="a"&&x.p&&nrListe(x).length>0})}
 function nrText(nrs){return bereiche(nrs,"A")}
@@ -1647,7 +1649,7 @@ function nrNeu(x,i){var n=nrNaechste(),e={n:n,mp:i||0};if(!Array.isArray(x.nrs))
 /** Schon gezählte Proben ohne Nummer nachziehen (beim Einschalten, aus dem Rechner): in der Reihenfolge der Liste, Aufkleber noch offen */
 function nrNachziehen(){if(!nrAn())return;V.e.forEach(function(x){if(x.typ!=="a")return;var b=beutel(x);if(!b)return;
   var da=b.g.map(function(){return 0});nrSortiert(x).forEach(function(o){da[o.mp]++});
-  b.km.forEach(function(k,i){for(var j=da[i];j<k;j++)nrNeu(x,i)});if(nrListe(x).length)x.km=b.km})}
+  b.km.forEach(function(k,i){for(var j=da[i];j<k;j++)nrNeu(x,i)});if(nrListe(x).length){x.km=b.km;nrGruppen(x,b.km.length)}})}
 /** Nummer frei oder verbraucht? Klebte der Aufkleber schon oder ging die Nummer schon ans Büro, wird sie nie neu vergeben. */
 function nrFrei(e){if(e.ok||(V.etik.raus||[]).indexOf(e.n)>=0){if(!Array.isArray(V.etik.weg))V.etik.weg=[];if(V.etik.weg.indexOf(e.n)<0)V.etik.weg.push(e.n)}
   else if(V.etik.next===e.n+1)V.etik.next=e.n}

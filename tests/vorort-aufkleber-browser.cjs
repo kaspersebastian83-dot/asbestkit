@@ -124,6 +124,15 @@ const V = (e, o = {}) => Object.assign({projekt: '99.9010 Musterweg 10', listeOb
       await h.akt('zurueck'); await h.akt('klebt'); assert.deepEqual(await nrs(), ['Probe A1', 'Probe A2', 'Probe A5', 'Probe A4']);
     });
 
+    // 6c) Stufe kleiner (50 → 80 %), weiterzählen, Stufe wieder größer: Aufkleber und Zähler bleiben in derselben Mischprobe (Codex #38)
+    await fall(V([E(1, 'Wandputz', 'EG Flur', {k: 1, km: [0, 1], nrs: [{n: 1, mp: 1, ok: true}]})], {etik: {an: true, next: 2, weg: [], raus: [], lk: {}}}), async h => {
+      assert.equal(await h.nimm(1), 'A2');
+      await h.page.locator('#voliste .vz[data-id="1"] .vz-auf').click(); await h.page.locator('#voblatt [data-p="50"]').click();
+      await h.page.locator('#voblatt [data-nr="1"]').click(); await h.akt('keine'); await h.akt('keine');
+      const x = (await h.stand()).e[0]; assert.deepEqual([x.k, x.nrs.map(e => e.n)], [1, [2]], 'Zähler und Aufkleber passen zusammen');
+      await h.page.locator('#voblatt .bx').first().click(); const d = await h.datei(); assert.equal(d.einheiten[0].entnommen, d.nummern.length);
+    });
+
     // 7) Probenliste: Spalte „Aufkleber“ nur mit Nummern; Laborprobe aus A-Nummern
     await fall(V([E(1, 'Wandputz', 'EG Flur'), E(2, 'Deckenputz', 'EG Küche')], {lp: [{aus: [1, 2]}]}), async h => {
       await h.ein(); await h.nimm(1); await h.nimm(2); await h.nimm(1);
