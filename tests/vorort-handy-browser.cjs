@@ -128,6 +128,13 @@ const shots = process.env.SHOTS || '';
     await blatt.locator('input[data-f="vol"]').fill('120');
     assert.equal(await blatt.locator('input[data-f="vol"]').inputValue(), '120');
     assert.match(await blatt.textContent(), /20Einzelproben/);
+    // 1.29.1: reduzierte Laborproben genau nach LAGA PN 98 Tab. 2 – bis 700 m³ keine Reduzierung, 11 bis 900 m³, 12 bis 1200 m³, dann + 1 je 300 m³
+    for (const [vol, red] of [['700', null], ['750', '11'], ['900', '11'], ['1000', '12'], ['1200', '12'], ['1300', '13']]) {
+      await blatt.locator('input[data-f="vol"]').fill(vol);
+      const m = (await blatt.textContent()).match(/Laborproben auf (\d+) reduzierbar/);
+      assert.equal(m && m[1], red, vol + ' m³');
+    }
+    await blatt.locator('input[data-f="vol"]').fill('120');
     await page.keyboard.press('Escape');
     assert.match(await page.locator('.vz').first().textContent(), /120 m³ → 20 Einzel-, 5 Mischproben/);
     // Protokollkopf: Schritt 2 wird fertig mit Datum, Probenehmer, Labor
@@ -164,7 +171,7 @@ const shots = process.env.SHOTS || '';
     const zeilen = await page.locator('#voauftragliste li').allTextContents();
     assert.deepEqual(zeilen, ['Probe 1–4Wandputz · 4 Proben Etikett, werden einzeln untersucht', 'Probe 5Fliesenkleber · eine Probe Etikett, wird untersucht · noch nicht gezählt']);
     assert.match(await page.locator('#volkinfo').textContent(), /→ 5 Proben im Auftrag \(jede wird untersucht\)\..*Nicht gezählt: Fliesenkleber/);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.29.0');
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.29.1');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
