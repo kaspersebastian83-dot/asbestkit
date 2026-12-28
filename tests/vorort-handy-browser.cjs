@@ -128,11 +128,14 @@ const shots = process.env.SHOTS || '';
     await blatt.locator('input[data-f="vol"]').fill('120');
     assert.equal(await blatt.locator('input[data-f="vol"]').inputValue(), '120');
     assert.match(await blatt.textContent(), /20Einzelproben/);
-    // 1.29.1: reduzierte Laborproben genau nach LAGA PN 98 Tab. 2 – bis 700 m³ keine Reduzierung, 11 bis 900 m³, 12 bis 1200 m³, dann + 1 je 300 m³
-    for (const [vol, red] of [['700', null], ['750', '11'], ['900', '11'], ['1000', '12'], ['1200', '12'], ['1300', '13']]) {
+    // 1.29.2: Sammelprobenkonzept nach LAGA PN 98 Tab. 2 mit Probenbildung – bis 700 m³ kein Hinweis, 11 bis 900 m³, 12 bis 1200 m³, dann + 1 je 300 m³
+    for (const [vol, red, bildung] of [['700', null], ['750', '11', 'Labor, die übrigen 2 zusammen als 1 Sammelprobe.'],
+      ['900', '11', 'Labor, 3 weitere zusammen als 1 Sammelprobe.'], ['1000', '12', '1 Sammelprobe, die letzte allein.'], ['1100', '12', '1 Sammelprobe, die letzten 2 zusammen als 1 Sammelprobe.'],
+      ['1200', '12', '6 weitere zu je 3 als 2 Sammelproben.'], ['1300', '13', '2 Sammelproben, die letzte allein.']]) {
       await blatt.locator('input[data-f="vol"]').fill(vol);
-      const m = (await blatt.textContent()).match(/Laborproben auf (\d+) reduzierbar/);
+      const text = await blatt.textContent(), m = text.match(/Sammelprobenkonzept nach Tabelle 2 \(bei nachgewiesener Homogenität\): (\d+) Laborproben/);
       assert.equal(m && m[1], red, vol + ' m³');
+      assert.equal(text.includes('Probenbildung:'), !!bildung, vol + ' m³'); if (bildung) assert.ok(text.includes(bildung), vol + ' m³: ' + bildung);
     }
     await blatt.locator('input[data-f="vol"]').fill('120');
     await page.keyboard.press('Escape');
@@ -171,7 +174,7 @@ const shots = process.env.SHOTS || '';
     const zeilen = await page.locator('#voauftragliste li').allTextContents();
     assert.deepEqual(zeilen, ['Probe 1–4Wandputz · 4 Proben Etikett, werden einzeln untersucht', 'Probe 5Fliesenkleber · eine Probe Etikett, wird untersucht · noch nicht gezählt']);
     assert.match(await page.locator('#volkinfo').textContent(), /→ 5 Proben im Auftrag \(jede wird untersucht\)\..*Nicht gezählt: Fliesenkleber/);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.29.1');
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.29.2');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)

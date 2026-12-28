@@ -56,7 +56,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.29.1</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.29.2</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -1284,11 +1284,11 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.29.1";
+var VERSION="1.29.2";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3).
-   red = Laborproben bei gleichartigem Haufwerk, genau LAGA PN 98 Tab. 2 (Dr. S, 28.12.2026): 11 bis 900 m³, 12 bis 1200 m³, danach + 1 je angefangene 300 m³ */
+   red = Laborproben nach dem Sammelprobenkonzept, LAGA PN 98 Tab. 2, bei nachgewiesener Homogenität (Dr. S, 28.12.2026; laut Fußnote Regelfall, keine Reduzierung der Analysenzahl): 11 bis 900 m³, 12 bis 1200 m³, danach + 1 je angefangene 300 m³ */
 var PN98=[{max:30,ep:8,mp:2},{max:60,ep:12,mp:3},{max:100,ep:16,mp:4},{max:150,ep:20,mp:5},{max:200,ep:24,mp:6},{max:300,ep:28,mp:7},{max:400,ep:32,mp:8},{max:500,ep:36,mp:9},{max:600,ep:40,mp:10},{max:700,ep:44,mp:11}];
 function pnRechne(vol){
   if(!(vol>0))return null;
@@ -1296,6 +1296,14 @@ function pnRechne(vol){
   var ep,mp,ex=false;
   if(row){ep=row.ep;mp=row.mp}else{ex=true;mp=11+Math.ceil((vol-700)/100);ep=mp*4}
   return {ep:ep,mp:mp,lp:mp,ex:ex,red:vol>700?10+Math.ceil((vol-600)/300):null};
+}
+/* Probenbildung zu red, Wortlaut wie LabelKit: 10 Mischproben einzeln, dann je 3 zu 1 Sammelprobe, ein Rest von 1 oder 2 ergibt auch eine Laborprobe */
+function pnBildung(mp){
+  var w=mp-10,d=Math.floor(w/3),r=w%3,t=["10 Mischproben gehen einzeln ins Labor"];
+  if(d)t.push(d===1?"3 weitere zusammen als 1 Sammelprobe":(d*3)+" weitere zu je 3 als "+d+" Sammelproben");
+  if(r===2)t.push("die "+(d?"letzten":"übrigen")+" 2 zusammen als 1 Sammelprobe");
+  if(r===1)t.push("die letzte allein");
+  return t.join(", ");
 }
 function fmt(v){var r=Math.round(v*10)/10;return String(r).replace(".",",")}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}
@@ -2110,7 +2118,7 @@ function blattHtml(x){
     if(s){
       h+="<div class='zahl'><div><b>"+s.n+"</b><span>Einzelproben</span></div><div><b>"+s.mp+"</b><span>Mischprobe"+(s.mp>1?"n":"")+" = Laborprobe"+(s.mp>1?"n":"")+"</span></div></div>";
       if(s.r.ex)h+="<div class='hinw fb warn'>Über 700 m³: fortgeschrieben mit +1 Mischprobe und +4 Einzelproben je angefangene 100 m³. Bitte fachlich prüfen.</div>";
-      if(s.r.red!=null&&s.r.red<s.mp)h+="<div class='hinw fb' style='background:var(--blue2)'>Über 700 m³ und nachweislich gleichartig: Laborproben auf "+s.r.red+" reduzierbar (LAGA PN 98, Tabelle 2; begründungs- und meist zustimmungspflichtig).</div>";
+      if(s.r.red!=null&&s.r.red<s.mp)h+="<div class='hinw fb' style='background:var(--blue2)'><b>Sammelprobenkonzept nach Tabelle 2 (bei nachgewiesener Homogenität): "+s.r.red+" Laborproben</b> (LAGA PN 98).<br><b>Probenbildung:</b> "+pnBildung(s.mp)+".<br>Noch weniger Laborproben untersuchen: nur im begründeten Einzelfall.</div>";
     }
     h+="</div>";
   }
