@@ -136,6 +136,7 @@ const shots = process.env.SHOTS || '';
       const text = await blatt.textContent(), m = text.match(/Sammelprobenkonzept nach Tabelle 2 \(bei nachgewiesener Homogenität\): (\d+) Laborproben/);
       assert.equal(m && m[1], red, vol + ' m³');
       assert.equal(text.includes('Probenbildung:'), !!bildung, vol + ' m³'); if (bildung) assert.ok(text.includes(bildung), vol + ' m³: ' + bildung);
+      assert.equal(text.includes('Tabelle 2 hat Zeilen bis 1.200 m³'), +vol > 1200, '1.29.3: Hinweis erst über 1200 m³, ' + vol + ' m³');
     }
     await blatt.locator('input[data-f="vol"]').fill('120');
     await page.keyboard.press('Escape');
@@ -174,7 +175,7 @@ const shots = process.env.SHOTS || '';
     const zeilen = await page.locator('#voauftragliste li').allTextContents();
     assert.deepEqual(zeilen, ['Probe 1–4Wandputz · 4 Proben Etikett, werden einzeln untersucht', 'Probe 5Fliesenkleber · eine Probe Etikett, wird untersucht · noch nicht gezählt']);
     assert.match(await page.locator('#volkinfo').textContent(), /→ 5 Proben im Auftrag \(jede wird untersucht\)\..*Nicht gezählt: Fliesenkleber/);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.29.2');
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.29.3');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)

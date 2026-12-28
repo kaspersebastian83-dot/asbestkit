@@ -56,7 +56,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.29.2</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.29.3</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -1284,7 +1284,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.29.2";
+var VERSION="1.29.3";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3).
@@ -1294,7 +1294,7 @@ function pnRechne(vol){
   if(!(vol>0))return null;
   var row=null,i;for(i=0;i<PN98.length;i++)if(vol<=PN98[i].max){row=PN98[i];break}
   var ep,mp,ex=false;
-  if(row){ep=row.ep;mp=row.mp}else{ex=true;mp=11+Math.ceil((vol-700)/100);ep=mp*4}
+  if(row){ep=row.ep;mp=row.mp}else{ex=vol>1200;mp=11+Math.ceil((vol-700)/100);ep=mp*4}   /* ex: über den Zeilen von Tab. 2 (bis 1200 m³) */
   return {ep:ep,mp:mp,lp:mp,ex:ex,red:vol>700?10+Math.ceil((vol-600)/300):null};
 }
 /* Probenbildung zu red, Wortlaut wie LabelKit: 10 Mischproben einzeln, dann je 3 zu 1 Sammelprobe, ein Rest von 1 oder 2 ergibt auch eine Laborprobe */
@@ -2117,7 +2117,7 @@ function blattHtml(x){
     h+="<div class='pf"+fl("Volumen")+"'><span>Volumen</span><div class='pnzeile'><input class='voll' type='text' inputmode='decimal' data-f='vol' value='"+esc(x.vol)+"' placeholder='Volumen in m³' aria-label='Volumen in m³'><span class='mute voll' style='font-size:.9em'>oder aus Masse und Dichte:</span><input type='text' inputmode='decimal' data-f='t' value='"+esc(x.t)+"' placeholder='Masse t' aria-label='Masse in t'><span class='mute'>t ÷</span><input type='text' inputmode='decimal' data-f='d' value='"+esc(x.d||"1,8")+"' placeholder='Dichte' aria-label='Dichte in t/m³'><span class='mute'>t/m³</span><span></span><button type='button' class='btn ghost' data-akt='vol'>Volumen berechnen</button></div>";
     if(s){
       h+="<div class='zahl'><div><b>"+s.n+"</b><span>Einzelproben</span></div><div><b>"+s.mp+"</b><span>Mischprobe"+(s.mp>1?"n":"")+" = Laborprobe"+(s.mp>1?"n":"")+"</span></div></div>";
-      if(s.r.ex)h+="<div class='hinw fb warn'>Über 700 m³: fortgeschrieben mit +1 Mischprobe und +4 Einzelproben je angefangene 100 m³. Bitte fachlich prüfen.</div>";
+      if(s.r.ex)h+="<div class='hinw fb warn'>Tabelle 2 hat Zeilen bis 1.200 m³. Darüber gibt sie eine Regel vor: je angefangene 100 m³ 1 Mischprobe (aus 4 Einzelproben), je angefangene 300 m³ 1 Sammelprobe. So ist hier gerechnet.</div>";
       if(s.r.red!=null&&s.r.red<s.mp)h+="<div class='hinw fb' style='background:var(--blue2)'><b>Sammelprobenkonzept nach Tabelle 2 (bei nachgewiesener Homogenität): "+s.r.red+" Laborproben</b> (LAGA PN 98).<br><b>Probenbildung:</b> "+pnBildung(s.mp)+".<br>Noch weniger Laborproben untersuchen: nur im begründeten Einzelfall.</div>";
     }
     h+="</div>";
