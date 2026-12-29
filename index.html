@@ -56,7 +56,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.29.3</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.29.4</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -87,6 +87,7 @@ header>.wrap{padding-bottom:0}
 .schritte button[aria-current=step] .kr{background:var(--blue);border-color:var(--blue);color:#fff}
 .schritte button.fertig .kr{border-color:var(--okl);color:var(--okl)}
 .schritte .str{width:14px;height:2px;background:var(--line2);flex:none}
+@media (max-width:400px){.schritte{gap:1px}.schritte button{gap:5px;padding:4px 2px;font-size:.84em}.schritte .str{width:8px}#rgvss{font-size:.86em}}   /* 1.29.4: drei Schritte in einer Zeile */
 .vo-frage{font-size:1.25em;font-weight:700;margin:0 0 8px;line-height:1.2}
 /* Kacheln je Probenart */
 .vo-kacheln{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -658,7 +659,7 @@ details.card summary{cursor:pointer;font-weight:600}
     <p>Die <b>Trefferwahrscheinlichkeit</b> p sagt: Wenn das Material Asbest enthält, wie wahrscheinlich trifft eine einzelne Probe eine asbesthaltige Stelle? Jede Probe verfehlt den Asbest mit (1 − p). Dass <i>alle</i> n Proben ihn verfehlen, passiert mit (1 − p)<sup>n</sup>. Die Aussagesicherheit ist der Rest: <b>1 − (1 − p)<sup>n</sup></b>.</p>
     <p>Beispiel 50 % und 8 Proben: 0,5<sup>8</sup> = 0,4 %. Asbest würde also in etwa 1 von 256 Fällen übersehen, die Aussagesicherheit liegt bei 99,6 %.</p>
     <p>Für die vier Stufen gilt der veröffentlichte Standardumfang (Tabelle). Für eigene Werte rechnet das Modell bis zur gewählten Aussagesicherheit. In jedem Fall gelten mindestens zwei Einzelproben je Einheit. Mischprobe: höchstens fünf Einzelproben derselben Einheit, gemischt wird im Labor.</p>
-    <table><thead><tr><th>Trefferwahrscheinlichkeit</th><th>Proben</th><th>Aussagesicherheit</th></tr></thead>
+    <table id="rgvss"><thead><tr><th>Treffer&shy;wahrscheinlichkeit</th><th>Proben</th><th>Aussage&shy;sicherheit</th></tr></thead>
     <tbody><tr><td>98 %</td><td>2</td><td>&gt; 99 %</td></tr><tr><td>80 %</td><td>4</td><td>&gt; 99 %</td></tr><tr><td>50 %</td><td>8</td><td>&gt; 99 %</td></tr><tr><td>20 %</td><td>13</td><td>≈ 95 % (rechnerisch 94,5 %)</td></tr></tbody></table>
     <p class="mute">Quelle: GVSS-Expertenempfehlung Asbest-Abstandhalter (11/2025), Tabelle 1, ermittelt nach VDI 6202 Blatt 3. Die Tabelle gilt dort für Abstandhalter in 1.000 m² Betonoberfläche und nennt keine Regel für größere Flächen. Die VDI 6202 Blatt 3 selbst staffelt die Probenzahl je Material nach Fläche, Länge oder Stückzahl (Anhang A, Tabelle A 1), siehe „Nach Fläche“. In den Fallszenarien gilt der Standardumfang der Stufen.</p>
   </details>
@@ -785,7 +786,7 @@ details.card summary{cursor:pointer;font-weight:600}
     <h3>Grundlagen</h3>
     <ul>
       <li>Arbeitsschutzgesetz §§ 5 und 6: Gefährdungsbeurteilung und Dokumentation</li>
-      <li>Gefahrstoffverordnung (Fassung vom 5.12.2024): § 5a Informationen des Veranlassers, § 6 Gefährdungsbeurteilung, § 11a Tätigkeiten mit Asbest, § 14 Unterweisung und Expositionsverzeichnis</li>
+      <li>Gefahrstoffverordnung (Fassung vom 5.12.2024): § 5a Informationen des Veranlassers, § 6 Gefährdungsbeurteilung, § 10a Expositionsverzeichnis, § 11a Tätigkeiten mit Asbest, § 14 Unterweisung</li>
       <li>TRGS 400 Gefährdungsbeurteilung, TRGS 519 Asbest (Neufassung 2025)</li>
       <li>Nach Brand: TRGS 524 und DGUV Regel 101-004 Kontaminierte Bereiche, BG BAU Baustein C 318</li>
       <li>DGUV Information 201-012 Emissionsarme Verfahren nach TRGS 519 (z. B. BT 55 Kernbohrung im Fußbodenaufbau)</li>
@@ -1191,7 +1192,7 @@ var ORG=[
  ["o_unterw","Probenehmer vor Aufnahme der Tätigkeit unterwiesen, Wiederholung mindestens jährlich (§ 14 GefStoffV)",true],
  ["o_vorsorge","Arbeitsmedizinische Vorsorge nach ArbMedVV veranlasst bzw. angeboten",true],
  ["o_anzeige","Anzeige der Tätigkeiten mit Asbest bei der zuständigen Behörde geprüft bzw. erstattet",true],
- ["o_expo","Eintrag in das Expositionsverzeichnis (§ 14 Abs. 3 GefStoffV)",true],
+ ["o_expo","Eintrag in das Expositionsverzeichnis (§ 10a GefStoffV)",true],
  ["o_info","Nutzer bzw. Eigentümer über die Probenahme informiert, Bereich bei Bedarf abgesperrt",true]];
 var ABF=[
  ["a_probe","Proben einzeln in dicht schließende Beutel, doppelt verpackt und beschriftet (Probennummer, Datum, „Asbestverdacht“)",true],
@@ -1263,12 +1264,17 @@ function sichere(){try{localStorage.setItem(GKEY,JSON.stringify(D))}catch(e){}}
 F.addEventListener("input",function(e){
   var t=e.target,k=t.dataset&&t.dataset.gb;if(!k)return;
   if(t.type==="radio"){if(!t.checked)return;D[k]=t.value;
-    if(k==="anlass"&&t.value==="brand"){["g_brand","g_statik","p_helm","t_sonder"].forEach(function(x){D[x]=true});zeige()}}
-  else if(t.type==="checkbox")D[k]=t.checked;
-  else D[k]=t.value;
+    /* 1.29.4: D.brandAuto = Haken, die der Anlass „Brand“ gesetzt hat. Bei anderem Anlass gehen genau diese wieder weg, von Hand gesetzte bleiben. */
+    if(k==="anlass"){var bh=["g_brand","g_statik","p_helm","t_sonder"];
+      if(t.value==="brand"){D.brandAuto=bh.filter(function(x){return !D[x]});bh.forEach(function(x){D[x]=true})}
+      else if(D.brandAuto){D.brandAuto.forEach(function(x){D[x]=false});delete D.brandAuto}
+      zeige()}}
+  else if(t.type==="checkbox"){D[k]=t.checked;if(D.brandAuto)D.brandAuto=D.brandAuto.filter(function(x){return x!==k})}
+  else{D[k]=t.value;if(t.tagName==="TEXTAREA"&&t.scrollHeight>t.clientHeight)t.style.height=(t.scrollHeight+2)+"px"}
   sichere();stand();
 });
-function hoehe(){F.querySelectorAll("textarea").forEach(function(t){t.style.height="auto";t.style.height=(t.scrollHeight+2)+"px"})}
+window.asbestkitGbHoehe=hoehe;   /* 1.29.4: beim Öffnen des Reiters – Maßnahmen waren nach zwei Zeilen abgeschnitten */
+function hoehe(){F.querySelectorAll("textarea").forEach(function(t){t.style.height="auto";if(!t.scrollHeight)return;t.style.height=(t.scrollHeight+2)+"px"})}
 window.addEventListener("beforeprint",hoehe);
 DRUCK.onclick=function(){
   pruefeNr();var nr=fremdeNr();
@@ -1278,13 +1284,13 @@ DRUCK.onclick=function(){
 document.getElementById("gbneu").onclick=function(){
   var b=this;
   if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich leeren? Nochmal klicken";setTimeout(function(){b.dataset.sicher="";b.textContent="Neue Beurteilung"},4000);return}
-  b.dataset.sicher="";b.textContent="Neue Beurteilung";D=vorlage();sichere();zeige();window.scrollTo(0,0);
+  b.dataset.sicher="";b.textContent="Neue Beurteilung";D=vorlage();sichere();zeige();hoehe();window.scrollTo(0,0);
 };
 zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.29.3";
+var VERSION="1.29.4";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3).
@@ -2182,7 +2188,10 @@ function schliesse(ausVerlauf){
   if(!ausVerlauf&&history.state&&history.state.akBlatt){try{history.back()}catch(e){}}
   var z=L.querySelector(".vz[data-id='"+id+"'] .vz-auf")||zuletztFokus;if(z&&z.focus)z.focus({preventScroll:true});
 }
-window.addEventListener("popstate",function(){if(BLATT!=null)schliesse(true)});
+window.addEventListener("popstate",function(){
+  if(BLATT!=null&&(!GR.hidden||!NB.hidden)){   /* 1.29.4: Zurück-Taste schließt zuerst das große Foto bzw. den Aufkleber, die Karte bleibt offen */
+    if(!GR.hidden)grossZu();else nrZu();try{history.pushState({akBlatt:1},"")}catch(e){}return}
+  if(BLATT!=null)schliesse(true)});
 BL.addEventListener("keydown",function(e){
   if(e.key==="Escape"){e.preventDefault();schliesse();return}
   if(e.key==="Tab"){var f=[].filter.call(BI.querySelectorAll("button:not([disabled]),input"),function(n){return n.offsetParent!==null});if(!f.length)return;
@@ -2229,7 +2238,16 @@ function zeige(fokusId){
   if(fokusId)oeffne(fokusId);
 }
 function eintrag(el){var v=el.closest(".ve");return v?finde(+v.dataset.id):null}
-function listeStart(){if(!V.e.length)V.listeObjekt=window.asbestkitObjekt()}
+/* 1.29.4: Das Datum der Probenahme wird beim Anlegen der Liste gesetzt. Solange nichts eingetragen und das Datum nicht von Hand geändert ist
+   (gleich wie in V.start), gilt der heutige Tag – sonst bekam die erste Probe Tage später das alte Datum. */
+function datumFrisch(){
+  var h=heuteIso(),s,d;if(V.e.length||V.start==null||V.kopf.datum===h)return;
+  try{s=JSON.parse(V.start)}catch(e){return}
+  d=Array.isArray(s)&&s.filter(function(p){return p[0]==="datum"})[0];if(!d||d[1]!==V.kopf.datum)return;
+  d[1]=V.kopf.datum=h;V.start=JSON.stringify(s);sichere();zeigeKopf();
+}
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&!window.asbestkitAndereListe())datumFrisch()});
+function listeStart(){if(!V.e.length){V.listeObjekt=window.asbestkitObjekt();datumFrisch()}}
 function neu(typ,vorlage){lpAus();listeStart();V.n=(V.n||0)+1;var x={id:V.n,typ:typ,name:"",k:0};if(typ==="a"){x.p=null;if(vorlage)x.raum=vorlage.raum}else{x.vol="";x.t="";x.d="1,8"}
   V.e.push(x);ART=V.ansicht=typ;sichere();if(x.raum)ortMerken(x);zeige(x.id)}
 KA.addEventListener("click",function(e){var b=e.target.closest("button[data-art]");if(!b)return;ART=V.ansicht=b.dataset.art;sichere();zeige()});
@@ -2319,7 +2337,7 @@ function weitereText(){
   var a=V.e.filter(function(x){return x.typ==="a"&&!x.p}),h=V.e.filter(function(x){return x.typ!=="a"});if(!a.length&&!h.length)return "";
   var t=["Weitere Einträge (nicht in der Probenliste)"+(V.projekt?" "+V.projekt:"")+(V.kopf.datum?" ("+deDatum(V.kopf.datum)+")":"")];
   a.forEach(function(x){var an=[String(x.raum||"").trim(),bauteilVon(x),x.bindung||"",x.matrix?"Matrix "+x.matrix:"",fotoText(x)?"Foto "+fotoText(x):""].filter(Boolean).join(", ");t.push("- "+titel(x)+": "+(an?an+" – ":"")+"Asbest, Stufe offen"+(fotoText(x)?" (Fotos: …_E"+x.id+"_Foto_…)":""))});   /* Codex #27: Fotos über die feste id zuordenbar */
-  h.forEach(function(x){var s=soll(x);t.push("- "+(nameVon(x)||titel(x))+": PN 98, "+(s?x.vol+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n+mpZaehler(x,s):"Volumen offen"))});
+  h.forEach(function(x){var s=soll(x);t.push("- "+(nameVon(x)||titel(x))+": PN 98, "+(s?fmt(pnZahl(x.vol))+" m³ → "+s.n+" Einzelproben, "+s.mp+" Mischproben/Laborproben, entnommen "+(x.k||0)+"/"+s.n+mpZaehler(x,s):"Volumen offen"))});
   return t.join("\n");
 }
 /* 1.7.0: Probenahme an LabelKit – Datei <Nr>_AsbestKit_Probenahme.json (Format asbestkit-probenahme, Fassung 1).
@@ -2370,6 +2388,7 @@ function lkInfo(){
     if(off.length)t.push("Aufkleber noch nicht bestätigt: "+nrText(off)+". LabelKit übernimmt die Nummer und druckt das Etikett im Büro mit.")}
   var lf=lpFehler(lps);if(lf)t.push(lf.t+" – bitte ändern, so geht die Übergabe nicht.");   /* Codex #28 */
   var viel=lps.filter(function(o){return o.n>LP_MAX});if(viel.length)t.push("Mehr als "+LP_MAX+" Einzelproben: "+viel.map(function(o){return "Laborprobe "+o.nr+" ("+o.n+")"}).join(", ")+" – üblich sind höchstens "+LP_MAX+" je Mischprobe.");
+  if(nsolo+nlp>40)t.push("Mehr als 40 untersuchte Proben ("+(nsolo+nlp)+"): LabelKit nimmt höchstens 40 je Datei. Bitte Laborproben zusammenstellen oder auf mehrere Listen aufteilen.");   /* 1.29.4: ASBESTKIT_MAX_PROBEN in LabelKit */
   if(a.length>ok.length)t.push((a.length-ok.length)+" ohne Stufe "+(a.length-ok.length>1?"werden":"wird")+" nicht übergeben.");
   if(pn)t.push("Haufwerke PN 98 kommen in einem späteren Schritt dazu.");
   var nf=0;ok.forEach(function(x){nf+=fotosVon(x).length});
@@ -2397,14 +2416,23 @@ function uebergeben(b,nurDatei){
   var file=null;try{file=new File([json],name,{type:"application/json"})}catch(e){}
   var fd=nurDatei?{dateien:[],nrs:[],fehlt:0}:fotoDateien(d.einheiten),alle=file?[file].concat(fd.dateien):[];   /* 1.14.0: Fotos gehen mit (Blobs liegen schon bereit, sonst verfällt die Geste) */
   if(fd.fehlt){fotosNachladen(fd.fehlt);return}   /* nie nur einen Teil der Fotos schicken (Codex #15) */
+  /* 1.29.4: Chrome auf Android teilt keine .json (canShare() sagt ja, share() lehnt ab – Chromium ShareServiceImpl.java, PERMITTED_EXTENSIONS)
+     und höchstens 10 Dateien. Bisher passierte dann nichts. Jetzt wird die Datei gespeichert, wie am PC. Abbrechen und Doppeltipp zählen nicht. */
+  function nichtGeteilt(e){
+    if(e&&(e.name==="AbortError"||e.name==="InvalidStateError")||V.uid!==uid0)return;
+    herunterladen(new Blob([json],{type:"application/json"}),name);fertig();info("Datei gespeichert ✓");
+    fotoHinweis("Teilen ging nicht, darum liegt die Datei jetzt unter „Downloads“. Bitte von dort in OneDrive oder Teams hochladen."
+      +(ungeteilt()?" Die Fotos fehlen noch: „Nur Fotos teilen“ antippen oder alles zusammen mit „Sichern (ZIP)“ speichern und hochladen.":""),true)}
   if(file&&navigator.canShare&&navigator.canShare({files:alle})){
-    navigator.share({files:alle,title:name}).then(function(){geteilt(fd.nrs,uid0);fertig()},function(e){if(e&&e.name!=="AbortError"&&fd.dateien.length)fotoHinweis("Teilen ging nicht (zu groß?). Bitte erst „Nur Datei teilen“, dann „Nur Fotos teilen“.")});
+    navigator.share({files:alle,title:name}).then(function(){geteilt(fd.nrs,uid0);fertig()},nichtGeteilt);
   }else if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:name}).then(function(){fertig();if(fd.dateien.length)fotoHinweis("Fotos bitte mit „Nur Fotos teilen“ nachschicken.")},function(){});
+    navigator.share({files:[file],title:name}).then(function(){fertig();if(fd.dateien.length)fotoHinweis("Fotos bitte mit „Nur Fotos teilen“ nachschicken.")},nichtGeteilt);
   }else{
     herunterladen(new Blob([json],{type:"application/json"}),name);
+    if(iphoneChrome())return;
+    b.disabled=true;   /* 1.29.4: Doppeltipp speicherte alles zweimal */
     if(fd.dateien.length)b.textContent="Fotos werden gespeichert …";
-    nacheinander(fd.dateien,300,function(){geteilt(fd.nrs,uid0);fertig();info(fd.dateien.length?"Datei und "+fd.dateien.length+" Fotos gespeichert ✓":"Datei gespeichert ✓")});   /* erst „geteilt“, wenn alle Downloads angestoßen sind (Codex #15) */
+    nacheinander(fd.dateien,300,function(){b.disabled=false;geteilt(fd.nrs,uid0);fertig();info(fd.dateien.length?"Datei und "+fd.dateien.length+" Fotos gespeichert ✓":"Datei gespeichert ✓")});   /* erst „geteilt“, wenn alle Downloads angestoßen sind (Codex #15) */
   }
 }
 /* Projekt-Nr. fehlt oder die Liste gehört zu einem anderen Objekt (Codex #8): weder Datei noch Fotos teilen (Codex #15: Fotos tragen die Projekt-Nr. im Namen) */
@@ -2413,6 +2441,9 @@ function gesperrt(info){
   if(V.e.length&&V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt()){info("Erst Objekt klären ↑");fremdMelden();return true}
   return false;
 }
+/* 1.29.4: Chrome am iPhone speichert laut Rückmeldung (1.22.0) keine Dateien und teilt keine. Darum nichts als übergeben, geteilt oder gesichert merken. */
+function iphoneChrome(){if(!/CriOS/.test(navigator.userAgent||""))return false;
+  fotoHinweis("Chrome am iPhone speichert oft keine Dateien. Bitte in der App „Dateien“ nachsehen, ob sie da ist. Wenn nicht: unten „Daten kopieren“ und in Safari einfügen. Fotos gehen dabei nicht mit, die Liste hier darum nicht leeren.",true);return true}
 function hinweisWeg(){var h=document.getElementById("vofotohinweis");if(h)h.remove()}
 function fotosNachladen(n){fotoHinweis(n+" Foto"+(n>1?"s werden":" wird")+" noch geladen – bitte gleich nochmal tippen.");
   fotosLaden(function(){var r=fotoDateien(V.e.filter(function(x){return x.typ==="a"})).fehlt;
@@ -2450,6 +2481,7 @@ document.getElementById("vosichern").onclick=function(){
   b.textContent="Sicherung wird erstellt …";b.disabled=true;
   Promise.all(fd.dateien.map(function(f){return f.arrayBuffer().then(function(a){return {name:"Fotos/"+f.name,daten:new Uint8Array(a)}})})).then(function(fotos){
     herunterladen(zipBlob(e.concat(fotos)),zipName);   /* Name vom Start (Codex #17) */
+    if(iphoneChrome()){b.disabled=false;b.textContent=b.dataset.t0;return}
     if(V.uid===uid0){V.gesichert=new Date().toISOString();V.gesichertN=fN0;V.gesichertS=sicher0;nrRaus(nrDatei(d));sichere();lkInfo();beideZeigen(true)}
     b.disabled=false;info(fotos.length?"Gesichert: Datei, Liste und "+fotos.length+" Foto"+(fotos.length>1?"s":"")+" ✓":"Gesichert: Datei und Liste ✓");
   },function(){b.disabled=false;info("Sicherung ging nicht – ist der Speicher voll?")});
@@ -2459,13 +2491,13 @@ function nacheinander(dateien,start,dann){var i=0;function weiter(){if(i>=dateie
   if(!dateien.length){dann();return}setTimeout(weiter,start)}
 function herunterladen(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
-function fotoHinweis(t){var I=document.getElementById("volkinfo");if(!I)return;var p=document.getElementById("vofotohinweis");
-  if(!p){p=document.createElement("p");p.id="vofotohinweis";p.setAttribute("role","status");p.style.cssText="margin:0 0 10px;color:var(--gelbt);font-weight:600;font-size:.86em";I.after(p)}p.textContent=t}
+function fotoHinweis(t,hin){var I=document.getElementById("volkinfo");if(!I)return;var p=document.getElementById("vofotohinweis");
+  if(!p){p=document.createElement("p");p.id="vofotohinweis";p.setAttribute("role","status");p.style.cssText="margin:0 0 10px;color:var(--gelbt);font-weight:600;font-size:.86em";I.after(p)}p.textContent=t;if(hin&&p.scrollIntoView)p.scrollIntoView({block:"center"})}
 document.getElementById("vofotos").onclick=function(){
   var b=this;if(gesperrt(function(m){b.textContent=m;setTimeout(lkInfo,2600)}))return;   /* lkInfo schreibt „Nur Fotos teilen (n)“ neu – beim Doppeltipp blieb sonst die Meldung stehen */
   var fd=fotoDateien(V.e.filter(function(x){return x.typ==="a"})),uid0=V.uid;if(fd.fehlt){fotosNachladen(fd.fehlt);return}if(!fd.dateien.length)return;
-  if(navigator.canShare&&navigator.canShare({files:fd.dateien}))navigator.share({files:fd.dateien,title:"Fotos "+(V.kopf.nr||"")}).then(function(){geteilt(fd.nrs,uid0);lkInfo();hinweisWeg()},function(e){if(e&&e.name!=="AbortError")fotoHinweis("Teilen ging nicht (zu groß?). Bitte über die OneDrive- oder Teams-App versuchen.")});
-  else{var o=b.textContent;b.textContent="Fotos werden gespeichert …";nacheinander(fd.dateien,0,function(){geteilt(fd.nrs,uid0);lkInfo();hinweisWeg();b.textContent=o})}
+  if(navigator.canShare&&navigator.canShare({files:fd.dateien}))navigator.share({files:fd.dateien,title:"Fotos "+(V.kopf.nr||"")}).then(function(){geteilt(fd.nrs,uid0);lkInfo();hinweisWeg()},function(e){if(e&&e.name!=="AbortError"&&e.name!=="InvalidStateError")fotoHinweis("Teilen ging nicht"+(fd.dateien.length>10?" (Chrome auf Android teilt höchstens 10 Fotos auf einmal)":" (zu groß?)")+". Bitte „Sichern (ZIP)“ antippen und die Datei in OneDrive hochladen, FotoKit liest sie ein.",true)});
+  else{b.textContent="Fotos werden gespeichert …";b.disabled=true;nacheinander(fd.dateien,0,function(){b.disabled=false;if(!iphoneChrome()){geteilt(fd.nrs,uid0);hinweisWeg()}lkInfo()})}
 };
 /* 1.21.1 (Wunsch Dr. S 16.12.2026): „Liste teilen / kopieren“ gibt die Probenliste wie „Probenliste (Excel)“ als Text aus –
    ab 1.21.2 eine Zeile je Einheit, durchgehend nummeriert, ohne Einzelproben. Spalten mit Tabulator getrennt, damit Einfügen in Excel
@@ -2489,9 +2521,10 @@ document.getElementById("voteilen").onclick=function(){
    wo die Mischproben mitgezählt werden.
    Bezeichnung wie die Probenbeschreibung der LabelKit-Laborübergabe: Raum, Bauteil/Material, Bindung – ohne „Mischprobe aus …“.
    Übergabedatei (Fassung 1) und „Liste teilen“ bleiben unverändert. */
-function csvFeld(v){v=String(v==null?"":v).replace(/\r?\n/g," ").trim();if(/^[=+@]/.test(v))v="'"+v;   /* keine Formel in Excel */
+function csvFeld(v){v=String(v==null?"":v).replace(/\r?\n/g," ").trim();if(/^[=+@\-]/.test(v))v="'"+v;   /* keine Formel in Excel */
+  if(/^\d{1,2}-\d{1,4}$/.test(v))v=v.replace("-","–");   /* 1.29.4: Foto-Nr. „3-5“ machte Excel zum Datum */
   return /[";]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
-function probenBezeichnung(x){return [String(x.raum||"").trim(),bauteilVon(x)||"Asbest-Einheit "+x.id,x.bindung||""].filter(Boolean).join(", ")}
+function probenBezeichnung(x){return [String(x.raum||"").trim(),bauteilVon(x)||"Asbest-Einheit "+nummer(x),x.bindung||""].filter(Boolean).join(", ")}
 function probenlisteZeilen(){
   var dat=deDatum(V.kopf.datum);
   /* 1.21.2 (Dr. S 16.12.2026: „Einzelproben raus, nur die Liste der Mischproben, also der Einheiten“): eine Zeile je Asbest-Einheit
@@ -2618,7 +2651,7 @@ function leeren(){
   if(window.asbestkitChecklisteLeeren)window.asbestkitChecklisteLeeren();   /* 1.6.1: Häkchen der Checkliste gehören zum Objekt */
   objektGeaendert();
 }
-zeige();fotosLaden();
+datumFrisch();zeige();fotosLaden();
 })();
 
 /* Checkliste */
@@ -2785,7 +2818,7 @@ function tab(name){
     document.getElementById("tab-"+t).hidden=t!==name;
     var b=document.querySelector(".tabs [data-tab='"+t+"']");b.setAttribute("aria-selected",t===name);b.tabIndex=t===name?0:-1;
   });
-  if(name==="gb")window.asbestkitGbPruefen();
+  if(name==="gb"){window.asbestkitGbPruefen();window.asbestkitGbHoehe()}
   try{localStorage.setItem("asbestkit-tab",name)}catch(e){}
 }
 var TABS=["vorort","rechner","cl","gb","merkblatt","faelle"];   /* Reihenfolge wie die Reiter (Pfeiltasten) */

@@ -81,11 +81,28 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     await page.keyboard.press('Escape');
     assert.match(await page.locator('#volkinfo').textContent(), /3 Fotos gehen mit/);
     assert.match(await page.locator('#volkinfo').textContent(), /nur auf diesem Gerät/);
-    // Datei + Fotos zu groß zum Teilen (Codex #15): Hinweis, „Nur Datei teilen“ schickt die JSON allein
-    await page.evaluate(() => { window.__echt = navigator.share; navigator.share = async () => { throw new DOMException('zu groß', 'NotAllowedError'); }; });
-    await page.locator('#volabelkit').click();
-    await page.waitForFunction(() => /Nur Datei teilen/.test((document.getElementById('vofotohinweis') || {}).textContent || ''));
-    assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '3', 'nicht übergeben');
+    // 1.29.4: Zurück-Taste schließt zuerst das große Foto, die Karte bleibt offen
+    await page.locator('.vz').first().locator('.vz-auf').click();
+    await page.locator('#voblatt img[data-fkey]').first().click();
+    assert.equal(await page.locator('#akgross').isVisible(), true);
+    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => document.getElementById('akgross').hidden);
+    assert.equal(await blatt.isVisible(), true, 'Karte noch offen');
+    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => document.getElementById('voblatt').hidden);
+    // Doppeltipp auf Teilen (InvalidStateError) und Abbrechen: nichts gespeichert, nichts übergeben
+    for (const art of ['InvalidStateError', 'AbortError']) {
+      await page.evaluate(a => { window.__echt = window.__echt || navigator.share; navigator.share = async () => { throw new DOMException('x', a); }; }, art);
+      await page.locator('#volabelkit').click(); await page.waitForTimeout(150);
+      assert.equal((await V()).uebergeben, undefined, art);
+    }
+    // Teilen geht nicht (Android teilt keine .json, oder zu groß; Codex #15): 1.29.4 speichert die Datei und sagt, wohin damit. „Nur Datei teilen“ schickt die JSON allein
+    await page.evaluate(() => { navigator.share = async () => { throw new DOMException('zu groß', 'NotAllowedError'); }; });
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#volabelkit').click()]);
+    assert.equal(dl.suggestedFilename(), '99.9002_AsbestKit_Probenahme.json');
+    assert.equal(JSON.parse(fs.readFileSync(await dl.path(), 'utf8')).einheiten.length, 2);
+    await page.waitForFunction(() => /Downloads.*OneDrive.*Fotos fehlen noch/.test((document.getElementById('vofotohinweis') || {}).textContent || ''));
+    assert.match(await page.locator('#volkinfo').textContent(), /nur auf diesem Gerät/, 'Fotos gelten nicht als geteilt');
     await page.evaluate(() => { navigator.share = window.__echt; });
     await page.locator('#vodatei').click();
     await page.waitForFunction(() => window.__geteilt);
@@ -103,7 +120,7 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     const d = JSON.parse(g[0].text);
     assert.equal(d.fassung, 1); assert.deepEqual(Object.keys(d), ['format', 'fassung', 'id', 'erstellt', 'app', 'kopf', 'einheiten']); assert.equal(d.id, v.uid);
     assert.deepEqual(Object.keys(d.einheiten[0]), ['id', 'bauteil', 'raum', 'bindung', 'zustand', 'foto', 'analog', 'bemerkung', 'stufe', 'einzelproben', 'mischproben', 'entnommen', 'jeMischprobe']);
-    assert.equal(d.einheiten[0].foto, '1, 3'); assert.equal(d.einheiten[1].foto, '4'); assert.equal(d.app, 'AsbestKit 1.29.3');
+    assert.equal(d.einheiten[0].foto, '1, 3'); assert.equal(d.einheiten[1].foto, '4'); assert.equal(d.app, 'AsbestKit 1.29.4');
     await page.waitForFunction(() => document.querySelector('#voschritte [data-schritt="3"] .kr').textContent === '✓');
     assert.doesNotMatch(await page.locator('#volkinfo').textContent(), /nur auf diesem Gerät/);
     // Codex #15: Foto einer Einheit ohne Stufe geht nicht mit → Erinnerung nennt genau dieses Foto, „Nur Fotos teilen“ nimmt es mit
@@ -189,6 +206,18 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     v = await V(); assert.equal(v.uid, undefined); assert.equal(v.fotoN, undefined);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
     assert.equal(await dbAnzahl(), 0);
+    // 1.29.4: Chrome am iPhone (CriOS) speichert keine Dateien – nichts als übergeben oder gesichert merken
+    const c2 = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1'});
+    await c2.addInitScript(v => { localStorage.setItem('asbestkit-vorort-v1', v); navigator.canShare = () => false; }, JSON.stringify(V0));
+    const p2 = await c2.newPage(); p2.on('pageerror', e => errors.push(e.message));
+    await p2.goto(`http://127.0.0.1:${server.address().port}/?ansicht=vorort`);
+    for (const id of ['#volabelkit', '#vosichern']) {
+      await p2.evaluate(() => { const h = document.getElementById('vofotohinweis'); if (h) h.remove(); });
+      await p2.locator(id).click(); await p2.waitForFunction(() => /Chrome am iPhone.*Safari/.test((document.getElementById('vofotohinweis') || {}).textContent || ''));
+      const w = await p2.evaluate(() => JSON.parse(localStorage.getItem('asbestkit-vorort-v1'))); assert.equal(w.uebergeben, undefined); assert.equal(w.gesichert, undefined);
+      assert.equal(await p2.locator(id).isEnabled(), true);
+    }
+    await c2.close();
     assert.deepEqual(errors, []);
     console.log(`vorort-fotos-browser (${name}): OK`);
   } finally { await browser.close(); server.close(); }
