@@ -147,6 +147,29 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await h.evaluate(() => { document.querySelector('#voprojekte').open = true; document.querySelector('#voprojekte').hidden = false; });
     await Promise.all([h.waitForEvent('load'), h.locator('#voneuprojekt').click()]); await h.locator('#voproben').waitFor();
     l = await ab(h); assert.equal(l.length, 1); assert.equal(l[0].v.kopf.objekt, 'Musterweg 9'); await h.context().close();
+    // 12) 1.30.0: Solange die Objekt-Frage offen ist, kommt nichts Neues in die alte Liste. Die Frage steht bei „+ Einheit“, nach der Antwort geht es von selbst weiter
+    const F3 = '#vofremd3', nn = async x => (await V(x)).e.map(e => e.name);
+    for (const weg of ['einheit', 'haufwerk', 'rechner', 'checkliste']) for (const wahl of ['gleich', 'neu']) {
+      const m = weg + '/' + wahl, q = await neu(ALT, {}); await tippe(q, '#vonr', '99.9002');
+      assert.equal(await q.locator(F3).isVisible(), false, m + ': Frage erst nach dem Tippen');
+      if (weg === 'einheit') await q.locator('#voneu [data-neu="a"]').click();
+      if (weg === 'haufwerk') { await q.locator('#vokacheln [data-art="p"]').click(); await q.locator('#voneu [data-neu="p"]').click(); }
+      if (weg === 'rechner') { await q.locator('#tabbtn-rechner').click(); await q.fill('#rname', 'Estrich Keller'); await q.locator('#rvorort').click(); }
+      if (weg === 'checkliste') { await q.locator('#tabbtn-cl').click(); await q.locator('#tab-cl [data-typ="w"]').click(); await q.locator('#clliste .pkt button').first().click(); await q.locator('#clvorort').click(); }
+      assert.equal(await q.locator(F3).isVisible(), true, m); assert.match(await q.locator(F3).textContent(), /^Noch keine Probe angelegt\. Die Liste gehört zu 99\.9001 Musterweg 1, oben steht jetzt 99\.9002 Musterweg 1\./);
+      assert.equal((await V(q)).e.length, 2, m + ': nichts angelegt');
+      if (process.env.SHOTS && m === 'einheit/gleich') await q.screenshot({path: path.join(process.env.SHOTS, 'frage-' + name + '.png')});
+      const wb = q.locator(F3 + ' button[data-fo="' + wahl + '"]'); if (wahl === 'neu') await nach(q, () => wb.click()); else await wb.click();
+      v = await V(q); assert.equal(v.listeObjekt, '99.9002 Musterweg 1', m); assert.equal(v.e.length, wahl === 'neu' ? 1 : 3, m); assert.equal(await q.locator(F3).isVisible(), false, m);
+      const x = v.e[v.e.length - 1]; assert.equal(x.typ, weg === 'haufwerk' ? 'p' : 'a', m); if (weg === 'rechner') assert.equal(x.name, 'Estrich Keller', m); if (weg === 'checkliste') assert.ok(x.name, m);
+      l = await ab(q); assert.equal(l.length, wahl === 'neu' ? 1 : 0, m); if (wahl === 'neu') { assert.equal(l[0].v.projekt, '99.9001 Musterweg 1'); assert.equal(l[0].v.e.length, 2); }
+      await q.reload(); await q.locator('#voproben').waitFor(); assert.equal((await V(q)).e.length, v.e.length, m + ': beim Neuladen nicht noch einmal'); await q.context().close();
+    }
+    // Nummer wieder zurückgesetzt: Frage weg, auch später kommt nichts nach. Ein Projektwechsel über die Liste nimmt die offene Probe nicht mit
+    const z = await neu(ALT, {}); await tippe(z, '#vonr', '99.9002'); await z.locator('#voneu [data-neu="a"]').click(); await tippe(z, '#vonr', '99.9001');
+    assert.equal(await z.locator(F3).isVisible(), false); assert.deepEqual(await nn(z), ['Wandputz 1', 'Wandputz 2']);
+    await tippe(z, '#vonr', '99.9002'); await z.locator('#voneu [data-neu="a"]').click(); await z.locator('#voprojekte summary').click(); await nach(z, () => z.locator('#voneuprojekt').click());
+    assert.equal((await V(z)).e.length, 0); await z.context().close();
     const br = await d.evaluate(() => document.documentElement.scrollWidth); assert.ok(br <= 390, 'kein waagerechtes Scrollen: ' + br);
     assert.deepEqual(errors, []);
     console.log(`vorort-projekte-browser (${name}): OK`);

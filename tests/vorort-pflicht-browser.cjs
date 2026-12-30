@@ -47,6 +47,15 @@ const shots = process.env.SHOTS || '';
     assert.equal(await blatt.locator('[data-umx].vorschlag').getAttribute('data-umx'), 'Putze / Spachtelmassen');
     await blatt.locator('input[data-f="name"]').fill('Bitumenkleber');
     assert.equal(await blatt.locator('[data-umx].vorschlag').getAttribute('data-umx'), 'Bituminöse Proben / Kleber');
+    // 1.30.0: Rohrdämmung ist kein Asbestzement-Rohr – beide Matrizes anbieten, keine vorwählen; echte Rohre bleiben Faserzement
+    const umx = () => blatt.locator('[data-mxchips] [data-umx]').evaluateAll(l => l.map(b => b.dataset.umx + (b.getAttribute('aria-pressed') === 'true' ? '!' : ''))), DI = 'Rohrisolierungen (Diatomeen-Basis)', GI = 'Rohrisolierungen (Gips-Basis)';
+    for (const [t, soll] of [['Rohrdämmungen', [DI, GI]], ['Dämmung an Heizungsrohren', [DI, GI]], ['Rohrisolierung', [DI, GI]], ['Rohrisolierung Gips', [GI]], ['Rohrdämmung Kieselgur', [DI]], ['Abwasserrohr', ['Faserzementprodukte (z.B. Eternit)']]]) {
+      await blatt.locator('input[data-f="name"]').fill(t); assert.deepEqual(await umx(), soll, t);
+      if (shots && t === 'Rohrdämmungen') await page.screenshot({path: path.join(shots, `rohr-${name}.png`)});
+    }
+    await blatt.locator('input[data-f="name"]').fill('Rohrdämmungen'); await blatt.locator('[data-mxmehr]').click(); assert.deepEqual((await umx()).slice(0, 2), [DI, GI]); assert.equal((await umx()).length, 16); await blatt.locator('[data-mxzu]').click();
+    await blatt.locator('[data-umx]').nth(1).click(); assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('asbestkit-vorort-v1')))).e.slice(-1)[0].matrix, GI);
+    await blatt.locator('[data-mxchips] button').filter({hasText: 'ändern'}).click(); await blatt.locator('[data-mxchips] [aria-pressed="true"]').click(); if (await blatt.locator('[data-mxzu]').count()) await blatt.locator('[data-mxzu]').click();
     await blatt.locator('input[data-f="name"]').fill('Fliesenkleber');
     assert.equal(await blatt.locator('[data-mxchips] .chips').count(), 0);
     assert.match(await blatt.locator('.mx-vor').textContent(), /Vorschlag aus „Fliesenkleber“Putz \/ Spachtel/);

@@ -28,6 +28,7 @@ const name = process.argv[2] || 'chromium', GK = 'asbestkit-gb-v1';
     await tippe('#vonr', '99.9001'); await tippe('#voobjekt', 'Musterweg 1');
     await p.locator('#voneu button').first().click(); await p.keyboard.press('Escape');
     await p.click('#tabbtn-gb'); assert.equal(await kasten.isVisible(), false);
+    assert.equal(await gb('projekt').inputValue(), '99.9001', '1.30.0: Kopf kommt aus „Vor Ort“'); await gb('p_helm').check();   // von Hand geändert: folgt dem Projekt nicht mehr
     await gb('projekt').fill('99.9001'); await gb('objekt').fill('Musterweg 1');
     assert.equal(await kasten.isVisible(), false); await druck.click(); assert.equal(await gedruckt(), 1);
     // Komma statt Punkt oder Objekt im selben Feld ist dasselbe Projekt
@@ -58,7 +59,11 @@ const name = process.argv[2] || 'chromium', GK = 'asbestkit-gb-v1';
     // 5) offene Nachfrage verfällt, wenn die Nummer passt; „Neue Beurteilung“ räumt den Hinweis weg
     await druck.click(); await gb('projekt').fill('99.9002'); assert.equal(await kasten.isVisible(), false); assert.equal(await druck.textContent(), STD);
     await gb('projekt').fill('99.9001'); assert.equal(await kasten.isVisible(), true);
-    await p.click('#gbneu'); await p.click('#gbneu'); assert.equal(await kasten.isVisible(), false); assert.equal(await gb('projekt').inputValue(), '');
+    await p.click('#gbneu'); await p.click('#gbneu'); assert.equal(await kasten.isVisible(), false); 
+    // 1.30.0: … und beginnt mit den Angaben aus „Vor Ort“; Anlass und Risikobereich bleiben offen
+    assert.deepEqual([await gb('projekt').inputValue(), await gb('objekt').inputValue()], ['99.9002', 'Musterweg 2']);
+    assert.match(await gb('datum').inputValue(), /^\d\d\.\d\d\.\d{4}$/);
+    assert.equal(await p.locator('#tab-gb input[type="radio"]:checked').count(), 0);
 
     // 6) zurück im ersten Projekt passt dessen Beurteilung wieder
     await gb('projekt').fill('99.9001'); assert.equal(await kasten.isVisible(), true);
@@ -73,6 +78,14 @@ const name = process.argv[2] || 'chromium', GK = 'asbestkit-gb-v1';
     await anlass(andere).check(); assert.deepEqual(await an(), [false, false, true, false]);
     // 8) 1.29.4: Maßnahmen stehen am Handy ganz da, nicht nach zwei Zeilen abgeschnitten
     assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#tab-gb textarea')].filter(t => t.offsetParent && t.scrollHeight > t.clientHeight + 1).map(t => t.dataset.gb)), []);
+    // 9) 1.30.0: Baujahr und Probenehmer kommen mit; ohne eigene Eingaben folgt die Beurteilung dem Projekt, mit eigener Eingabe bleibt sie
+    const kopf = k => p.evaluate(k => { const v = JSON.parse(localStorage.getItem('asbestkit-vorort-v1')); Object.assign(v.kopf, k); localStorage.setItem('asbestkit-vorort-v1', JSON.stringify(v)); }, k);
+    const lies = () => Promise.all(['projekt', 'objekt', 'baujahr', 'datum', 'probenehmer'].map(f => gb(f).inputValue()));
+    await kopf({baujahr: '1972', probenehmer: 'XY', datum: '2026-12-01'}); await p.reload(); await p.click('#gbneu'); await p.click('#gbneu');
+    assert.deepEqual(await lies(), ['99.9001', 'Musterweg 1', '1972', '01.12.2026', 'XY']); await bild('3-neu.png');
+    await kopf({baujahr: '', baujahrUnbekannt: true}); await p.reload(); assert.equal(await gb('baujahr').inputValue(), 'unbekannt');
+    await p.click('#tabbtn-vorort'); await tippe('#voobjekt', 'Musterweg 1a'); await p.click('#tabbtn-gb'); assert.equal(await gb('objekt').inputValue(), 'Musterweg 1a');
+    await gb('objekt').fill('Musterweg 1b'); await p.click('#tabbtn-vorort'); await tippe('#voobjekt', 'Musterweg 1c'); await p.click('#tabbtn-gb'); assert.equal(await gb('objekt').inputValue(), 'Musterweg 1b');
     assert.deepEqual(errors, []);
     console.log('ok gb-projekt', name);
   } finally { await browser.close(); server.close(); }
