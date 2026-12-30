@@ -9,7 +9,7 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
   {id: 1, typ: 'a', name: 'Wandputz', p: 50, k: 0, raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['intakt'], matrix: 'Putze / Spachtelmassen', foto: '7', bem: 'Teilfläche; "hinten"'},
   {id: 2, typ: 'a', name: '', matrix: 'Fußbodenplatten (Flexplatten)', p: 98, k: 2, km: [2], raum: '1. OG Bad', bindung: 'fest gebunden', zustand: ['beschädigt', 'verdeckt']},
   {id: 3, typ: 'a', name: 'ohne Stufe', raum: 'KG', bindung: '', zustand: [], foto: '12'},
-  {id: 4, typ: 'p', name: 'Haufwerk Hof', vol: '50', k: 4, km: [1, 3]}],
+  {id: 4, typ: 'p', name: 'Haufwerk Hof', vol: '50 m³', k: 4, km: [1, 3]}],
   n: 4, listeObjekt: '99.9003 Musterweg 3',
   kopf: {nr: '99.9003', objekt: 'Musterweg 3', datum: '2026-12-16', auftraggeber: '', probenehmer: 'Abc', labor: 'Testlabor', anlass: [], anlassSonstiges: '', baujahr: '',
     baujahrUnbekannt: false, schutz: [], entnahme: [], entnahmeSonstiges: '', verpackung: [], versiegelt: false, lage: []}};
@@ -206,6 +206,10 @@ print(json.dumps({"liste":z.read(n[1]).decode(),"csv":z.read(n[2]).decode()}))`,
     const l2b = await mitLp([{aus: [1, 5]}], v => { v.e[0].zustand = ['intakt', 'verdeckt']; v.e[4].zustand = ['verdeckt', 'intakt']; });
     assert.match(l2b.csv[5], /^Laborprobe 1;;Mischprobe aus Einheiten 1, 4;intakt, verdeckt;/);
     await l2b.c.close();
+    // 1.29.4: Foto-Nr. „3-5“ wird in Excel kein Datum, „- …“ keine Formel; Einheit ohne Namen heißt wie in der Liste, auch nach dem Löschen
+    const l4 = await mitLp([], v => { v.e[0].foto = '3-5'; v.e[0].bem = '- feucht'; v.e[0].id = 9; v.e[0].name = ''; v.e[0].matrix = ''; });
+    assert.match(l4.csv[1], /^Einheit 1;EG Flur, Asbest-Einheit 1, fest gebunden;.*;3–5;'- feucht$/);
+    await l4.c.close();
     // keine Laborprobe: Liste ohne die Spalte
     const l3 = await mitLp([]);
     assert.equal(l3.csv[0], 'Einheit;Probenbezeichnung;Zustand;Matrix (Labor);Probenahmedatum;Foto;Bemerkung'); assert.equal(l3.csv.length, 5);

@@ -175,7 +175,7 @@ const shots = process.env.SHOTS || '';
     const zeilen = await page.locator('#voauftragliste li').allTextContents();
     assert.deepEqual(zeilen, ['Probe 1–4Wandputz · 4 Proben Etikett, werden einzeln untersucht', 'Probe 5Fliesenkleber · eine Probe Etikett, wird untersucht · noch nicht gezählt']);
     assert.match(await page.locator('#volkinfo').textContent(), /→ 5 Proben im Auftrag \(jede wird untersucht\)\..*Nicht gezählt: Fliesenkleber/);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.29.3');
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.29.4');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
@@ -207,6 +207,34 @@ const shots = process.env.SHOTS || '';
     assert.deepEqual((await V()).kopf.verpackung, ['PE-Beutel, doppelt']);
     await page.evaluate(() => { const b = document.getElementById('voleeren'); b.click(); b.click(); });
     assert.deepEqual((await V()).kopf.verpackung, ['PE-Beutel, doppelt'], 'andere Verpackung bleibt nach „Liste leeren“');
+    // 1.29.4: Liste ein paar Tage vorher angelegt, noch leer → die erste Probe bekommt das heutige Datum; ein von Hand gewähltes Datum bleibt
+    const c3 = await browser.newContext({viewport: {width: 360, height: 740}, hasTouch: true, isMobile: true, locale: 'de-DE'}), p3 = await c3.newPage();
+    p3.on('pageerror', e => errors.push(e.message));
+    const V3 = () => p3.evaluate(() => JSON.parse(localStorage.getItem('asbestkit-vorort-v1')));
+    await p3.clock.install({time: new Date('2026-11-02T09:00:00')});
+    await p3.goto(`http://127.0.0.1:${server.address().port}/?ansicht=vorort`);
+    await p3.fill('#vonr', '99.9004'); await p3.locator('#vonr').blur();
+    assert.equal((await V3()).kopf.datum, '2026-11-02');
+    await p3.clock.setSystemTime(new Date('2026-11-05T09:00:00'));   // Seite blieb offen
+    await p3.locator('#voneu button').first().click();
+    assert.equal((await V3()).kopf.datum, '2026-11-05'); assert.equal(await p3.locator('#voprot input[type=date]').inputValue(), '2026-11-05');
+    await p3.keyboard.press('Escape');
+    await p3.clock.setSystemTime(new Date('2026-11-06T09:00:00')); await p3.reload();
+    assert.equal((await V3()).kopf.datum, '2026-11-05', 'mit Einträgen bleibt das Datum');
+    await p3.evaluate(() => { const b = document.getElementById('voleeren'); b.click(); b.click(); });
+    await p3.evaluate(() => { document.getElementById('voprot').open = true; });
+    await p3.locator('#voprot input[type=date]').fill('2026-11-04'); await p3.locator('#voprot input[type=date]').blur();
+    await p3.reload(); assert.equal((await V3()).kopf.datum, '2026-11-04', 'von Hand gewählt bleibt');
+    // 1.29.4: auch bei 360 px drei Schritte in einer Zeile und kein waagerechtes Scrollen im Rechner
+    assert.equal(await p3.evaluate(() => new Set([...document.querySelectorAll('#voschritte button')].map(b => b.offsetTop)).size), 1);
+    await p3.click('#tabbtn-rechner'); await p3.evaluate(() => document.querySelectorAll('#tab-rechner details').forEach(d => { d.open = true; }));
+    assert.ok(await p3.evaluate(() => document.documentElement.scrollWidth) <= 360);
+    assert.ok(await p3.evaluate(() => { const t = document.getElementById('rgvss'); return t.scrollWidth <= t.parentElement.clientWidth && t.getBoundingClientRect().right <= t.parentElement.getBoundingClientRect().right + 1; }), 'Tabelle passt in die Karte');
+    // 1.29.4: LabelKit nimmt höchstens 40 untersuchte Proben – vorher sagen
+    await p3.evaluate(() => { const k = 'asbestkit-vorort-v1', v = JSON.parse(localStorage.getItem(k)); v.e = [{id: 1, typ: 'a', name: 'Putz', p: 20, k: 41}]; v.n = 1; v.listeObjekt = v.projekt; localStorage.setItem(k, JSON.stringify(v)); });
+    await p3.goto(`http://127.0.0.1:${server.address().port}/?ansicht=vorort`);
+    assert.match(await p3.locator('#volkinfo').textContent(), /Mehr als 40 untersuchte Proben \(41\)/);
+    await c3.close();
     assert.deepEqual(errors, []);
     console.log(`vorort-handy-browser (${name}): OK`);
   } finally { await browser.close(); server.close(); }

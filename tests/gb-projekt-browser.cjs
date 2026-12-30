@@ -65,6 +65,14 @@ const name = process.argv[2] || 'chromium', GK = 'asbestkit-gb-v1';
     await p.click('#tabbtn-vorort'); await p.locator('#voprojekte summary').click();
     await Promise.all([p.waitForEvent('load'), p.locator('#voprojektliste .auf').first().click()]);
     await p.click('#tabbtn-gb'); assert.equal(await p.evaluate(() => window.asbestkitNr()), '99.9001'); assert.equal(await kasten.isVisible(), false);
+
+    // 7) 1.29.4: Anlass „Brand“ setzt vier Haken; bei anderem Anlass gehen genau diese wieder weg, von Hand gesetzte bleiben
+    const an = () => p.evaluate(() => ['g_brand', 'g_statik', 'p_helm', 't_sonder'].map(k => document.querySelector(`#tab-gb input[data-gb="${k}"]`).checked));
+    const anlass = w => p.locator(`#tab-gb input[data-gb="anlass"][value="${w}"]`), andere = await p.evaluate(() => [...document.querySelectorAll('#tab-gb input[data-gb="anlass"]')].map(e => e.value).filter(v => v !== 'brand')[0]);
+    await gb('p_helm').check(); await anlass('brand').check(); assert.deepEqual(await an(), [true, true, true, true]);
+    await anlass(andere).check(); assert.deepEqual(await an(), [false, false, true, false]);
+    // 8) 1.29.4: Maßnahmen stehen am Handy ganz da, nicht nach zwei Zeilen abgeschnitten
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#tab-gb textarea')].filter(t => t.offsetParent && t.scrollHeight > t.clientHeight + 1).map(t => t.dataset.gb)), []);
     assert.deepEqual(errors, []);
     console.log('ok gb-projekt', name);
   } finally { await browser.close(); server.close(); }
