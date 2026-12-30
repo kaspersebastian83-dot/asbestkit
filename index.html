@@ -56,7 +56,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.29.4</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.30.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -374,6 +374,7 @@ button.nrc{font:inherit;font-weight:700;min-height:44px;min-width:54px;padding:4
     <div class="vo-liste" id="voliste"></div>
     <div id="voleer"></div>
     <div class="vo-neu" id="voneu"></div>
+    <div class="fb warn" id="vofremd3" role="alert" style="margin:10px 0 0" hidden></div>
     <div class="vo-lp" id="volp"></div>
   </div>
   <div class="card" id="voprotkarte">
@@ -1086,7 +1087,7 @@ document.getElementById("rvorort").onclick=function(){
   var i=document.getElementById("rvoinfo"),nm=document.getElementById("rname");
   if(aktP().eigen||!window.asbestkitVorOrtEinheit)return;
   var name=String(nm.value||"").trim();
-  window.asbestkitVorOrtEinheit({name:name,p:R.p,k:R.m});
+  if(!window.asbestkitVorOrtEinheit({name:name,p:R.p,k:R.m}))return;
   i.dataset.fest="1";i.textContent="✓ "+(name||"Asbest-Einheit")+" ("+R.p+" %"+(R.m?", "+R.m+" entnommen":"")+") steht jetzt in „Vor Ort“. Der Zähler beginnt neu.";
   nm.value="";R.m=0;rSichere();rechne();
 };
@@ -1218,6 +1219,14 @@ function vorlage(){
   return d;
 }
 function lade(){try{return JSON.parse(localStorage.getItem(GKEY))||vorlage()}catch(e){return vorlage()}}
+/* 1.30.0 (Dr. S 30.12.2026): „Neue Beurteilung“ beginnt mit den Angaben aus „Vor Ort“ (Projekt-Nr., Objekt, Baujahr, Datum, Probenehmer). D.ausVorOrt merkt sie.
+   Eine Beurteilung, in der noch nichts von Hand steht, folgt beim Öffnen des Reiters dem offenen Projekt. Sobald etwas geändert ist, bleibt alles, wie es ist. */
+var KOPFFELDER=["projekt","objekt","baujahr","datum","probenehmer"];
+function neueVorlage(){var d=vorlage(),k=window.asbestkitKopfdaten&&window.asbestkitKopfdaten();
+  if(k){d.ausVorOrt=k;KOPFFELDER.forEach(function(f){if(k[f])d[f]=k[f]})}return d}
+function unberuehrt(){var v=vorlage(),a=D.ausVorOrt||{};KOPFFELDER.forEach(function(f){v[f]=a[f]||""});
+  return Object.keys(Object.assign({},v,D)).every(function(k){return k==="ausVorOrt"||(D[k]||"")===(v[k]||"")})}
+window.asbestkitGbFrisch=function(){if(!unberuehrt())return;var n=neueVorlage();if(JSON.stringify(n)===JSON.stringify(D))return;D=n;sichere();zeige()};
 var D=lade();
 function felder(){return F.querySelectorAll("[data-gb]")}
 function zeige(){
@@ -1284,13 +1293,13 @@ DRUCK.onclick=function(){
 document.getElementById("gbneu").onclick=function(){
   var b=this;
   if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich leeren? Nochmal klicken";setTimeout(function(){b.dataset.sicher="";b.textContent="Neue Beurteilung"},4000);return}
-  b.dataset.sicher="";b.textContent="Neue Beurteilung";D=vorlage();sichere();zeige();hoehe();window.scrollTo(0,0);
+  b.dataset.sicher="";b.textContent="Neue Beurteilung";D=neueVorlage();sichere();zeige();hoehe();window.scrollTo(0,0);
 };
 zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.29.4";
+var VERSION="1.30.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3).
@@ -1372,6 +1381,9 @@ PN.onchange=PO.onchange=function(){kopfEingabe();listeObjektPruefen();objektGeae
 /* Objekt, zu dem Vor-Ort-Liste und Checkliste gehören (1.6.1) */
 window.asbestkitObjekt=function(){return String(V.projekt||"").trim()};
 window.asbestkitNr=function(){return nrVon(V)};
+/* 1.30.0: Kopfdaten für die Gefährdungsbeurteilung – nur mit Projekt-Nr. oder Objekt */
+window.asbestkitKopfdaten=function(){var K=V.kopf,t=function(w){return String(w||"").trim()};if(!t(K.nr)&&!t(K.objekt))return null;
+  return {projekt:t(K.nr),objekt:t(K.objekt),baujahr:K.baujahrUnbekannt?"unbekannt":t(K.baujahr),datum:K.datum?deDatum(K.datum):"",probenehmer:t(K.probenehmer)}};
 function objektGeaendert(){try{window.dispatchEvent(new Event("asbestkit-objekt"))}catch(e){}}
 /* 1.7.0: auch die Einträge der Liste gehören zu einem Objekt. Geprüft beim Verlassen des Feldes, nicht bei jedem Tastendruck. */
 function listeObjektPruefen(){
@@ -1384,6 +1396,16 @@ function listeObjektPruefen(){
    war jeder Export gesperrt und die Seite sprang wortlos zum Kasten oben. Jetzt erscheint dieselbe Frage nach dem gesperrten Tippen auch
    direkt bei den Knöpfen (#vofremd2, FREMD_UNTEN), mit dem Satz, dass deshalb nichts geteilt wurde. */
 var FREMD_UNTEN=false;
+/* 1.30.0 (Dr. S 30.12.2026): Solange die Frage offen ist, legt auch „+ Einheit“, „+ Haufwerk“, der Rechner und die Checkliste nichts an – sonst landete
+   die neue Probe still in der Liste des alten Objekts. Die Frage steht dann bei „+ Einheit“ (#vofremd3). FREMD_DANN = was nach der Antwort weitergeht:
+   {neu:"a"|"p",vorlage} oder {knopf:"rvorort"|"clvorort",name}. Bei „Anderes Objekt“ lädt die Seite neu, dann reicht wechsle() es über sessionStorage weiter. */
+var FREMD_DANN=null;
+function objektOffen(){return !!(V.e.length&&V.listeObjekt&&V.listeObjekt!==window.asbestkitObjekt())}
+function erstObjekt(dann){if(!objektOffen())return false;FREMD_DANN=dann;tab("vorort");zeigeFremd();
+  var K=document.getElementById("vofremd3");if(K.scrollIntoView)K.scrollIntoView({block:"center"});return true}
+function dannWeiter(d){if(!d||objektOffen())return;if(d.neu){neu(d.neu,d.vorlage);return}
+  if(d.name)document.getElementById("rname").value=d.name;document.getElementById(d.knopf).click()}
+window.asbestkitDannWeiter=function(){var d=null;try{d=JSON.parse(sessionStorage.getItem("asbestkit-dann"));sessionStorage.removeItem("asbestkit-dann")}catch(e){}dannWeiter(d)};
 /* „Gleiches Objekt“ ist der hervorgehobene Knopf (ändert nichts an den Einträgen). „Anderes Objekt“ legt die Liste ab und beginnt
    eine eigene (1.26.0; vorher wurden Einträge und Fotos gelöscht). */
 function fremdKnoepfe(){var da=listeZuNr(V.kopf.nr);
@@ -1392,14 +1414,16 @@ function fremdKnoepfe(){var da=listeZuNr(V.kopf.nr);
 function zeigeFremd(){
   zeigeProjekte();
   var F=document.getElementById("vofremd"),F2=document.getElementById("vofremd2"),jetzt=window.asbestkitObjekt();
-  if(V.e.length&&V.listeObjekt&&V.listeObjekt!==jetzt){
+  var F3=document.getElementById("vofremd3");
+  if(objektOffen()){
     var t="Die Einträge unten gehören zu <b>"+esc(V.listeObjekt)+"</b>. Oben steht jetzt <b>"+esc(jetzt||"(kein Objekt)")+"</b>.";
     /* nur neu aufbauen, wenn sich der Text ändert: Verlässt man das Objekt-Feld mit dem Tippen auf einen der Knöpfe, käme sonst
        erst „change“ → Kasten neu → der angetippte Knopf ist weg und das Tippen geht verloren */
     fremdSetze(F,t+fremdKnoepfe());F.hidden=false;
     fremdSetze(F2,FREMD_UNTEN?"<b>Noch nichts geteilt oder gespeichert.</b> Die Einträge gehören zu <b>"+esc(V.listeObjekt)+"</b>, oben steht jetzt <b>"+esc(jetzt||"(kein Objekt)")+"</b>. Bitte erst wählen, dann nochmal tippen:"+fremdKnoepfe():"");
     F2.hidden=!FREMD_UNTEN;
-  }else{FREMD_UNTEN=false;F2.hidden=true;fremdSetze(F2,"");
+    fremdSetze(F3,FREMD_DANN?"<b>Noch keine Probe angelegt.</b> Die Liste gehört zu <b>"+esc(V.listeObjekt)+"</b>, oben steht jetzt <b>"+esc(jetzt||"(kein Objekt)")+"</b>. Wohin gehört die neue Probe?"+fremdKnoepfe():"");F3.hidden=!FREMD_DANN;
+  }else{FREMD_DANN=null;F3.hidden=true;fremdSetze(F3,"");FREMD_UNTEN=false;F2.hidden=true;fremdSetze(F2,"");
     var da=V.e.length?null:listeZuNr(V.kopf.nr);   /* leere Liste, aber zu der eingetippten Nummer liegt schon eine da */
     F.hidden=!da;fremdSetze(F,da?"Zu <b>"+esc(nrVon(da.v))+"</b> gibt es hier schon eine Liste: "+esc(mengeText(da.v,da.c))+".<div class='leiste' style='margin-top:8px'><button type='button' class='btn' data-fo='da'>"+esc(nrVon(da.v))+" öffnen</button></div>":"")}
 }
@@ -1409,8 +1433,8 @@ function fremdMelden(){FREMD_UNTEN=true;zeigeFremd();var F2=document.getElementB
 function fremdKlick(e){
   var b=e.target.closest("button[data-fo]");if(!b)return;
   var alt=V.listeObjekt,jetzt=window.asbestkitObjekt();
-  if(b.dataset.fo==="neu"||b.dataset.fo==="da")window.asbestkitEigeneListe();
-  else{V.listeObjekt=jetzt;sichere();if(window.asbestkitChecklisteUmbenennen)window.asbestkitChecklisteUmbenennen(alt,jetzt);zeigeFremd()}
+  if(b.dataset.fo==="neu"||b.dataset.fo==="da")window.asbestkitEigeneListe(FREMD_DANN);
+  else{V.listeObjekt=jetzt;sichere();if(window.asbestkitChecklisteUmbenennen)window.asbestkitChecklisteUmbenennen(alt,jetzt);var dann=FREMD_DANN;zeigeFremd();dannWeiter(dann)}
 }
 /* Projekte (1.26.0) */
 function geparkt(){var l=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf(PKEY)!==0)continue;
@@ -1462,11 +1486,12 @@ function wechsle(ziel){
     schreib.forEach(function(w){if(w[2]==null)try{localStorage.removeItem(w[0])}catch(_){}});
     schreib.forEach(function(w){try{if(w[2]!=null&&localStorage.getItem(w[0])!==w[2])localStorage.setItem(w[0],w[2])}catch(_){}});
     wechselMeldung("Projekt wechseln ging nicht – ist der Speicher voll? Es ist nichts verloren, diese Liste bleibt offen. Bitte unten „Sichern (ZIP)“ antippen und Platz schaffen.");return}
-  WECHSELT=true;try{if(ziel.key)localStorage.removeItem(ziel.key);sessionStorage.removeItem("sw-y-asbest")}catch(e){}
+  WECHSELT=true;try{if(ziel.key)localStorage.removeItem(ziel.key);sessionStorage.removeItem("sw-y-asbest");if(ziel.dann)sessionStorage.setItem("asbestkit-dann",JSON.stringify(ziel.dann))}catch(e){}
   location.reload();
 }
 /* Oben steht ein anderes Objekt als zu den Einträgen (Häkchen) gehört: eigene Liste dafür, die bisherige bleibt unter ihrem Namen liegen */
-window.asbestkitEigeneListe=function(){var da=listeZuNr(V.kopf.nr);wechsle(da?{key:da.key}:{nr:String(V.kopf.nr||"").trim(),objekt:String(V.kopf.objekt||"").trim()})};
+window.asbestkitEigeneListe=function(dann){var da=listeZuNr(V.kopf.nr),z=da?{key:da.key}:{nr:String(V.kopf.nr||"").trim(),objekt:String(V.kopf.objekt||"").trim()};
+  if(dann)z.dann=dann.neu?{neu:dann.neu}:dann;wechsle(z)};   /* ohne vorlage: der Raum gehört zum alten Objekt */
 window.asbestkitListeGehoertZu=function(name){return !V.e.length||String(V.listeObjekt||"")===name};
 function zeigeProjekte(){
   var D=document.getElementById("voprojekte"),l=geparkt();
@@ -1504,6 +1529,7 @@ window.asbestkitWechsel={
 };
 document.getElementById("vofremd").addEventListener("click",fremdKlick);
 document.getElementById("vofremd2").addEventListener("click",fremdKlick);
+document.getElementById("vofremd3").addEventListener("click",fremdKlick);
 /* Protokollkopf */
 var PF=document.getElementById("voprotfelder");
 function chipsHtml(gruppe,key,opts,wahl,einzeln){
@@ -1872,22 +1898,27 @@ var MATRIX_KURZ={"Faserzementprodukte (z.B. Eternit)":"Faserzement","Promabest (
   "Fußbodenplatten (Flexplatten)":"Flexplatten","Rohrisolierungen (Diatomeen-Basis)":"Rohr, Diatomeen","Rohrisolierungen (Gips-Basis)":"Rohr, Gips",
   "Bituminöse Proben / Kleber":"Bitumen / Kleber","Putze / Spachtelmassen":"Putz / Spachtel"};
 var MATRIX_OFT=["Putze / Spachtelmassen","Bituminöse Proben / Kleber","Faserzementprodukte (z.B. Eternit)","Fußbodenplatten (Flexplatten)","Kitte","Estriche"],MX_OFFEN=0;   /* 1.20.0: Liste nur für die Einheit offen, deren „Andere Matrix wählen“ angetippt wurde */
+/* 1.30.0 (Dr. S 30.12.2026): Rohrdämmung ist kein Asbestzement-Rohr. Der Name sagt nicht, ob Diatomeen- oder Gips-Basis → beide anbieten (Liste statt Text). Gleich in LabelKit. */
 var MATRIX_REGELN=[
+  [/(?=.*(rohr.{0,20}(dämm|daemm|isolier|ummantel)|(dämm|daemm|isolier|ummantel).{0,20}rohr)).*(diatom|kieselgur)/i,"Rohrisolierungen (Diatomeen-Basis)"],
+  [/(?=.*(rohr.{0,20}(dämm|daemm|isolier|ummantel)|(dämm|daemm|isolier|ummantel).{0,20}rohr)).*gips(?!kart)/i,"Rohrisolierungen (Gips-Basis)"],
   [/putz|spachtel|gips/i,"Putze / Spachtelmassen"],[/fliesenkleber|dünnbett|duennbett|mauerkleber|porenbeton/i,"Putze / Spachtelmassen"],
   [/ausgleich/i,"Ausgleichsmassen"],[/estrich|steinholz|magnesit/i,"Estriche"],
   [/floor.?flex|flexplatt|vinylplatt|vinyl-asbest/i,"Fußbodenplatten (Flexplatten)"],[/cushion|cv-belag|\bcv\b/i,"Cushion-Vinyl (Bodenbelag)"],
   [/bitumen|schwarzkleber|kleber|dachpappe|abdichtung|asphalt/i,"Bituminöse Proben / Kleber"],[/kitt|fugendicht|dichtmass|fugenmass/i,"Kitte"],
   [/leichtbau|promabest|sokalit|brandschutzplatt/i,"Promabest (Leichtbauplatten)"],[/pappe/i,"Pappen"],[/schnur|kordel/i,"Schnüre"],[/dichtung|packung/i,"Dichtungen"],
+  [/rohr.{0,20}(dämm|daemm|isolier|ummantel)|(dämm|daemm|isolier|ummantel).{0,20}rohr/i,["Rohrisolierungen (Diatomeen-Basis)","Rohrisolierungen (Gips-Basis)"]],
   [/asbestzement|faserzement|eternit|wellplatt|schindel|fassadenplatt|fensterbank|fensterbänk|rohr|kanal|blumenk|dachrinn|fallrohr/i,"Faserzementprodukte (z.B. Eternit)"],
   [/farbe|anstrich|beschichtung/i,"Farben"]];
 function matrixKurz(m){return MATRIX_KURZ[m]||m}
-function matrixVorschlag(x){var t=String(x.name||"")+" "+String(x.raum||"");for(var i=0;i<MATRIX_REGELN.length;i++)if(MATRIX_REGELN[i][0].test(t))return MATRIX_REGELN[i][1];return ""}
+function matrixVorschlaege(x){var t=String(x.name||"")+" "+String(x.raum||"");for(var i=0;i<MATRIX_REGELN.length;i++)if(MATRIX_REGELN[i][0].test(t))return [].concat(MATRIX_REGELN[i][1]);return []}
+function matrixVorschlag(x){var l=matrixVorschlaege(x);return l.length===1?l[0]:""}   /* nur, wenn er eindeutig ist */
 /* 1.19.0 Bauteil und Matrix in einem Feld (Wunsch Dr. S 15.12.2026): Matrix-Chips wählen, Text „genauer“ freiwillig.
    „anderes“ = Material ohne passende Matrix → Text Pflicht, Matrix wählt LabelKit. Ohne Text geht der Kurzname als Bauteil an LabelKit (Etikett). */
 /* 1.20.0 (Wahl Dr. S 15.12.2026, Variante A): Vorschlag groß mit „✓ Übernehmen“, übrige Matrizes erst nach „Andere Matrix wählen“,
    nach der Wahl nur eine Zeile mit „ändern“. „passt nichts …“ (früher „anderes …“) blendet den Vorschlag nicht mehr aus. */
 function matrixChipsHtml(x){
-  var v=x.matrix||"",an=!!x.mxanders,vor=v?"":matrixVorschlag(x),offen=MX_OFFEN===x.id,h="<div class='mx-wahl' data-mxchips='1'>";
+  var v=x.matrix||"",an=!!x.mxanders,vor=v?"":matrixVorschlag(x),mehrere=v||vor?[]:matrixVorschlaege(x),offen=MX_OFFEN===x.id,h="<div class='mx-wahl' data-mxchips='1'>";
   var link=function(a,t){return "<button type='button' class='mx-link' "+a+">"+t+"</button>"};
   if(!offen&&(v||an)){
     h+="<div class='mx-gew' data-mxgew='1'><span class='mx-h' aria-hidden='true'>✓</span><span class='mx-t'><b>"+(v?esc(matrixKurz(v)):"Passt nichts")+"</b><small>"+(v?esc(v):"Matrix wählst du in LabelKit")+"</small></span>"
@@ -1901,8 +1932,13 @@ function matrixChipsHtml(x){
       +"<button type='button' class='vorschlag' data-umx='"+esc(vor)+"' title='"+esc(vor)+"' aria-label='"+esc(matrixKurz(vor))+" übernehmen (Vorschlag)'>✓ Übernehmen</button></div>";
     return h+link("data-mxmehr='1' aria-expanded='false'","Andere Matrix wählen ▾")+"</div>";
   }
+  if(!offen&&mehrere.length)
+    return h+"<div class='mx-vor' style='display:block'><span class='mx-t'><small>Rohrdämmung: Welche Basis?</small></span><div class='chips' role='group' aria-label='Matrix fürs Labor' style='margin-top:8px'>"
+      +mehrere.map(function(m){return "<button type='button' class='vorschlag' data-umx='"+esc(m)+"' title='"+esc(m)+"' aria-pressed='false'>"+esc(matrixKurz(m))+"</button>"}).join("")+"</div></div>"
+      +link("data-mxmehr='1' aria-expanded='false'","Andere Matrix wählen ▾")+"</div>";
   var l=offen?MATRIX_OFT.concat(MATRIX.filter(function(m){return MATRIX_OFT.indexOf(m)<0})):MATRIX_OFT.slice();
   if(v&&l.indexOf(v)<0)l.push(v);   /* unbekannter Wert (z. B. aus einer späteren Fassung) bleibt sichtbar */
+  if(mehrere.length)l=mehrere.concat(l.filter(function(m){return mehrere.indexOf(m)<0}));
   if(vor){l=l.filter(function(m){return m!==vor});l.unshift(vor)}
   h+="<div class='chips' role='group' aria-label='Matrix fürs Labor'>"+l.map(function(m){return "<button type='button' data-umx='"+esc(m)+"' title='"+esc(m)+"' aria-pressed='"+(m===v)+"'"+(m===vor?" class='vorschlag' aria-label='"+esc(matrixKurz(m))+" (Vorschlag)'":"")+">"+esc(matrixKurz(m))+(m===vor?"<small>Vorschlag</small>":"")+"</button>"}).join("")
     +(offen?"<button type='button' class='mx-nichts' data-mxanders='1' aria-pressed='"+an+"' title='Material passt zu keiner Matrix – Matrix wird in LabelKit gewählt'>passt nichts …</button>":"")+"</div>";
@@ -2248,7 +2284,7 @@ function datumFrisch(){
 }
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&!window.asbestkitAndereListe())datumFrisch()});
 function listeStart(){if(!V.e.length){V.listeObjekt=window.asbestkitObjekt();datumFrisch()}}
-function neu(typ,vorlage){lpAus();listeStart();V.n=(V.n||0)+1;var x={id:V.n,typ:typ,name:"",k:0};if(typ==="a"){x.p=null;if(vorlage)x.raum=vorlage.raum}else{x.vol="";x.t="";x.d="1,8"}
+function neu(typ,vorlage){if(erstObjekt({neu:typ,vorlage:vorlage}))return;lpAus();listeStart();V.n=(V.n||0)+1;var x={id:V.n,typ:typ,name:"",k:0};if(typ==="a"){x.p=null;if(vorlage)x.raum=vorlage.raum}else{x.vol="";x.t="";x.d="1,8"}
   V.e.push(x);ART=V.ansicht=typ;sichere();if(x.raum)ortMerken(x);zeige(x.id)}
 KA.addEventListener("click",function(e){var b=e.target.closest("button[data-art]");if(!b)return;ART=V.ansicht=b.dataset.art;sichere();zeige()});
 NE.addEventListener("click",function(e){var b=e.target.closest("button[data-neu]");if(!b)return;var w=b.dataset.neu;
@@ -2262,13 +2298,14 @@ document.getElementById("voschritte").addEventListener("click",function(e){var b
   if(ziel&&ziel.scrollIntoView)ziel.scrollIntoView({block:"start",behavior:"smooth"})});
 /* Übernahme aus der Checkliste: je Fundstelle eine Asbest-Einheit, vorhandene Namen nicht doppelt */
 window.asbestkitVorOrtUebernehmen=function(namen){
+  if(erstObjekt({knopf:"clvorort"}))return null;
   var da={},n=0;listeStart();V.e.forEach(function(x){da[x.name]=1});
   namen.forEach(function(nm){if(da[nm])return;V.n=(V.n||0)+1;V.e.push({id:V.n,typ:"a",name:nm,k:0,p:null});da[nm]=1;n++});
   if(n){ART=V.ansicht="a";sichere();zeige()}return n;
 };
 /* 1.10.0: Einheit aus dem Probenzahl-Rechner (Stufe und Zählerstand kommen mit) */
 window.asbestkitVorOrtEinheit=function(o){
-  if(!o||!STANDARD[o.p])return false;listeStart();V.n=(V.n||0)+1;
+  if(!o||!STANDARD[o.p]||erstObjekt({knopf:"rvorort",name:o.name}))return false;listeStart();V.n=(V.n||0)+1;
   V.e.push({id:V.n,typ:"a",name:String(o.name||""),k:Math.max(0,Math.floor(+o.k)||0),p:+o.p});nrNachziehen();ART=V.ansicht="a";sichere();zeige();return true;
 };
 function eingabe(e){
@@ -2807,6 +2844,7 @@ document.getElementById("clvorort").onclick=function(){
   if(fremd()){info("Erst Objekt klären (oben)");document.getElementById("clobjekt").scrollIntoView({block:"center"});return}
   if(!namen.length){info("Keine Fundstelle mit „Probe“");return}
   var neu=window.asbestkitVorOrtUebernehmen?window.asbestkitVorOrtUebernehmen(namen):0;
+  if(neu===null)return;
   info(neu?neu+" übernommen ✓":"Schon in „Vor Ort“");
 };
 zeige();
@@ -2818,7 +2856,7 @@ function tab(name){
     document.getElementById("tab-"+t).hidden=t!==name;
     var b=document.querySelector(".tabs [data-tab='"+t+"']");b.setAttribute("aria-selected",t===name);b.tabIndex=t===name?0:-1;
   });
-  if(name==="gb"){window.asbestkitGbPruefen();window.asbestkitGbHoehe()}
+  if(name==="gb"){window.asbestkitGbFrisch();window.asbestkitGbPruefen();window.asbestkitGbHoehe()}
   try{localStorage.setItem("asbestkit-tab",name)}catch(e){}
 }
 var TABS=["vorort","rechner","cl","gb","merkblatt","faelle"];   /* Reihenfolge wie die Reiter (Pfeiltasten) */
@@ -2977,6 +3015,7 @@ function vorortWechsel(app){
 </script>
 <!-- /VORORT-WECHSEL -->
 <script>
+asbestkitDannWeiter();
 vorortWechsel({ich:"asbest",kopf:document.querySelector(".band"),frageIn:document.getElementById("haupt"),nr:asbestkitWechsel.nr,hinweis:asbestkitWechsel.hinweis,oeffnen:asbestkitWechsel.oeffnen,laeuft:asbestkitWechsel.laeuft,gesichert:asbestkitWechsel.gesichert,ortDa:asbestkitWechsel.ortDa,liste:asbestkitWechsel.liste,standIn:asbestkitWechsel.standIn,stand:asbestkitWechsel.stand,zeigen:asbestkitWechsel.zeigen});
 </script>
 </body>
