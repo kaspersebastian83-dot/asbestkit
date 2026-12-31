@@ -21,7 +21,7 @@ const ZIEL = {projekt: '99.9005 Anderer Weg 5', e: [{id: 1, typ: 'a', name: 'alt
   });
   await new Promise(res => server.listen(0, '127.0.0.1', res));
   const url = `http://127.0.0.1:${server.address().port}/?ansicht=vorort`;
-  const browser = await playwright[name].launch();
+  const browser = require('./tempo.cjs')(await playwright[name].launch());
   const geraet = async v => {
     const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, deviceScaleFactor: 1});
     await ctx.addInitScript(v => {

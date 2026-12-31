@@ -17,7 +17,7 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     r.writeHead(200, {'content-type': p.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'}); r.end(fs.readFileSync(f));
   });
   await new Promise(res => server.listen(0, '127.0.0.1', res));
-  const browser = await playwright[name].launch();
+  const browser = require('./tempo.cjs')(await playwright[name].launch());
   try {
     const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, deviceScaleFactor: 1});
     await ctx.addInitScript(v => { if (!sessionStorage.getItem('start')) { sessionStorage.setItem('start', '1'); localStorage.setItem('asbestkit-vorort-v1', v); } }, JSON.stringify(V0));
@@ -42,12 +42,12 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     const kb = await blatt.locator('.ak-kamera').boundingBox(); assert.ok(kb.height >= 48, 'Kamera-Knopf groß genug');
     // aufnehmen
     await blatt.locator('input[data-foto="kamera"]').setInputFiles(await bild('image.jpg', '#8a8273'));
-    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto img[src^="blob:"]').length === 1);
+    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto .ak-fg img[src^="blob:"]').length === 1);
     assert.match(await blatt.locator('.ak-foto b').first().textContent(), /Foto 1/);
     let v = await V(); assert.deepEqual(v.e[0].fotos, [1]); assert.equal(v.fotoN, 1); assert.match(v.uid, /^ak-/);
     // zwei aus der Galerie
     await blatt.locator('input[data-foto="galerie"]').setInputFiles([await bild('a.jpg', '#a39b8f'), await bild('b.jpg', '#c9c2b5')]);
-    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto img[src^="blob:"]').length === 3);
+    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto .ak-fg img[src^="blob:"]').length === 3);
     assert.match(await blatt.locator('.tipp', {hasText: 'Foto-Nr.'}).first().textContent(), /Foto-Nr\. 1, 2, 3 von selbst/);
     assert.equal(await dbAnzahl(), 3);
     // groß zeigen, Esc schließt nur das Foto
@@ -71,13 +71,13 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     // Einheit 2: ein Foto
     await page.locator('.vz').nth(1).locator('.vz-auf').click();
     await blatt.locator('input[data-foto="kamera"]').setInputFiles(await bild('image.jpg', '#6d655b'));
-    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto img[src^="blob:"]').length === 1);
+    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto .ak-fg img[src^="blob:"]').length === 1);
     assert.deepEqual((await V()).e[1].fotos, [4]);
     await page.keyboard.press('Escape');
     // nach dem Neuladen sind die Fotos noch da
     await page.reload();
     await page.locator('.vz').first().locator('.vz-auf').click();
-    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto img[src^="blob:"]').length === 2);
+    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto .ak-fg img[src^="blob:"]').length === 2);
     await page.keyboard.press('Escape');
     assert.match(await page.locator('#volkinfo').textContent(), /3 Fotos gehen mit/);
     assert.match(await page.locator('#volkinfo').textContent(), /nur auf diesem Gerät/);
@@ -120,13 +120,13 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     const d = JSON.parse(g[0].text);
     assert.equal(d.fassung, 1); assert.deepEqual(Object.keys(d), ['format', 'fassung', 'id', 'erstellt', 'app', 'kopf', 'einheiten']); assert.equal(d.id, v.uid);
     assert.deepEqual(Object.keys(d.einheiten[0]), ['id', 'bauteil', 'raum', 'bindung', 'zustand', 'foto', 'analog', 'bemerkung', 'stufe', 'einzelproben', 'mischproben', 'entnommen', 'jeMischprobe']);
-    assert.equal(d.einheiten[0].foto, '1, 3'); assert.equal(d.einheiten[1].foto, '4'); assert.equal(d.app, 'AsbestKit 1.30.0');
+    assert.equal(d.einheiten[0].foto, '1, 3'); assert.equal(d.einheiten[1].foto, '4'); assert.equal(d.app, 'AsbestKit 1.31.0');
     await page.waitForFunction(() => document.querySelector('#voschritte [data-schritt="3"] .kr').textContent === '✓');
     assert.doesNotMatch(await page.locator('#volkinfo').textContent(), /nur auf diesem Gerät/);
     // Codex #15: Foto einer Einheit ohne Stufe geht nicht mit → Erinnerung nennt genau dieses Foto, „Nur Fotos teilen“ nimmt es mit
     await page.getByRole('button', {name: '+ Einheit', exact: true}).click();
     await blatt.locator('input[data-foto="kamera"]').setInputFiles(await bild('image.jpg', '#334455'));
-    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto img[src^="blob:"]').length === 1);
+    await page.waitForFunction(() => document.querySelectorAll('#voblatt .ak-foto .ak-fg img[src^="blob:"]').length === 1);
     await page.keyboard.press('Escape');
     assert.match(await page.locator('#volkinfo').textContent(), /1 Foto ist noch nicht geteilt und nur auf diesem Gerät/);
     await page.evaluate(() => { window.__geteilt = null; }); await page.locator('#vofotos').click(); await page.waitForFunction(() => window.__geteilt);
@@ -197,6 +197,8 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     // Codex #15: Fotos einer anderen Liste (anderer Tab) bleiben beim Leeren erhalten
     await page.evaluate(() => new Promise(ok => { const r = indexedDB.open('asbestkit-fotos', 1); r.onsuccess = () => { const t = r.result.transaction('fotos', 'readwrite'); t.objectStore('fotos').put({key: 'ak-anders#1', nr: 1, blob: new Blob(['x']), typ: 'image/jpeg'}); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
     await page.locator('#voleeren').click();
+    // 1.31.0: Solange „Rückgängig“ möglich ist, bleiben die Fotos liegen; die erste neue Eingabe beendet das
+    assert.equal(await dbAnzahl(), 4); await page.locator('#vonr').fill('99.9003'); assert.equal(await page.locator('#vogetan').isVisible(), false);
     await page.waitForTimeout(1200);
     assert.equal(await dbAnzahl(), 1, 'nur die Fotos dieser Liste gelöscht');
     await page.evaluate(() => new Promise(ok => { const r = indexedDB.open('asbestkit-fotos', 1); r.onsuccess = () => { const t = r.result.transaction('fotos', 'readwrite'); t.objectStore('fotos').delete('ak-anders#1'); t.oncomplete = () => { r.result.close(); ok(); }; }; }));

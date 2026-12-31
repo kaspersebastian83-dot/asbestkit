@@ -12,7 +12,7 @@ const name = process.argv[2] || 'chromium', GK = 'asbestkit-gb-v1';
     r.writeHead(200, {'content-type': p.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'}); r.end(fs.readFileSync(f));
   });
   await new Promise(res => server.listen(0, '127.0.0.1', res));
-  const browser = await playwright[name].launch(), errors = [];
+  const browser = require('./tempo.cjs')(await playwright[name].launch()), errors = [];
   try {
     const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 2, serviceWorkers: 'block'});
     await ctx.addInitScript(() => { window.__druck = 0; window.print = () => { window.__druck++; }; });

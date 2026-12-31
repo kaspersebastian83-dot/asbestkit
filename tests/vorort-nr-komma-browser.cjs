@@ -13,7 +13,7 @@ const name = process.argv[2] || 'chromium';
   });
   await new Promise(res => server.listen(0, '127.0.0.1', res));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await playwright[name].launch();
+  const browser = require('./tempo.cjs')(await playwright[name].launch());
   try {
     const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 1, serviceWorkers: 'block'});
     const alt = {projekt: '99,9004 Musterweg 4', listeObjekt: '99,9004 Musterweg 4', n: 1, uid: 'test-komma',
