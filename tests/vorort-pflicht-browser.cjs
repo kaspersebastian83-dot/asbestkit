@@ -13,7 +13,7 @@ const shots = process.env.SHOTS || '';
     r.writeHead(200, {'content-type': p.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'}); r.end(fs.readFileSync(f));
   });
   await new Promise(res => server.listen(0, '127.0.0.1', res));
-  const browser = await playwright[name].launch();
+  const browser = require('./tempo.cjs')(await playwright[name].launch());
   try {
     const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 1, colorScheme: 'light'});
     const page = await ctx.newPage(), errors = [];
@@ -89,7 +89,7 @@ const shots = process.env.SHOTS || '';
     assert.match(await page.locator('.vz').first().textContent(), /Einheit 1 · Putz \/ Spachtel/);
     const V = () => page.evaluate(() => JSON.parse(localStorage.getItem('asbestkit-vorort-v1')).e[0]);
     await blatt.locator('input[data-f="name"]').fill('Fliesenkleber Bad');
-    assert.match(await page.locator('.vz').first().textContent(), /Einheit 1 · Fliesenkleber Bad.*Putz \/ Spachtel/);
+    assert.match(await page.locator('.vz').first().textContent(), /Einheit 1 · Fliesenkleber Bad.*Putz\s\/ Spachtel/);
     // „passt nichts …“: Material ohne passende Matrix → Text Pflicht, keine Matrix an LabelKit
     await blatt.locator('input[data-f="name"]').fill('');
     await blatt.locator('[data-mxaendern]').click();

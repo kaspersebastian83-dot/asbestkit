@@ -56,7 +56,7 @@ header>.wrap{padding-bottom:0}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.30.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.31.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -84,7 +84,7 @@ header>.wrap{padding-bottom:0}
 .schritte button{display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:4px 4px;border-radius:10px;font:inherit;font-size:.92em;color:var(--mute);cursor:pointer;min-height:40px}
 .schritte .kr{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--card);color:var(--mute)}
 .schritte button[aria-current=step]{color:var(--ink);font-weight:700}
-.schritte button[aria-current=step] .kr{background:var(--blue);border-color:var(--blue);color:#fff}
+.schritte button[aria-current=step] .kr{background:var(--blue);border-color:var(--blue);color:var(--card)}
 .schritte button.fertig .kr{border-color:var(--okl);color:var(--okl)}
 .schritte .str{width:14px;height:2px;background:var(--line2);flex:none}
 @media (max-width:400px){.schritte{gap:1px}.schritte button{gap:5px;padding:4px 2px;font-size:.84em}.schritte .str{width:8px}#rgvss{font-size:.86em}}   /* 1.29.4: drei Schritte in einer Zeile */
@@ -101,10 +101,12 @@ header>.wrap{padding-bottom:0}
 .vz.s-y{border-left-color:var(--py)}.vz.s-r{border-left-color:var(--pr)}
 .vz-auf{background:none;border:0;font:inherit;color:var(--ink);text-align:left;padding:6px 8px;cursor:pointer;min-width:0;border-radius:8px;min-height:52px}
 .vz-auf b{font-size:1.02em}
-.vz-auf .z2{display:block;font-size:.86em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-auf .z2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:.86em;color:var(--mute);overflow:hidden}   /* 1.31.0: zwei Zeilen, sonst fehlte hinten das Material */
+.vz-auf .z2.ffehl{color:var(--badl);font-weight:600}
 .vz-auf .z2.warn{color:var(--gelbt);font-weight:600}.vz.s-r .vz-auf .z2.warn{color:var(--badl)}
 .vz-zahl{font-weight:700;min-width:2.8em;text-align:right;white-space:nowrap}
 .vz-zahl.fertig{color:var(--okl)}
+.vz-zahl.mehr,.vz-zahl.mehr .vz-mp,.ve .zaehler .stand.mehr,.ve .zaehler .stand.mehr small,.pf>span b.mehr{color:var(--gelbt)}
 .vz-plus{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--blue);background:var(--card);color:var(--blue);font-size:1.6em;line-height:1;cursor:pointer}
 .vz-plus:active{background:var(--blue2)}
 .vz-oeffnen{width:52px;height:52px;border-radius:50%;border:1.5px dashed var(--line2);background:none;color:var(--mute);font:inherit;font-size:.78em;font-weight:600;cursor:pointer}
@@ -173,6 +175,9 @@ html.blatt-offen,html.blatt-offen body{overflow:hidden}
 .ak-foto .ak-fx{position:absolute;right:0;top:0;min-width:44px;height:44px;border:0;background:none;padding:3px;display:flex;justify-content:flex-end;align-items:flex-start;cursor:pointer}
 .ak-foto .ak-fx span{background:rgba(255,255,255,.92);color:#17222c;border-radius:11px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;padding:0 5px;font-weight:600}
 .ak-foto .ak-fx.sicher span{background:var(--pr,#c0392b);color:#fff}
+.ak-laeuft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px dashed var(--line2);border-radius:10px;padding:5px 12px 5px 5px;font-size:.92em;font-weight:600}
+.ak-laeuft .ak-foto{opacity:.55}
+.ak-fehl{margin:8px 0 0}.ak-fehl button{display:block;margin-top:6px;min-height:44px}
 .ak-badge{display:inline-block;font-size:.72em;font-weight:600;color:var(--blue);background:var(--blue2);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
 #akgross{position:fixed;inset:0;z-index:60;background:rgba(10,14,18,.94);display:flex;flex-direction:column}
 #akgross[hidden]{display:none}
@@ -238,8 +243,8 @@ html.blatt-offen,html.blatt-offen body{overflow:hidden}
 .kv{margin:6px 0 4px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.95em;color:var(--ink)}
 .kv .zeile{display:flex;gap:6px;margin-top:8px}.kv .zeile input{flex:1;min-width:0}
 .kv ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.kv li{border:1px solid var(--line);border-radius:999px;padding:4px 4px 4px 10px;background:var(--card);display:flex;align-items:center;gap:4px}
-.kv li button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:1em;padding:2px 6px}
+.kv li{border:1px solid var(--line);border-radius:999px;padding:0 0 0 12px;background:var(--card);display:flex;align-items:center;gap:4px}
+.kv li button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:1em;padding:2px 6px;min-width:44px;min-height:44px}
 .linkbtn{border:0;background:none;color:var(--blue);cursor:pointer;padding:6px 0;font:inherit;font-size:.9em;text-decoration:underline}
 details.prot{margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:0 10px}
 details.prot>summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--blue)}
@@ -282,6 +287,15 @@ button.nrc{font:inherit;font-weight:700;min-height:44px;min-width:54px;padding:4
 #aknr .ein input{flex:1;min-width:0;font-size:1.4em;font-weight:700;min-height:52px;padding:6px 12px;border:1.5px solid var(--line2);border-radius:10px;background:var(--card);color:var(--ink)}
 #aknr .fb{margin:8px 0 0}
 @media (min-width:700px){#aknr{align-items:center}#aknr .in{border-radius:18px}}
+/* 1.31.0 „Rückgängig“ und „− 1 zurück“: Leiste über der Fußleiste bzw. über den Knöpfen der Karte (Platz setzt getanPlatz) */
+.vo-getan{position:fixed;left:12px;right:12px;bottom:80px;max-width:560px;margin:0 auto;z-index:50;display:flex;align-items:center;gap:10px;background:#17222c;color:#fff;border-radius:12px;padding:6px 6px 6px 16px;font-size:15.5px;font-weight:600;line-height:1.3;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.vo-getan[hidden]{display:none}
+.vo-getan.karte{max-width:436px;margin:0 0 0 auto}
+.vo-getan span{flex:1;min-width:0}
+.vo-getan button{min-height:46px;padding:0 14px;border:1.5px solid rgba(255,255,255,.55);border-radius:9px;background:none;color:#fff;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer}
+@media (prefers-color-scheme:dark){.vo-getan{background:#e6edf5;color:#17222c}.vo-getan button{color:#17222c;border-color:rgba(23,34,44,.55)}}
+html.getan-da #tab-vorort{padding-bottom:calc(152px + env(safe-area-inset-bottom))}
+html.getan-da .blatt-koerper{padding-bottom:88px}
 /* 1.23.0 Laborproben von Hand: Proben wählen und einer Laborprobe zuweisen (Variante A, Wahl Dr. S 16.12.2026) */
 .vo-lp{margin-top:14px}
 .lp-oben{margin:0 0 10px}.lp-oben:empty{display:none}
@@ -315,7 +329,7 @@ button.nrc{font:inherit;font-weight:700;min-height:44px;min-width:54px;padding:4
 .lp-karte small{display:block;color:var(--mute);font-size:.84em;margin-top:2px}
 .lp-karte .hin{color:var(--gelbt);font-size:.82em;margin-top:3px}
 .lp-karte.fehler{border-color:var(--pr)}.lp-karte.fehler .hin{color:var(--badl);font-weight:600}
-.lp-weg{border:0;background:none;color:var(--mute);font:inherit;font-size:.88em;font-weight:600;cursor:pointer;padding:6px 4px;min-height:36px}
+.lp-weg{border:0;background:none;color:var(--mute);font:inherit;font-size:.88em;font-weight:600;cursor:pointer;padding:6px 8px;min-height:44px;margin:-4px -6px -4px 0}
 .lp-leiste{max-width:900px;margin:0 auto}
 .lp-leiste .lp-reihe{display:flex;gap:8px;align-items:center}
 .lp-leiste .gew{font-weight:800;white-space:nowrap;font-size:.95em}
@@ -348,7 +362,7 @@ button.nrc{font:inherit;font-weight:700;min-height:44px;min-width:54px;padding:4
 #vouemeld.ok{color:var(--gruent,#1e7a3c)}#vouemeld.warn{color:var(--gelbt)}
 @media (max-width:520px){.wrap{padding:0 10px calc(40px + env(safe-area-inset-bottom))}#tab-vorort .card{padding:12px}}
 @media (max-width:380px){#tab-vorort .kopfz{grid-template-columns:1fr}}
-@media print{.vofuss,.blatt{display:none!important}}
+@media print{.vofuss,.blatt,.vo-getan{display:none!important}}
 </style>
 <section id="tab-vorort" role="tabpanel" aria-labelledby="tabbtn-vorort" hidden>
   <div class="card" style="margin-bottom:10px">
@@ -417,6 +431,7 @@ button.nrc{font:inherit;font-weight:700;min-height:44px;min-width:54px;padding:4
   <div class="blatt" id="voblatt" hidden>
     <div class="blatt-in" role="dialog" aria-modal="true" aria-labelledby="voblatt-t"></div>
   </div>
+  <div class="vo-getan" id="vogetan" role="status" hidden><span></span><button type="button"></button></div>
 </section>
 
 <!-- Checkliste -->
@@ -1299,7 +1314,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.30.0";
+var VERSION="1.31.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3).
@@ -1358,7 +1373,7 @@ function andereListe(){try{var a=lidVon(localStorage.getItem(VKEY));return !!a&&
 function neuLaden(){if(NIMMT_FOTO){setTimeout(neuLaden,200);return}location.reload()}
 window.asbestkitAndereListe=function(){if(WECHSELT)return true;if(!andereListe())return false;neuLaden();return true};
 /* false = Speicher voll, der Stand liegt nur im Arbeitsspeicher */
-function sichere(){if(WECHSELT)return true;try{
+function sichere(){if(WECHSELT)return true;if(GETAN&&GETAN.stand&&JSON.stringify(V)!==GETAN.stand)getanWeg();try{
   if(andereListe()){var p=JSON.parse(localStorage.getItem(PKEY+V.lid)||"null")||(V.e.length?{zeit:new Date().toISOString()}:null);
     if(p){p.v=V;localStorage.setItem(PKEY+V.lid,JSON.stringify(p))}neuLaden();return true}
   localStorage.setItem(VKEY,JSON.stringify(V));return true}catch(e){return false}}
@@ -1617,7 +1632,8 @@ PF.addEventListener("click",function(e){
   var kb=e.target.closest("button[data-kverw],button[data-kweg],button[data-kplus],button[data-kdatei]");
   if(kb){
     if(kb.dataset.kverw){KUERZEL_OFFEN=!KUERZEL_OFFEN;zeigeKopf();return}
-    if(kb.dataset.kweg!=null){var a=kuerzelListe();a.splice(+kb.dataset.kweg,1);kuerzelSichern(a);zeigeKopf();return}
+    if(kb.dataset.kweg!=null){var a=kuerzelListe(),ki=+kb.dataset.kweg,kp=a.splice(ki,1)[0];if(!kp)return;kuerzelSichern(a);zeigeKopf();
+      getanZeigen({text:"Kürzel "+kp.k+" entfernt",zurueck:function(){var l=kuerzelListe();if(!l.some(function(p){return p.k===kp.k}))l.splice(Math.min(ki,l.length),0,kp);kuerzelSichern(l);zeigeKopf()}});return}
     if(kb.dataset.kplus){var inp=document.getElementById("kneu"),w=String(inp&&inp.value||"").trim();if(!w)return;var a2=kuerzelListe();
       if(!a2.some(function(p){return p.k.toLowerCase()===w.toLowerCase()}))a2.push({k:w,name:""});kuerzelSichern(a2);zeigeKopf();var n=document.getElementById("kneu");if(n)n.focus();return}
     if(kb.dataset.kdatei){var f=document.createElement("input");f.type="file";f.accept=".json,application/json";
@@ -1829,7 +1845,7 @@ function zeigeLp(){
         +(o.n>LP_MAX?"<div class='hin'>Mehr als "+LP_MAX+" Einzelproben in einer Mischprobe – üblich sind höchstens "+LP_MAX+".</div>":"")+"</div>"});
     h+="<div class='lp-links'><button type='button' class='linkbtn' data-lpakt='alleweg'>Alle auflösen</button>"+(LP_AN?"":"<button type='button' class='linkbtn' data-lpakt='auf'>Ändern</button>")+"</div>";
   }
-  LPW.innerHTML=h;zeigeLpLeiste(lps);
+  LPW.innerHTML=h;zeigeLpLeiste(lps);getanPlatz();
 }
 function zeigeLpLeiste(lps){
   LPL.hidden=!LP_AN;FUI.hidden=LP_AN;   /* solange die Häkchen an sind, ersetzt die Leiste „An LabelKit“ – so bleibt sichtbar, was gerade läuft */
@@ -1850,13 +1866,23 @@ function lpTipp(id){var i=LP_SEL.indexOf(id);if(i>=0)LP_SEL.splice(i,1);else LP_
   var nb=L.querySelector("[data-lpe='"+id+"']");if(nb)nb.focus({preventScroll:true})}
 function lpKlick(e){
   var b=e.target.closest("button");if(!b||b.disabled)return;
-  if(b.dataset.lpweg){var o=lpListe()[+b.dataset.lpweg-1];if(o){var ix=lpIndex(o);if(ix>=0)V.lp.splice(ix,1);lpAufraeumen();sichere();zeige()}return}
+  if(b.dataset.lpweg){var o=lpListe()[+b.dataset.lpweg-1];if(o&&lpIndex(o)>=0)lpWeg([lpIndex(o)],"Laborprobe "+o.nr+" aufgelöst");return}
   var a=b.dataset.lpakt;if(!a)return;
   if(a==="auf"){LP_AN=true;if(BLATT!=null)schliesse();zeige();var O=document.getElementById("voverpack");if(e.currentTarget===LPW&&O&&O.scrollIntoView)O.scrollIntoView({block:"start"});return}
   if(a==="zu"){lpAus();zeige();return}
   if(a==="alleweg"){
-    if(b.dataset.sicher!=="1"){b.dataset.sicher="1";var t0=b.textContent;b.textContent="Wirklich alle auflösen?";setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.textContent=t0}},4000);return}
-    V.lp=[];LP_SEL=[];sichere();zeige();return}
+    if(b.dataset.sicher!=="1"){frage(b);var t0=b.textContent;b.textContent="Wirklich alle auflösen?";setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.textContent=t0}},4000);return}
+    if(zuFrueh(b))return;
+    LP_SEL=[];lpWeg(V.lp.map(function(l,i){return i}),"Alle Laborproben aufgelöst");return}
+}
+/* 1.31.0: auflösen mit „Rückgängig“; was inzwischen in einer anderen Laborprobe steckt, bleibt dort */
+function lpWeg(ixs,text){
+  getanWeg();var alt=ixs.map(function(i){return [i,V.lp[i].aus.slice()]});
+  V.lp=V.lp.filter(function(l,i){return ixs.indexOf(i)<0});lpAufraeumen();sichere();zeige();
+  getanZeigen({text:text,zurueck:function(){
+    if(!Array.isArray(V.lp))V.lp=[];
+    alt.forEach(function(a){var aus=a[1].filter(function(id){return finde(id)&&!V.lp.some(function(l){return l.aus.indexOf(id)>=0})});if(aus.length)V.lp.splice(Math.min(a[0],V.lp.length),0,{aus:aus})});
+    sichere();zeige()}});
 }
 LPW.addEventListener("click",lpKlick);LPO.addEventListener("click",lpKlick);
 LPL.addEventListener("click",function(e){
@@ -1991,29 +2017,51 @@ function fName(x,nr,typ){return (String(V.kopf.nr||"").trim().replace(/[^\w.\-]+
 function geteilt(nrs,uid){if(uid!==undefined&&V.uid!==uid)return;var g=Array.isArray(V.fotosGeteilt)?V.fotosGeteilt:[];nrs.forEach(function(n){if(g.indexOf(n)<0)g.push(n)});V.fotosGeteilt=g;sichere()}
 function ungeteilt(){var g=Array.isArray(V.fotosGeteilt)?V.fotosGeteilt:[],n=0;V.e.forEach(function(x){if(x.typ==="a")fotosVon(x).forEach(function(nr){if(g.indexOf(nr)<0)n++})});return n}
 function fotoText(x){var a=fotosVon(x).slice().sort(function(p,q){return p-q}).join(", "),m=String(x.foto||"").trim();return a&&m?a+"; "+m:a||m}
-function fotoMeldung(t){var s=document.getElementById("voblatt-st");if(s){s.className="vo-status s-r";s.textContent=t}}
+/* 1.31.0: FLAUF = Fotos, die gerade gespeichert werden ({x, urls}); FFEHL = je Einheit, wie viele nicht gespeichert wurden (bis zum nächsten gelungenen Foto oder „Verstanden“) */
+var FLAUF=[],FFEHL={};
+function fLauf(x){return FLAUF.filter(function(l){return l.x===x})}
+function fFehlText(n){return n+(n===1?" Foto":" Fotos")+" nicht gespeichert."}
 function fotosLaden(dann){if(!V.uid||!alleFotos()){if(dann)dann();return}ftx("readonly",function(s){return s.getAll(IDBKeyRange.bound(V.uid+"#",V.uid+"#\uffff"))}).then(function(l){(l||[]).forEach(function(o){if(o&&o.uid===V.uid&&o.blob)FBLOB[o.key]=o.blob});fotoBilder(document);if(dann)dann()},function(){if(dann)dann()})}
 function fotosDazu(x,files){
   files=[].slice.call(files||[]).filter(function(f){return f&&(!f.type||/^image\//.test(f.type))});if(!files.length)return;
   uidSicher();
-  var uid=V.uid,neu=[];NIMMT_FOTO++;   /* solange gespeichert wird, bleiben Projekt und App offen */
+  var uid=V.uid,neu=[],lauf={x:x,urls:files.map(function(f){return URL.createObjectURL(f)})};FLAUF.push(lauf);zeige();NIMMT_FOTO++;   /* solange gespeichert wird, bleiben Projekt und App offen */
+  function fertig(){var i=FLAUF.indexOf(lauf);if(i>=0)FLAUF.splice(i,1);setTimeout(function(){lauf.urls.forEach(function(u){URL.revokeObjectURL(u)})},2000)}
   /* Nummern in derselben Schreib-Transaktion vergeben (Codex #15): ist die Liste in zwei Tabs offen, sieht jeder die Nummern des anderen,
      add() statt put() überschreibt nie ein vorhandenes Foto */
   ftx("readwrite",function(s){var r=s.getAllKeys(IDBKeyRange.bound(uid+"#",uid+"#\uffff"));
     r.onsuccess=function(){var max=V.fotoN||0;(r.result||[]).forEach(function(k){var n=+String(k).slice(uid.length+1);if(n>max)max=n});
       files.forEach(function(f){max++;var o={key:uid+"#"+max,uid:uid,einheit:x.id,nr:max,typ:f.type||"image/jpeg",blob:f,zeit:new Date().toISOString()};neu.push(o);s.add(o)})}}).then(function(){
+    fertig();if(!Array.isArray(x.fotos))x.fotos=[];neu.forEach(function(o){x.fotos.push(o.nr)});   /* auch wenn die Einheit gerade gelöscht ist: „Rückgängig“ bringt das Foto mit */
     if(V.uid!==uid)return;   /* Liste inzwischen geleert */
-    neu.forEach(function(o){if(o.nr>(V.fotoN||0))V.fotoN=o.nr});
-    if(!Array.isArray(x.fotos))x.fotos=[];neu.forEach(function(o){x.fotos.push(o.nr);FBLOB[o.key]=o.blob});sichere();zeige();
+    neu.forEach(function(o){if(o.nr>(V.fotoN||0))V.fotoN=o.nr;FBLOB[o.key]=o.blob});delete FFEHL[x.id];
+    if(V.e.indexOf(x)<0){var ks=neu.map(function(o){return o.key});if(GETAN&&GETAN.x===x){GETAN.keys=GETAN.keys.concat(ks);wegMerken(ks)}else fotoLoeschen(ks)}
+    sichere();zeige();
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-  },function(){fotoMeldung("Foto konnte nicht gespeichert werden – ist der Speicher voll?")}).then(function(){NIMMT_FOTO--},function(){NIMMT_FOTO--});
+  },function(){fertig();if(V.uid!==uid||V.e.indexOf(x)<0)return;FFEHL[x.id]=(FFEHL[x.id]||0)+files.length;zeige()}).then(function(){NIMMT_FOTO--},function(){NIMMT_FOTO--});
 }
 function fotoLoeschen(keys){keys.forEach(function(k){if(FURL[k]){URL.revokeObjectURL(FURL[k]);delete FURL[k]}delete FBLOB[k]});
   if(keys.length)ftx("readwrite",function(s){keys.forEach(function(k){s.delete(k)})}).catch(function(){})}
 /* alle Fotos einer Liste löschen – nicht, wenn eine abgelegte Liste dieselbe Kennung hat (Übertragungstext im selben Browser eingefügt) */
 function fotosDerListeWeg(u){if(!u||geparkt().some(function(p){return p.v.uid===u}))return;ftx("readwrite",function(s){s.delete(IDBKeyRange.bound(u+"#",u+"#\uffff"))}).catch(function(){})}
-function fotoWeg(x,nr){x.fotos=fotosVon(x).filter(function(n){return n!==nr});fotoLoeschen([fKey(nr)]);sichere();zeige();
+function fotoWeg(x,nr){getanWeg();var i=fotosVon(x).indexOf(nr),k=fKey(nr);if(i<0)return;x.fotos=x.fotos.filter(function(n){return n!==nr});wegMerken([k]);sichere();zeige();
+  getanZeigen({text:"Foto "+nr+" gelöscht",keys:[k],ende:function(){wegRaeumen([k])},zurueck:function(){if(!Array.isArray(x.fotos))x.fotos=[];x.fotos.splice(Math.min(i,x.fotos.length),0,nr);wegVergessen([k]);sichere();zeige()}});
   var f=BI.querySelector(".ak-fx")||BI.querySelector("input[data-foto='kamera']");if(f)f.focus({preventScroll:true})}   /* Fokus nicht verlieren (Esc, Tab) */
+/* 1.31.0 „Rückgängig“: Das Bild selbst bleibt in der IndexedDB, bis „Rückgängig“ vorbei ist. V.weg = [[Schlüssel, gelöscht um], …] (Schlüssel „<uid>#<Nr>“, ganze Liste
+   „<uid>#*“): Geht die App vorher zu, räumt der nächste Start auf. Frisch Gelöschtes räumt nur der Tab weg, der es gelöscht hat (in einem zweiten kann „Rückgängig“
+   noch offen sein), und nie, was in einer Liste steht. Wie in FotoKit Vor Ort 1.11.0. */
+var WEG_FRIST=10*60e3;
+function wegMerken(ks){if(ks.length)V.weg=(V.weg||[]).concat(ks.map(function(k){return [k,Date.now()]}))}
+function wegVergessen(ks){if(!V.weg)return;V.weg=V.weg.filter(function(w){return ks.indexOf(w[0])<0});if(!V.weg.length)delete V.weg}
+function wegRaeumen(jetzt){
+  var vor=Date.now()-WEG_FRIST,offen=GETAN&&GETAN.keys||[],l=(V.weg||[]).filter(function(w){return w[1]<vor&&offen.indexOf(w[0])<0}).map(function(w){return w[0]}).concat(jetzt||[]);
+  if(!l.length)return;
+  var da=[V].concat(geparkt().map(function(p){return p.v}));
+  l.forEach(function(k){var t=k.lastIndexOf("#"),u=k.slice(0,t),n=k.slice(t+1);
+    if(n==="*"){if(u!==V.uid)fotosDerListeWeg(u)}
+    else if(!da.some(function(v){return v.uid===u&&v.e.some(function(x){return fotosVon(x).indexOf(+n)>=0})}))fotoLoeschen([k])});
+  if(V.weg){wegVergessen(l);sichere()}
+}
 function fotoBilder(root){(root||document).querySelectorAll("img[data-fkey]").forEach(function(img){var k=img.dataset.fkey;
   if(!FURL[k]&&FBLOB[k])FURL[k]=URL.createObjectURL(FBLOB[k]);
   if(FURL[k]){if(img.getAttribute("src")!==FURL[k])img.src=FURL[k];return}
@@ -2033,15 +2081,17 @@ function zeileHtml(x){
   if(LP_AN&&x.typ==="a")return zeileWahlHtml(x,lpo);
   var s=soll(x),st=stand(x),k=x.k||0,t=titel(x),nm=bauteilVon(x),z2;
   if(st.s!=="g")z2="<span class='z2 warn'>"+esc(st.text)+"</span>";
-  else if(x.typ==="a")z2="<span class='z2'>"+(lpo?"<span class='lp-tag' aria-label='Laborprobe "+lpo.nr+"'>LP "+lpo.nr+"</span> ":"")+esc([String(x.raum||"").trim(),x.p+" %",(x.bindung||"").replace(" gebunden",""),(x.zustand||[]).join(", "),x.matrix&&nameVon(x)?matrixKurz(x.matrix):""].filter(Boolean).join(" · "))+(lpo?"":s.mp>1?" → "+s.mp+" Laborproben":"")+"</span>";
+  else if(x.typ==="a")z2="<span class='z2'>"+(lpo?"<span class='lp-tag' aria-label='Laborprobe "+lpo.nr+"'>LP "+lpo.nr+"</span> ":"")+esc([String(x.raum||"").trim(),x.p+" %",(x.bindung||"").replace(" gebunden",""),(x.zustand||[]).join(", "),x.matrix&&nameVon(x)?matrixKurz(x.matrix):""].filter(Boolean).join(" · ").replace(/ \//g,"\u00a0/"))+(lpo?"":s.mp>1?" → "+s.mp+" Laborproben":"")+"</span>";
   else z2="<span class='z2'>"+esc(fmt(pnZahl(x.vol)))+" m³ → "+s.n+" Einzel-, "+s.mp+" Mischproben</span>";
   if(x.typ==="a"&&nrAn())z2=nrChips(x)+z2;   /* 1.29.0 */
+  if(FFEHL[x.id])z2+="<span class='z2 ffehl' role='alert'>"+fFehlText(FFEHL[x.id])+" Speicher voll?</span>";
   var h="<div class='vz ve s-"+st.s+"' data-id='"+x.id+"'>";
-  h+="<button type='button' class='vz-auf' data-akt='auf' aria-label='"+esc(t+(nm?", "+nm:"")+" bearbeiten")+"'><b>"+t+"</b>"+(fotosVon(x).length?"<span class='ak-badge' aria-label='"+fotosVon(x).length+" Foto"+(fotosVon(x).length>1?"s":"")+"'>📷 "+fotosVon(x).length+"</span>":"")+(nm?" · "+esc(nm):"")+z2+"</button>";
-  if(s){var f=k>=s.n;
+  h+="<button type='button' class='vz-auf' data-akt='auf' aria-label='"+esc(t+(nm?", "+nm:"")+" bearbeiten")+"'><b>"+t+"</b>"+(fotosVon(x).length?"<span class='ak-badge' aria-label='"+fotosVon(x).length+" Foto"+(fotosVon(x).length>1?"s":"")+"'>📷 "+fotosVon(x).length+"</span>":"")+(fLauf(x).length?"<span class='ak-badge'>Foto wird gespeichert …</span>":"")+(nm?" · "+esc(nm):"")+z2+"</button>";
+  if(s){var f=k>=s.n,zv=Math.max(0,k-s.n);   /* 1.31.0: zv = mehr gezählt als geplant (bleibt erlaubt), dann gelb statt grün */
     /* 1.28.2: ab 4 Mischproben nur die Zahl der vollen, sonst schob die lange Reihe den Namen weg */
     var bt=beutel(x,s),bz=bt.g.length>3?"<small class='vz-mp'>"+bt.g.filter(function(gi,i){return bt.km[i]>=gi}).length+"/"+bt.g.length+" MP voll</small>":bt.g.length>1?"<small class='vz-mp'>"+bt.g.map(function(gi,i){return (bt.km[i]>=gi?"✓":bt.km[i]+"/"+gi)}).join(" · ")+"</small>":"";
-    h+="<span class='vz-zahl"+(f?" fertig":"")+"' aria-label='"+k+" von "+s.n+" entnommen"+(bt.g.length>1?", "+bt.g.map(function(gi,i){return "Mischprobe "+(i+1)+" "+bt.km[i]+" von "+gi}).join(", "):"")+"'>"+(f?"✓ ":"")+k+"/"+s.n+bz+"</span>";
+    if(zv)bz="<small class='vz-mp'>"+zv+" mehr</small>";
+    h+="<span class='vz-zahl"+(zv?" mehr":f?" fertig":"")+"' aria-label='"+k+" von "+s.n+" entnommen"+(zv?", "+zv+" mehr als geplant":"")+(bt.g.length>1?", "+bt.g.map(function(gi,i){return "Mischprobe "+(i+1)+" "+bt.km[i]+" von "+gi}).join(", "):"")+"'>"+(f&&!zv?"✓ ":"")+k+"/"+s.n+bz+"</span>";
     h+="<button type='button' class='vz-plus' data-akt='plus' aria-label='"+esc(t)+": eine Probe mehr entnommen'>+</button>";
   }else h+="<span></span><button type='button' class='vz-oeffnen' data-akt='auf' tabindex='-1' aria-hidden='true'>"+(x.typ==="a"?"Stufe?":"m³?")+"</button>";
   return h+"</div>";
@@ -2060,14 +2110,14 @@ function nrZeigen(){
   var h="",x=NR&&NR.id!=null?finde(NR.id):null,e=x&&nrListe(x).filter(function(a){return a.n===NR.n})[0];
   if(NR&&(NR.art==="nimm"||NR.art==="andere")&&!e||NR&&NR.art==="weg"&&!x)NR=null;
   if(!NR){NB.hidden=true;return}
-  var kopf=function(t){return "<div class='kopf'><h3 id='aknr-t'>"+t+"</h3><button type='button' data-nrakt='zu' aria-label='Schließen'>✕</button></div>"},
+  var seit=NR.sicher?" data-sicher='1' data-seit='"+NR.seit+"'":"",kopf=function(t){return "<div class='kopf'><h3 id='aknr-t'>"+t+"</h3><button type='button' data-nrakt='zu' aria-label='Schließen'>✕</button></div>"},
       wo=x?[bauteilVon(x)||titel(x),String(x.raum||"").trim()].filter(Boolean).join(", "):"",
       feld=function(l){return "<label class='ein'><b aria-hidden='true'>A</b><input type='text' inputmode='numeric' maxlength='3' autocomplete='off' enterkeyhint='done' aria-label='"+l+"' value='"+esc(NR.wert)+"'></label>"
         +(NR.fehler?"<div class='fb warn' role='alert'>"+esc(NR.fehler)+"</div>":"")};
   if(NR.art==="nimm"){
     h=kopf(e.ok?"Aufkleber klebt ✓":"Nimm Aufkleber")+"<div class='gross'>A"+e.n+"</div><p class='wo'>"+esc(titel(x)+(wo&&wo!==titel(x)?" · "+wo:""))+"</p>"
       +"<button type='button' class='btn haupt' data-nrakt='"+(e.ok?"zu":"klebt")+"'>"+(e.ok?"Fertig":"✓ Klebt auf dem Beutel")+"</button>"
-      +"<div class='zwei'><button type='button' class='btn ghost' data-nrakt='andere'>Andere Nummer</button><button type='button' class='btn ghost' data-nrakt='keine'>"
+      +"<div class='zwei'><button type='button' class='btn ghost' data-nrakt='andere'>Andere Nummer</button><button type='button' class='btn ghost' data-nrakt='keine'"+seit+">"
       +(NR.sicher?"Wirklich verwerfen?":e.ok?"Probe verwerfen":"Doch keine Probe")+"</button></div>"
       +(NR.sicher?"<div class='fb warn' role='alert'>A"+e.n+" wird danach nicht neu vergeben. Zum Verwerfen nochmal tippen.</div>":"");
   }else if(NR.art==="andere")
@@ -2084,7 +2134,7 @@ function nrZeigen(){
       +feld(an?"Nächste Nummer":"Erste Nummer")
       +(!an&&da?"<p class='tipp'>"+(da===1?"Die schon gezählte Probe bekommt":"Die "+da+" schon gezählten Proben bekommen")+" auch eine Nummer. Den Aufkleber danach bitte nachholen.</p>":"")
       +"<button type='button' class='btn haupt' data-nrakt='einok'>"+(an?"Übernehmen":"Einschalten")+"</button>"
-      +(an?"<button type='button' class='btn ghost' data-nrakt='aus'>"+(NR.sicher?"Wirklich ausschalten? Nochmal tippen":"Ohne Aufkleber weiter …")+"</button>"+(NR.sicher?"<div class='fb warn' role='alert'>Die Nummern dieser Liste werden gelöscht, LabelKit vergibt neue. Aufkleber auf den Beuteln passen dann nicht mehr.</div>":""):"");
+      +(an?"<button type='button' class='btn ghost' data-nrakt='aus'"+seit+">"+(NR.sicher?"Wirklich ausschalten? Nochmal tippen":"Ohne Aufkleber weiter …")+"</button>"+(NR.sicher?"<div class='fb warn' role='alert'>Die Nummern dieser Liste werden gelöscht, LabelKit vergibt neue. Aufkleber auf den Beuteln passen dann nicht mehr.</div>":""):"");
   }
   NB.firstChild.innerHTML=h;NB.hidden=false;
   var f=NB.querySelector("input")||NB.querySelector(NR.sicher?"[data-nrakt=keine],[data-nrakt=aus]":".btn.haupt")||NB.querySelector("button");if(f){f.focus({preventScroll:true});if(f.select)f.select()}
@@ -2100,12 +2150,12 @@ function nrFertig(){sichere();zeige();nrZu()}
 function nrKlick(ev){
   if(ev.target===NB){nrZu();return}
   var b=ev.target.closest("button");if(!b||!NR)return;var a=b.dataset.nrakt,x=NR.id!=null?finde(NR.id):null,e=x&&nrListe(x).filter(function(q){return q.n===NR.n})[0],n;
-  if(b.dataset.nrwahl){NR={art:"nimm",id:NR.id,n:+b.dataset.nrwahl,sicher:true,_zurueck:NR._zurueck};nrZeigen();return}
+  if(b.dataset.nrwahl){NR={art:"nimm",id:NR.id,n:+b.dataset.nrwahl,sicher:true,seit:performance.now(),_zurueck:NR._zurueck};nrZeigen();return}
   if(a==="zu"){nrZu();return}
   if(a==="zurueck"){NR.art="nimm";NR.fehler="";nrZeigen();return}
   if(a==="klebt"&&e){e.ok=true;nrFertig();return}
   if(a==="andere"&&e){NR.art="andere";NR.wert="";NR.fehler="";NR.sicher=false;nrZeigen();return}
-  if(a==="keine"&&e){if((e.ok||(V.etik.raus||[]).indexOf(e.n)>=0)&&!NR.sicher){NR.sicher=true;nrZeigen();return}nrVerwerfen(x,e.n);nrFertig();return}
+  if(a==="keine"&&e){if((e.ok||(V.etik.raus||[]).indexOf(e.n)>=0)&&!NR.sicher){NR.sicher=true;NR.seit=performance.now();nrZeigen();return}if(NR.sicher&&zuFrueh(b))return;nrVerwerfen(x,e.n);nrFertig();return}
   var ein=NB.querySelector("input"),t=ein?ein.value.replace(/^\s*a/i,"").trim():"";n=/^\d+$/.test(t)?+t:0;
   if(a==="andereok"&&e){NR.wert=t;var f=nrFehler(n,e);if(f){NR.fehler=f;nrZeigen();return}
     /* War es die zuletzt vergebene, geht es hinter dem genommenen Aufkleber weiter; der übersprungene lässt sich von Hand noch eintippen */
@@ -2113,7 +2163,7 @@ function nrKlick(ev){
     e.ok=true;nrFertig();return}
   if(a==="einok"){NR.wert=t;var g=nrFehler(n);if(g){NR.fehler=g;nrZeigen();return}
     if(!V.etik)V.etik={};V.etik.an=true;V.etik.next=n;nrNachziehen();nrFertig();return}
-  if(a==="aus"){if(!NR.sicher){NR.sicher=true;NR.wert=t;nrZeigen();return}
+  if(a==="aus"){if(!NR.sicher){NR.sicher=true;NR.seit=performance.now();NR.wert=t;nrZeigen();return}if(zuFrueh(b))return;
     V.e.forEach(function(y){if(nrListe(y).length)nrAlleFrei(y)});V.etik.an=false;nrFertig()}
 }
 NB.addEventListener("click",nrKlick);
@@ -2133,11 +2183,13 @@ function blattHtml(x){
   h+="<div class='blatt-koerper ve' data-id='"+x.id+"'>";
   h+="<span class='vo-status s-"+st.s+"' id='voblatt-st'>"+(st.s==="g"?"✓ Vollständig":st.s==="y"?"Fast fertig – "+esc(st.text):esc(st.text))+"</span>";
   if(x.typ==="a"){
-    var fl0=fotosVon(x);
+    var fl0=fotosVon(x),lf0=fLauf(x).reduce(function(a,l){return a.concat(l.urls)},[]);
     h+="<div class='ak-fotobox'><div class='ak-fototitel'>Fotos dieser Einheit</div>"
       +"<label class='ak-kamera'><input type='file' class='ak-datei' accept='image/*' capture='environment' data-foto='kamera'>📷 Foto aufnehmen</label>"
       +(fl0.length?"<div class='ak-fotos'>"+fl0.map(function(nr){return "<div class='ak-foto'><button type='button' class='ak-fg' data-fgross='"+nr+"' aria-label='Foto "+nr+" groß zeigen'><img data-fkey='"+esc(fKey(nr))+"' alt=''></button><b>Foto "+nr+"</b>"
         +"<button type='button' class='ak-fx' data-fweg='"+nr+"' aria-label='Foto "+nr+" löschen'><span>✕</span></button></div>"}).join("")+"</div>":"")
+      +(lf0.length?"<div class='ak-fotos ak-laeuft' role='status'>"+lf0.map(function(u){return "<div class='ak-foto'><img src='"+u+"' alt=''></div>"}).join("")+"<span>"+(lf0.length===1?"Foto wird":lf0.length+" Fotos werden")+" gespeichert …</span></div>":"")
+      +(FFEHL[x.id]?"<div class='fb warn ak-fehl' role='alert'><b>"+fFehlText(FFEHL[x.id])+"</b> Ist der Speicher voll? Bitte Platz schaffen und neu aufnehmen.<button type='button' class='btn ghost' data-fok='1'>Verstanden</button></div>":"")
       +"<label class='ak-galerie'><input type='file' class='ak-datei' accept='image/*' multiple data-foto='galerie'>oder aus der Galerie wählen</label>"
       +"<div class='tipp'>"+(fl0.length?"Im Protokoll steht die Foto-Nr. "+fl0.join(", ")+" von selbst. ":"z. B. Übersicht und Entnahmestelle. ")+"Fotos bleiben nur auf diesem Gerät, bis sie mit „An LabelKit →“ geteilt werden.</div></div>";
     var rt=raumTeile(x.raum),vf=ortVonFotos(),andere=raeumeDerListe(x);if(vf)andere=[vf].concat(andere.filter(function(r){return r!==vf}));
@@ -2164,11 +2216,11 @@ function blattHtml(x){
     }
     h+="</div>";
   }
-  if(s){var k=x.k||0,f=k>=s.n,bt=beutel(x,s);
+  if(s){var k=x.k||0,f=k>=s.n,bt=beutel(x,s),zv=Math.max(0,k-s.n),fk=zv?"mehr":f?"ok":"",vt=(f&&!zv?"✓ ":"")+k+" von "+s.n+(zv?" · "+zv+" mehr":"");
     if(x.typ==="a")h+="<div class='vo-verpack' role='note'><span><b>Jede Einzelprobe einzeln verpacken.</b> Gemischt wird im Labor, so kann es bei positivem Befund die Einzelproben nachuntersuchen.</span></div>";
-    if(bt.g.length===1)h+="<div class='pf'><span>Entnommen</span><div class='zaehler'><button type='button' data-akt='minus' aria-label='Eine Probe weniger'>−</button><span class='stand"+(f?" fertig":"")+"' aria-live='polite'>"+(f?"✓ ":"")+k+" von "+s.n+"<small>Einzelproben in Mischprobe 1</small></span><button type='button' data-akt='plus' aria-label='Eine Probe mehr'>+</button></div></div>";
+    if(bt.g.length===1)h+="<div class='pf'><span>Entnommen</span><div class='zaehler'><button type='button' data-akt='minus' aria-label='Eine Probe weniger'>−</button><span class='stand"+(zv?" mehr":f?" fertig":"")+"' aria-live='polite'>"+vt+"<small>Einzelproben in Mischprobe 1</small></span><button type='button' data-akt='plus' aria-label='Eine Probe mehr'>+</button></div></div>";
     else{
-      h+="<div class='pf'><span>Entnommen je Mischprobe <b class='"+(f?"ok":"")+"' style='letter-spacing:0;text-transform:none'>"+(f?"✓ ":"")+k+" von "+s.n+"</b></span><div class='beutel'>";
+      h+="<div class='pf'><span>Entnommen je Mischprobe <b class='"+fk+"' style='letter-spacing:0;text-transform:none'>"+vt+"</b></span><div class='beutel'>";
       bt.g.forEach(function(gi,i){var v=bt.km[i],fb=v>=gi;
         h+="<div class='zaehler zb"+(fb?" voll":"")+"'><button type='button' data-akt='minus' data-mp='"+i+"' aria-label='Mischprobe "+(i+1)+": eine Probe weniger'>−</button><span class='stand"+(fb?" fertig":"")+"' aria-live='polite'><small>Mischprobe "+(i+1)+"</small>"+(fb?"✓ ":"")+v+" von "+gi+"</span><button type='button' data-akt='plus' data-mp='"+i+"' aria-label='Mischprobe "+(i+1)+": eine Probe mehr'>+</button></div>"});
       h+="</div><span class='tipp'>"+(x.typ==="a"?"Die Einzelproben einer Mischprobe gemeinsam kennzeichnen (z. B. Sammelbeutel).":"Nur Einzelproben dieses Haufwerks je Mischprobe.")+" „+“ in der Liste zählt bei der nächsten offenen Mischprobe.</span></div>";
@@ -2198,12 +2250,12 @@ function fokusSchluessel(el){
 }
 function zeigeBlatt(){
   var x=BLATT!=null?finde(BLATT):null;
-  if(!x){if(!BL.hidden){BL.hidden=true;document.documentElement.classList.remove("blatt-offen")}BLATT=null;return}
+  if(!x){if(!BL.hidden){BL.hidden=true;document.documentElement.classList.remove("blatt-offen")}BLATT=null;getanPlatz();return}
   var kb=BI.querySelector(".blatt-koerper"),top=kb&&+kb.dataset.id===x.id?kb.scrollTop:0,fk=fokusSchluessel(document.activeElement);
   BI.innerHTML=blattHtml(x);fotoBilder(BI);
   var kn=BI.querySelector(".blatt-koerper");if(kn)kn.scrollTop=top;
   if(fk){var e=BI.querySelector(fk);if(e)e.focus({preventScroll:true})}
-  BL.hidden=false;document.documentElement.classList.add("blatt-offen");
+  BL.hidden=false;document.documentElement.classList.add("blatt-offen");getanPlatz();
 }
 function blattKopf(){   /* beim Tippen: nur Titelzeile, Status und Liste, Karte selbst nicht neu zeichnen (Tastatur bleibt) */
   var x=finde(BLATT);if(!x)return;var st=stand(x),liste=vonArt(x.typ),u=document.getElementById("voblatt-u"),s=document.getElementById("voblatt-st");
@@ -2271,6 +2323,7 @@ function zeige(fokusId){
   var of=V.e.filter(function(x){return stand(x).s!=="g"}).length;OF.hidden=!of;OF.textContent=of+" offen →";
   zeigeFremd();lkInfo();schritte();zeigeLp();zeigeEtik();
   if(BLATT!=null)zeigeBlatt();
+  getanPlatz();
   if(fokusId)oeffne(fokusId);
 }
 function eintrag(el){var v=el.closest(".ve");return v?finde(+v.dataset.id):null}
@@ -2329,9 +2382,10 @@ function klick(e){
   if(a==="auf"){oeffne(x.id);return}
   if(b.dataset.fgross){fotoGross(x,+b.dataset.fgross,b);return}
   if(b.dataset.fweg){var fn=+b.dataset.fweg,sp=b.querySelector("span");
-    if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.classList.add("sicher");sp.textContent="Löschen?";b.setAttribute("aria-label","Foto "+fn+" wirklich löschen? Nochmal tippen");
+    if(b.dataset.sicher!=="1"){frage(b);b.classList.add("sicher");sp.textContent="Löschen?";b.setAttribute("aria-label","Foto "+fn+" wirklich löschen? Nochmal tippen");
       setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.classList.remove("sicher");sp.textContent="✕";b.setAttribute("aria-label","Foto "+fn+" löschen")}},4000);return}
-    fotoWeg(x,fn);return}
+    if(zuFrueh(b))return;fotoWeg(x,fn);return}
+  if(b.dataset.fok){delete FFEHL[x.id];zeige();return}
   if(b.dataset.rmehr){RAUM_ALLE=true;zeigeBlatt();var r1=BI.querySelector("[data-urm][data-w='"+RAUM.filter(function(r){return RAUM_KURZ.indexOf(r)<0})[0]+"']");if(r1)r1.focus({preventScroll:true});return}
   if(b.dataset.umx){x.matrix=x.matrix===b.dataset.umx?"":b.dataset.umx;if(x.matrix){delete x.mxanders;MX_OFFEN=0}sichere();zeige();return}
   if(b.dataset.mxaendern){MX_OFFEN=x.id;zeigeBlatt();var c1=BI.querySelector("[data-mxchips] button");if(c1)c1.focus({preventScroll:true});return}
@@ -2354,15 +2408,55 @@ function klick(e){
   if(b.dataset.nr){nrOeffne({art:"nimm",id:x.id,n:+b.dataset.nr});return}
   var mpi=b.dataset.mp!=null?+b.dataset.mp:null,mitNr=x.typ==="a"&&nrAn();
   if(a==="plus"){var bi=zaehle(x,1,mpi);if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}
-    if(mitNr){var ne=nrNeu(x,bi);nrOeffne({art:"nimm",id:x.id,n:ne.n});var zk=NR._zurueck;sichere();zeige();if(NR)NR._zurueck=zk;return}}
+    if(mitNr){var ne=nrNeu(x,bi);nrOeffne({art:"nimm",id:x.id,n:ne.n});var zk=NR._zurueck;sichere();zeige();if(NR)NR._zurueck=zk;return}
+    if(e.currentTarget===L){sichere();zeige();mehrLeiste(x,bi);return}}
   else if(a==="minus"&&mitNr){if(nrSortiert(x).some(function(o){return mpi==null||o.mp===mpi}))nrOeffne({art:"weg",id:x.id,mp:mpi});return}
   else if(a==="minus"){zaehle(x,-1,mpi)}
   else if(a==="vol"){var m=pnZahl(x.t),d=pnZahl(x.d);if(m>0&&d>0)x.vol=String(Math.ceil(m/d*10-1e-9)/10).replace(".",",");else return}   /* aufrunden: knapp über einer Stufengrenze nie zu wenig Proben */
   else if(a==="weg"){
-    if(b.dataset.sicher!=="1"){b.dataset.sicher="1";b.textContent="Wirklich entfernen? Nochmal tippen";setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.textContent=titel(x)+" entfernen"}},4000);return}
-    fotoLoeschen(fotosVon(x).map(fKey));if(V.etik&&nrListe(x).length)nrAlleFrei(x);V.e=V.e.filter(function(y){return y!==x});sichere();schliesse();return;
+    if(b.dataset.sicher!=="1"){frage(b);b.textContent="Wirklich entfernen? Nochmal tippen";setTimeout(function(){if(b.isConnected){b.dataset.sicher="";b.textContent=titel(x)+" entfernen"}},4000);return}
+    if(!zuFrueh(b))eintragWeg(x);return;
   }else return;
   sichere();zeige();
+}
+/* 1.31.0: Einheit bzw. Haufwerk samt Fotos entfernen, 20 Sekunden lang zurückholbar */
+function eintragWeg(x){
+  getanWeg();var i=V.e.indexOf(x),t=titel(x),ks=fotosVon(x).map(fKey),lo=V.listeObjekt,lp=null;
+  (Array.isArray(V.lp)?V.lp:[]).forEach(function(l){if(l&&Array.isArray(l.aus)&&l.aus.indexOf(x.id)>=0)lp=l.aus.slice()});
+  if(V.etik)nrListe(x).slice().sort(function(p,q){return q.n-p.n}).forEach(nrFrei);   /* wie nrAlleFrei, x behält seine Liste */
+  V.e=V.e.filter(function(y){return y!==x});wegMerken(ks);sichere();schliesse();
+  getanZeigen({text:t+" entfernt"+(ks.length?" (mit "+ks.length+(ks.length===1?" Foto)":" Fotos)"):""),x:x,keys:ks,ende:function(){wegRaeumen(fotosVon(x).map(fKey))},zurueck:function(){
+    if(!V.e.length)V.listeObjekt=lo;   /* oben steht inzwischen vielleicht ein anderes Objekt: dann kommt die bekannte Frage */
+    /* Aufkleber: eine inzwischen anderswo vergebene Nummer kann nur eine nicht geklebte sein, die Probe bekommt dann die nächste freie */
+    var neu=[];if(!nrAn())delete x.nrs;else nrListe(x).forEach(function(e){V.etik.weg=(V.etik.weg||[]).filter(function(n){return n!==e.n});if(nrWer(e.n))neu.push(e)});
+    neu.forEach(function(e){e.n=0;e.ok=false});V.e.splice(Math.min(i,V.e.length),0,x);
+    neu.forEach(function(e){e.n=nrNaechste()});nrNachziehen();
+    if(lp&&!V.lp.some(function(l){return l.aus.indexOf(x.id)>=0})){var z=V.lp.filter(function(l){return l.aus.some(function(id){return lp.indexOf(id)>=0})})[0];if(z)z.aus.push(x.id);else if(lp.length===1)V.lp.push({aus:[x.id]})}
+    wegVergessen(fotosVon(x).map(fKey));if(ART!==x.typ)ART=V.ansicht=x.typ;sichere();zeige();
+    var r=L.querySelector(".vz[data-id='"+x.id+"']");if(r&&BLATT==null)r.scrollIntoView({block:"center"})}});
+}
+/* 1.31.0: Leiste nach einem Tipp – „Rückgängig“ nach dem Löschen (nur das zuletzt Gelöschte) oder „− 1 zurück“ nach einem „+“ über den Plan hinaus.
+   GETAN = {text, zurueck, ende (Frist vorbei), knopf, keys: Fotos, die noch nicht weg dürfen, x, art, stand: Liste gleich nach dem Leeren} */
+var GE=document.getElementById("vogetan"),GETAN=null,GETAN_MS=20000;
+function getanZeigen(G){getanWeg();GETAN=G;G.zeit=setTimeout(getanWeg,GETAN_MS);GE.firstElementChild.textContent=G.text;var b=GE.querySelector("button");b.textContent=G.knopf||"Rückgängig";b.dataset.getan=G.art||"zurueck";
+  GE.hidden=false;document.documentElement.classList.add("getan-da");getanPlatz()}
+function getanZu(){var G=GETAN;if(!G)return null;clearTimeout(G.zeit);GETAN=null;GE.hidden=true;document.documentElement.classList.remove("getan-da");return G}
+function getanWeg(){var G=getanZu();if(G&&G.ende)G.ende()}
+function getanPlatz(){
+  if(!GETAN)return;
+  if(GETAN.art==="mehr"){var x=GETAN.x,s=soll(x);if(V.e.indexOf(x)<0||!s||(x.k||0)<=s.n){getanZu();return}GE.firstElementChild.textContent=mehrText(x)}
+  var u=BLATT!=null?BI.querySelector(".blatt-fuss"):FU.hidden?null:FU;GE.classList.toggle("karte",BLATT!=null);
+  GE.style.bottom=u&&u.offsetHeight?(u.offsetHeight+10)+"px":"calc(14px + env(safe-area-inset-bottom))";
+  /* „− 1 zurück“ nie auf das „+“ legen, auf dem gerade der Daumen ist: dann über die Zeile */
+  var z=GETAN.art==="mehr"&&BLATT==null&&L.querySelector(".vz[data-id='"+GETAN.x.id+"']"),q=z&&z.getBoundingClientRect(),g=GE.getBoundingClientRect();
+  if(q&&q.bottom>g.top-4&&q.top<g.bottom)GE.style.bottom=(innerHeight-q.top+8)+"px";
+}
+GE.querySelector("button").addEventListener("click",function(){if(window.asbestkitAndereListe())return;var G=getanZu();if(G)G.zurueck()});
+function mehrText(x){return titel(x)+": Probe "+x.k+" gezählt"}
+/** Nach „+“ in der Liste: über dem Plan die Leiste zeigen – nie statt eines offenen „Rückgängig“, die Zahl in der Zeile ist auch so gelb */
+function mehrLeiste(x,bi){
+  if(GETAN&&GETAN.art!=="mehr")return;var s=soll(x);if(!s||(x.k||0)<=s.n){getanZu();return}
+  getanZeigen({art:"mehr",x:x,text:mehrText(x),knopf:"− 1 zurück",zurueck:function(){zaehle(x,-1,bi);sichere();zeige();mehrLeiste(x,bi)}});
 }
 L.addEventListener("click",klick);
 BL.addEventListener("click",klick);
@@ -2656,14 +2750,15 @@ UB.onclick=function(){
   var n=uebertragLesen(UT.value);
   if(!n){ueMeld("Das ist kein AsbestKit-Übertragungstext. Bitte im anderen Browser „Daten kopieren“ tippen und hier alles einfügen.","warn");return}
   if(!n.e.length){ueMeld("Der Text enthält keine Einträge.","warn");return}
-  if(V.e.length&&UB.dataset.sicher!=="1"){UB.dataset.sicher="1";var nf=alleFotos();
+  if(V.e.length&&UB.dataset.sicher!=="1"){frage(UB);var nf=alleFotos();
     UB.textContent="Ersetzt die "+V.e.length+(V.e.length===1?" Eintrag":" Einträge")+(nf?" und "+nf+" Foto"+(nf>1?"s":""):"")+" hier – nochmal tippen";return}
-  UB.dataset.sicher="";
+  if(UB.dataset.sicher==="1"&&zuFrueh(UB))return;
+  UB.dataset.sicher="";getanWeg();FFEHL={};
   /* Fotos dieses Browsers zur alten Liste löschen (wie „Liste leeren“), mitgebrachte Fotonummern ins Feld „Foto“ */
   Object.keys(FURL).forEach(function(u){URL.revokeObjectURL(FURL[u])});FURL={};FBLOB={};
   if(V.uid!==n.uid)fotosDerListeWeg(V.uid);
   var nf2=0;n.e.forEach(function(x){if(Array.isArray(x.fotos)&&x.fotos.length){nf2+=x.fotos.length;x.foto=fotoText(x)}delete x.fotos});
-  n.fotosGeteilt=[];delete n.gesichert;delete n.gesichertN;delete n.gesichertS;delete n.uebergebenS;n.lid=V.lid;
+  n.fotosGeteilt=[];delete n.gesichert;delete n.gesichertN;delete n.gesichertS;delete n.uebergebenS;delete n.weg;n.lid=V.lid;
   V=n;if(!V.kopf||typeof V.kopf!=="object")V.kopf=leererKopf();for(var kk in KOPF_MEHR)if(!Array.isArray(V.kopf[kk]))V.kopf[kk]=[];
   V.projekt=projektText();if(V.listeObjekt==null)V.listeObjekt=V.projekt;
   PN.value=V.kopf.nr||"";PO.value=V.kopf.objekt||"";sichere();zeigeKopf();zeige();objektGeaendert();
@@ -2674,21 +2769,49 @@ UB.onclick=function(){
 };
 document.getElementById("voleeren").onclick=function(){
   var b=this;
-  if(b.dataset.sicher!=="1"){b.dataset.sicher="1";var nf=alleFotos();b.textContent=nf?"Wirklich alles leeren, auch "+nf+" Foto"+(nf>1?"s":"")+"?":"Wirklich alles leeren?";setTimeout(function(){b.dataset.sicher="";b.textContent="Liste leeren"},4000);return}
+  if(b.dataset.sicher!=="1"){frage(b);var nf=alleFotos();b.textContent=nf?"Wirklich alles leeren, auch "+nf+" Foto"+(nf>1?"s":"")+"?":"Wirklich alles leeren?";setTimeout(function(){b.dataset.sicher="";b.textContent="Liste leeren"},4000);return}
+  if(zuFrueh(b))return;
   b.dataset.sicher="";b.textContent="Liste leeren";leeren();
 };
 /* Liste leeren: Einträge, Häkchen der Checkliste und alles Objektbezogene im Protokoll. Probenehmer, Labor, Schutz, Entnahme, Verpackung bleiben.
    Gilt nur für die offene Liste, abgelegte Projekte bleiben. */
 function leeren(){
+  getanWeg();FFEHL={};var altV=V,altC=checkliste(),alles=V.uid?V.uid+"#*":"";   /* 1.31.0: „Rückgängig“ bis zur ersten neuen Eingabe, höchstens 20 Sekunden; so lange bleiben die Fotos liegen */
   var alt=V.kopf,k=leererKopf(alt);
   Object.keys(FURL).forEach(function(u){URL.revokeObjectURL(FURL[u])});FURL={};FBLOB={};
-  fotosDerListeWeg(V.uid);   /* 1.14.0: Fotos gehören zur Liste – nur die dieser Liste löschen (Codex #15: andere Tabs) */
   V={projekt:"",e:[],n:V.n||0,kopf:k,verlauf:V.verlauf||{},lid:V.lid,start:kopfText(k)};V.projekt=projektText();V.listeObjekt=V.projekt;
+  if(alles)wegMerken([alles]);   /* 1.14.0: Fotos gehören zur Liste – nur die dieser Liste löschen (Codex #15: andere Tabs) */
   PN.value=k.nr;PO.value=k.objekt;sichere();zeigeKopf();zeige();
   if(window.asbestkitChecklisteLeeren)window.asbestkitChecklisteLeeren();   /* 1.6.1: Häkchen der Checkliste gehören zum Objekt */
   objektGeaendert();
+  getanZeigen({text:"Liste geleert",keys:alles?[alles]:[],stand:JSON.stringify(V),ende:function(){if(alles)wegRaeumen([alles])},zurueck:function(){
+    V=altV;PN.value=V.kopf.nr||"";PO.value=V.kopf.objekt||"";ART=V.ansicht==="p"?"p":"a";sichere();if(altC&&window.asbestkitChecklisteZurueck)window.asbestkitChecklisteZurueck(altC);
+    zeigeKopf();zeige();fotosLaden();objektGeaendert()}});
 }
-datumFrisch();zeige();fotosLaden();
+window.asbestkitLeerenGilt=function(){if(GETAN&&GETAN.stand)getanWeg()};   /* neue Häkchen in der Checkliste: „Rückgängig“ würde sie überschreiben */
+/* 1.31.0 (Wunsch Dr. S 31.12.2026): Ein schneller zweiter Tipp an derselben Stelle ist ein Doppeltipp. Er traf bisher, was der erste gerade dorthin gebracht hat
+   (andere Einheit, anderer Raum, „An LabelKit“, „Klebt“) oder nahm die Wahl zurück. Er zählt jetzt nur bei Knöpfen, die man mehrmals hintereinander tippt.
+   Tastatur und Tipps an anderer Stelle bleiben, wie sie sind. */
+var TIPP=null,TIPP_ZU=0,TIPP_MIT=false,TIPP_MS=500,TIPP_PX=24,FRAGE_AB=700,   /* FRAGE_AB: so lange steht eine Rückfrage mindestens da, bevor ein Tipp „ja“ heißt */
+  TIPP_ORT="#tab-vorort,#aknr,#akgross",TIPP_OFT="[data-akt=plus],[data-akt=minus],[data-akt=weiter],[data-akt=zurueck],[data-getan=mehr],input:not([type=checkbox]):not([type=file]),textarea";
+function frage(b){b.dataset.sicher="1";b.dataset.seit=performance.now()}
+function zuFrueh(b){return performance.now()-(+b.dataset.seit||0)<FRAGE_AB}
+function tippZiel(e){return e.target&&e.target.closest?e.target.closest("button,summary,label,input,select,textarea,a"):null}
+function tippKey(el){var a=[el.tagName,el.id],z=el.closest("[data-id]");for(var k in el.dataset)if(k!=="sicher"&&k!=="seit"&&k!=="t0")a.push(k+"="+el.dataset[k]);if(z)a.push(z.dataset.id);return a.join("|")}
+document.addEventListener("pointerdown",function(e){
+  var b=tippZiel(e);TIPP_MIT=true;TIPP_ZU=0;
+  if(TIPP&&e.timeStamp-TIPP.zeit<TIPP_MS&&Math.abs(e.clientX-TIPP.x)<TIPP_PX&&Math.abs(e.clientY-TIPP.y)<TIPP_PX&&!(b&&b.matches(TIPP_OFT)&&tippKey(b)===TIPP.key))TIPP_ZU=e.timeStamp||1;
+},true);
+document.addEventListener("keydown",function(){TIPP=null;TIPP_MIT=false;TIPP_ZU=0},true);
+document.addEventListener("mousedown",function(e){if(TIPP_ZU)e.preventDefault()},true);   /* sonst geht im Feld darunter die Tastatur auf */
+document.addEventListener("click",function(e){
+  if(!e.isTrusted)return;
+  if(TIPP_ZU&&e.timeStamp-TIPP_ZU<1500){e.preventDefault();e.stopPropagation();return}
+  if(!TIPP_MIT)return;TIPP_MIT=false;   /* je Tipp nur der erste Klick, nicht der des Kästchens in seiner Beschriftung */
+  var b=tippZiel(e),t;if(!b||!b.closest(TIPP_ORT)){TIPP=null;return}
+  t=TIPP={x:e.clientX,y:e.clientY,key:tippKey(b),zeit:e.timeStamp};setTimeout(function(){t.zeit=Math.max(t.zeit,performance.now())},0);   /* langsames Handy: ab dem fertigen Bild */
+},true);
+datumFrisch();zeige();fotosLaden();wegRaeumen();
 })();
 
 /* Checkliste */
@@ -2762,7 +2885,7 @@ if(!C||typeof C!=="object")C={typ:"",objekt:"",s:{w:{},i:{},k:{}}};
 if(window.asbestkitNrUmgestellt&&String(C.objekt||"")===window.asbestkitNrUmgestellt.alt){C.objekt=window.asbestkitNrUmgestellt.neu;try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}}   /* 1.17.1 */
 if(!C.s||typeof C.s!=="object")C.s={};
 ["w","i","k"].forEach(function(t){if(!C.s[t]||typeof C.s[t]!=="object")C.s[t]={}});
-function sichere(){if(window.asbestkitAndereListe())return true;try{localStorage.setItem(CKEY,JSON.stringify(C));return true}catch(e){return false}}
+function sichere(){if(window.asbestkitLeerenGilt)window.asbestkitLeerenGilt();if(window.asbestkitAndereListe())return true;try{localStorage.setItem(CKEY,JSON.stringify(C));return true}catch(e){return false}}
 window.asbestkitChecklisteSichern=sichere;
 var L=document.getElementById("clliste");
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})}
@@ -2772,6 +2895,7 @@ function hatHaekchen(){return ["w","i","k"].some(function(t){return Object.keys(
 function fremd(){return hatHaekchen()&&String(C.objekt||"")!==objektJetzt()}
 function allesLeeren(){C.s={w:{},i:{},k:{}};C.objekt=objektJetzt();sichere();zeige()}
 window.asbestkitChecklisteLeeren=allesLeeren;
+window.asbestkitChecklisteZurueck=function(c){C=c;if(!C.s||typeof C.s!=="object")C.s={};["w","i","k"].forEach(function(t){if(!C.s[t]||typeof C.s[t]!=="object")C.s[t]={}});sichere();zeige()};   /* 1.31.0: „Rückgängig“ nach dem Leeren */
 /* „Gleiches Objekt, nur umbenannt“ in Vor Ort: Häkchen des alten Namens wandern mit */
 window.asbestkitChecklisteUmbenennen=function(alt,neu){if(String(C.objekt||"")===String(alt||"")){C.objekt=neu;sichere();zeige()}};
 window.addEventListener("asbestkit-objekt",function(){zeige()});

@@ -13,7 +13,7 @@ const shots = process.env.SHOTS || '';
     r.writeHead(200, {'content-type': p.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'}); r.end(fs.readFileSync(f));
   });
   await new Promise(res => server.listen(0, '127.0.0.1', res));
-  const browser = await playwright[name].launch();
+  const browser = require('./tempo.cjs')(await playwright[name].launch());
   try {
     const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 1, acceptDownloads: true});
     const page = await ctx.newPage(), errors = [];
@@ -63,7 +63,7 @@ const shots = process.env.SHOTS || '';
     const z1 = page.locator('.vz').first();
     assert.match(await z1.getAttribute('class'), /s-g/);
     assert.match(await z1.textContent(), /Einheit 1 · Wandputz/);
-    assert.match(await z1.textContent(), /EG Flur · 80 % · fest · brandbeaufschlagt · Putz \/ Spachtel/);
+    assert.match(await z1.textContent(), /EG Flur · 80 % · fest · brandbeaufschlagt · Putz\s\/ Spachtel/);
     assert.match(await z1.textContent(), /1\/4/);
     // Mitzählen direkt in der Liste
     await z1.locator('.vz-plus').click(); await z1.locator('.vz-plus').click(); await z1.locator('.vz-plus').click();
@@ -107,7 +107,7 @@ const shots = process.env.SHOTS || '';
     // Stufe ändern: 98 % = 2 Einzelproben, 1 Beutel – Stand bleibt als Summe erhalten
     await blatt.locator('[data-p="98"]').click();
     assert.equal(await blatt.locator('.zaehler.zb').count(), 0);
-    assert.match(await blatt.locator('.zaehler .stand').textContent(), /✓ 5 von 2/);
+    assert.match(await blatt.locator('.zaehler .stand').textContent(), /^5 von 2 · 3 mehr/);
     await blatt.locator('[data-p="50"]').click();
     st = (await V()).e.find(x => x.name === 'Fliesenkleber');
     assert.equal(st.k, 5); assert.equal(st.km.reduce((a, b) => a + b, 0), 5);
@@ -175,7 +175,7 @@ const shots = process.env.SHOTS || '';
     const zeilen = await page.locator('#voauftragliste li').allTextContents();
     assert.deepEqual(zeilen, ['Probe 1–4Wandputz · 4 Proben Etikett, werden einzeln untersucht', 'Probe 5Fliesenkleber · eine Probe Etikett, wird untersucht · noch nicht gezählt']);
     assert.match(await page.locator('#volkinfo').textContent(), /→ 5 Proben im Auftrag \(jede wird untersucht\)\..*Nicht gezählt: Fliesenkleber/);
-    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.30.0');
+    assert.equal(d.kopf.probenehmer, 'Abc'); assert.equal(d.kopf.labor, 'Testlabor'); assert.equal(d.app, 'AsbestKit 1.31.0');
     assert.deepEqual(d.kopf.verpackung, ['Einzelproben einzeln verpackt']);
     assert.equal(await page.locator('#voschritte [data-schritt="3"] .kr').textContent(), '✓');
     // nach einer Änderung ist die Datei veraltet: Schritt 3 wieder offen (Codex #13)
@@ -199,13 +199,13 @@ const shots = process.env.SHOTS || '';
     const breite = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(breite <= 390, 'kein waagerechtes Scrollen: ' + breite);
     // „Liste leeren“ (neues Objekt): Verpackung bleibt, „Einzelproben einzeln verpackt“ muss neu abgehakt werden
-    await page.evaluate(() => { const b = document.getElementById('voleeren'); b.click(); b.click(); });
+    await page.evaluate(async () => { const b = document.getElementById('voleeren'); b.click(); await new Promise(ok => setTimeout(ok, 720)); b.click(); });
     assert.deepEqual((await V()).kopf.verpackung, []);
     // alter Protokollkopf ohne das Häkchen: beim Laden wird nichts nachgetragen
     await page.evaluate(() => { const k = 'asbestkit-vorort-v1', v = JSON.parse(localStorage.getItem(k)); v.kopf.verpackung = ['PE-Beutel, doppelt']; localStorage.setItem(k, JSON.stringify(v)); });
     await page.reload();
     assert.deepEqual((await V()).kopf.verpackung, ['PE-Beutel, doppelt']);
-    await page.evaluate(() => { const b = document.getElementById('voleeren'); b.click(); b.click(); });
+    await page.evaluate(async () => { const b = document.getElementById('voleeren'); b.click(); await new Promise(ok => setTimeout(ok, 720)); b.click(); });
     assert.deepEqual((await V()).kopf.verpackung, ['PE-Beutel, doppelt'], 'andere Verpackung bleibt nach „Liste leeren“');
     // 1.29.4: Liste ein paar Tage vorher angelegt, noch leer → die erste Probe bekommt das heutige Datum; ein von Hand gewähltes Datum bleibt
     const c3 = await browser.newContext({viewport: {width: 360, height: 740}, hasTouch: true, isMobile: true, locale: 'de-DE'}), p3 = await c3.newPage();
@@ -221,7 +221,7 @@ const shots = process.env.SHOTS || '';
     await p3.keyboard.press('Escape');
     await p3.clock.setSystemTime(new Date('2026-11-06T09:00:00')); await p3.reload();
     assert.equal((await V3()).kopf.datum, '2026-11-05', 'mit Einträgen bleibt das Datum');
-    await p3.evaluate(() => { const b = document.getElementById('voleeren'); b.click(); b.click(); });
+    await p3.evaluate(async () => { const b = document.getElementById('voleeren'); b.click(); await new Promise(ok => setTimeout(ok, 720)); b.click(); });
     await p3.evaluate(() => { document.getElementById('voprot').open = true; });
     await p3.locator('#voprot input[type=date]').fill('2026-11-04'); await p3.locator('#voprot input[type=date]').blur();
     await p3.reload(); assert.equal((await V3()).kopf.datum, '2026-11-04', 'von Hand gewählt bleibt');

@@ -18,7 +18,7 @@ const V = (e, o = {}) => Object.assign({projekt: '99.9010 Musterweg 10', listeOb
     r.writeHead(200, {'content-type': p.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'}); r.end(fs.readFileSync(f));
   });
   await new Promise(res => server.listen(0, '127.0.0.1', res));
-  const browser = await playwright[name].launch();
+  const browser = require('./tempo.cjs')(await playwright[name].launch());
   const errors = [];
   const fall = async (v, pruefe) => {
     const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, deviceScaleFactor: 1});

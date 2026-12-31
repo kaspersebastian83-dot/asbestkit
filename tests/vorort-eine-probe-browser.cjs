@@ -20,7 +20,7 @@ const V = (e, o = {}) => Object.assign({projekt: '99.9008 Musterweg 8', listeObj
     r.writeHead(200, {'content-type': p.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'}); r.end(fs.readFileSync(f));
   });
   await new Promise(res => server.listen(0, '127.0.0.1', res));
-  const browser = await playwright[name].launch();
+  const browser = require('./tempo.cjs')(await playwright[name].launch());
   const errors = [];
   // Die App läuft in einer Funktion (V ist von außen nicht erreichbar): je Fall ein frischer Kontext mit vorbereitetem Speicher
   const fall = async (v, pruefe) => {
@@ -44,7 +44,7 @@ const V = (e, o = {}) => Object.assign({projekt: '99.9008 Musterweg 8', listeObj
       assert.doesNotMatch(await info(), /Mischprobe aus|zurückgestellt|Nicht gezählt/);
       // die Datei bleibt, wie sie war (Fassung 1, Beutel-Zähler)
       const d = await datei();
-      assert.equal(d.fassung, 1); assert.equal(d.laborproben, undefined); assert.equal(d.app, 'AsbestKit 1.30.0');
+      assert.equal(d.fassung, 1); assert.equal(d.laborproben, undefined); assert.equal(d.app, 'AsbestKit 1.31.0');
       assert.deepEqual(d.einheiten.map(e => [e.entnommen, e.jeMischprobe, e.einzelproben, e.mischproben]), [[1, [1], 4, 1], [1, [1], 4, 1], [1, [1], 4, 1]]);
     });
 

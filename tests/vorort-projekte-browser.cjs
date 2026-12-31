@@ -20,7 +20,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   });
   await new Promise(res => server.listen(0, '127.0.0.1', res));
   const url = `http://127.0.0.1:${server.address().port}/?ansicht=vorort`;
-  const browser = await playwright[name].launch(), errors = [];
+  const browser = require('./tempo.cjs')(await playwright[name].launch()), errors = [];
   const neu = async (v, c) => {
     const ctx = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 1, serviceWorkers: 'block'});
     const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message)); await page.goto(url);
