@@ -2251,11 +2251,11 @@ function fokusSchluessel(el){
 function zeigeBlatt(){
   var x=BLATT!=null?finde(BLATT):null;
   if(!x){if(!BL.hidden){BL.hidden=true;document.documentElement.classList.remove("blatt-offen")}BLATT=null;getanPlatz();return}
-  var kb=BI.querySelector(".blatt-koerper"),top=kb&&+kb.dataset.id===x.id?kb.scrollTop:0,fk=fokusSchluessel(document.activeElement);
+  var kb=BI.querySelector(".blatt-koerper"),top=kb&&+kb.dataset.id===x.id?kb.scrollTop:0,fk=fokusSchluessel(document.activeElement),gf=GETAN&&GE.contains(document.activeElement);
   BI.innerHTML=blattHtml(x);fotoBilder(BI);
   var kn=BI.querySelector(".blatt-koerper");if(kn)kn.scrollTop=top;
   if(fk){var e=BI.querySelector(fk);if(e)e.focus({preventScroll:true})}
-  BL.hidden=false;document.documentElement.classList.add("blatt-offen");getanPlatz();
+  BL.hidden=false;document.documentElement.classList.add("blatt-offen");getanPlatz();if(gf&&GETAN)GE.querySelector("button").focus({preventScroll:true});
 }
 function blattKopf(){   /* beim Tippen: nur Titelzeile, Status und Liste, Karte selbst nicht neu zeichnen (Tastatur bleibt) */
   var x=finde(BLATT);if(!x)return;var st=stand(x),liste=vonArt(x.typ),u=document.getElementById("voblatt-u"),s=document.getElementById("voblatt-st");
@@ -2440,10 +2440,11 @@ function eintragWeg(x){
 var GE=document.getElementById("vogetan"),GETAN=null,GETAN_MS=20000;
 function getanZeigen(G){getanWeg();GETAN=G;G.zeit=setTimeout(getanWeg,GETAN_MS);GE.firstElementChild.textContent=G.text;var b=GE.querySelector("button");b.textContent=G.knopf||"Rückgängig";b.dataset.getan=G.art||"zurueck";
   GE.hidden=false;document.documentElement.classList.add("getan-da");getanPlatz()}
-function getanZu(){var G=GETAN;if(!G)return null;clearTimeout(G.zeit);GETAN=null;GE.hidden=true;document.documentElement.classList.remove("getan-da");return G}
+function getanZu(){var G=GETAN;if(!G)return null;clearTimeout(G.zeit);GETAN=null;if(BLATT!=null&&GE.contains(document.activeElement))BI.querySelector(".bx").focus({preventScroll:true});GE.hidden=true;document.documentElement.classList.remove("getan-da");return G}
 function getanWeg(){var G=getanZu();if(G&&G.ende)G.ende()}
 function getanPlatz(){
   if(!GETAN)return;
+  var ort=BLATT!=null?BI:document.getElementById("tab-vorort");if(GE.parentNode!==ort)ort.appendChild(GE);   /* offene Karte: Leiste gehört in den Dialog, sonst ist sie mit Tab und Vorlesen nicht erreichbar */
   if(GETAN.art==="mehr"){var x=GETAN.x,s=soll(x);if(V.e.indexOf(x)<0||!s||(x.k||0)<=s.n){getanZu();return}GE.firstElementChild.textContent=mehrText(x)}
   var u=BLATT!=null?BI.querySelector(".blatt-fuss"):FU.hidden?null:FU;GE.classList.toggle("karte",BLATT!=null);
   GE.style.bottom=u&&u.offsetHeight?(u.offsetHeight+10)+"px":"calc(14px + env(safe-area-inset-bottom))";
