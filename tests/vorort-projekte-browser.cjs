@@ -30,7 +30,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const V = p => p.evaluate(k => JSON.parse(localStorage.getItem(k)), VK), C = p => p.evaluate(k => JSON.parse(localStorage.getItem(k)), CK);
   const ab = p => p.evaluate(k => Object.keys(localStorage).filter(x => x.startsWith(k)).map(x => JSON.parse(localStorage.getItem(x))), PK);
   const nach = async (p, tun) => { await Promise.all([p.waitForEvent('load'), tun()]); await p.locator('#voproben').waitFor(); };
-  const tippe = async (p, id, t) => { await p.fill(id, t); await p.locator(id).dispatchEvent('change'); };
+  const kopfAuf = async p => { const k = p.locator('#vokopfknopf[aria-expanded=false]'); if (await k.isVisible()) await k.click(); };   // AsbestKit ab 1.32.0: Projekt ist zugeklappt, sobald Proben da sind
+  const tippe = async (p, id, t) => { await kopfAuf(p); await p.fill(id, t); await p.locator(id).dispatchEvent('change'); };
   try {
     // 1) Liste aus 1.25.0 bleibt, wie sie ist, und bekommt nur eine Kennung
     const p = await neu(ALT, HAKEN);
@@ -41,7 +42,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
     // 2) „+ Neues Projekt“: leere Liste, Probenehmer und Labor bleiben, das alte liegt daneben
     assert.equal(await p.locator('#voprojekte summary').textContent(), 'Anderes Projekt anfangen');
-    await p.locator('#voprojekte summary').click(); await nach(p, () => p.locator('#voneuprojekt').click());
+    await kopfAuf(p); await p.locator('#voprojekte summary').click(); await nach(p, () => p.locator('#voneuprojekt').click());
     v = await V(p); assert.equal(v.e.length, 0); assert.equal(v.kopf.nr, ''); assert.equal(v.kopf.probenehmer, 'XY'); assert.equal(v.kopf.auftraggeber, ''); assert.notEqual(v.lid, lid);
     assert.deepEqual((await C(p)).s.w, {});
     assert.equal(await p.locator('#voprojekte summary').textContent(), 'Andere Projekte (1)');
@@ -49,7 +50,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await tippe(p, '#vonr', '99,9002'); await p.locator('#voneu button').first().click(); await p.keyboard.press('Escape');
 
     // 3) zurück zum ersten: Einheiten, Protokoll, Checkliste und Foto sind wieder da
-    await p.locator('#voprojekte summary').click(); assert.match(await p.locator('#voprojektliste').textContent(), /99\.9001 Musterweg 1.*2 Einheiten, 1 Foto, Checkliste/);
+    await kopfAuf(p); await p.locator('#voprojekte summary').click(); assert.match(await p.locator('#voprojektliste').textContent(), /99\.9001 Musterweg 1.*2 Einheiten, 1 Foto, Checkliste/);
     await nach(p, () => p.locator('#voprojektliste .auf').click());
     v = await V(p); assert.equal(v.lid, lid); assert.equal(v.e.length, 2); assert.equal(v.kopf.auftraggeber, 'Musterverwaltung'); assert.deepEqual((await C(p)).s, HAKEN.s);
     await p.locator('.vz').first().locator('.vz-auf').click(); await p.waitForFunction(() => { const i = document.querySelector('img[data-fkey]'); return i && i.src.startsWith('blob:'); }); await p.keyboard.press('Escape');
@@ -78,7 +79,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await p.locator('#voneu button').first().click(); await p.keyboard.press('Escape');
     const vorher = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
     await p.evaluate(k => { const s = Storage.prototype.setItem; let n = 0; Storage.prototype.setItem = function (a, b) { if (a === k && ++n > 1) throw new DOMException('voll', 'QuotaExceededError'); return s.call(this, a, b); }; }, VK);
-    if (!await p.locator('#voprojektliste .auf').isVisible()) await p.locator('#voprojekte summary').click();
+    await kopfAuf(p); if (!await p.locator('#voprojektliste .auf').isVisible()) await p.locator('#voprojekte summary').click();
     await p.locator('#voprojektliste .auf').click();
     assert.match(await p.locator('#vowmeld').textContent(), /Es ist nichts verloren/);
     assert.equal(await p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())), vorher);
@@ -86,7 +87,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
     // 8) zwei Tabs: wechselt einer, zieht der andere nach und überschreibt nichts
     const a = await neu(ALT, HAKEN), b = await a.context().newPage(); b.on('pageerror', e => errors.push(e.message)); await b.goto(url);
-    await b.locator('#voprojekte summary').click();
+    await kopfAuf(b); await b.locator('#voprojekte summary').click();
     await Promise.all([a.waitForEvent('load'), nach(b, () => b.locator('#voneuprojekt').click())]);
     assert.equal(await a.locator('.vz').count(), 0); assert.equal((await ab(a))[0].v.e.length, 2);
     // … auch wenn die Nachricht ausbleibt: die Eingabe landet bei der abgelegten Liste, nicht in der offenen
@@ -168,7 +169,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     // Nummer wieder zurückgesetzt: Frage weg, auch später kommt nichts nach. Ein Projektwechsel über die Liste nimmt die offene Probe nicht mit
     const z = await neu(ALT, {}); await tippe(z, '#vonr', '99.9002'); await z.locator('#voneu [data-neu="a"]').click(); await tippe(z, '#vonr', '99.9001');
     assert.equal(await z.locator(F3).isVisible(), false); assert.deepEqual(await nn(z), ['Wandputz 1', 'Wandputz 2']);
-    await tippe(z, '#vonr', '99.9002'); await z.locator('#voneu [data-neu="a"]').click(); await z.locator('#voprojekte summary').click(); await nach(z, () => z.locator('#voneuprojekt').click());
+    await tippe(z, '#vonr', '99.9002'); await z.locator('#voneu [data-neu="a"]').click(); await kopfAuf(z); await z.locator('#voprojekte summary').click(); await nach(z, () => z.locator('#voneuprojekt').click());
     assert.equal((await V(z)).e.length, 0); await z.context().close();
     const br = await d.evaluate(() => document.documentElement.scrollWidth); assert.ok(br <= 390, 'kein waagerechtes Scrollen: ' + br);
     assert.deepEqual(errors, []);

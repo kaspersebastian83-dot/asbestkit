@@ -9,6 +9,7 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
   {id: 2, typ: 'a', name: 'Fliesenkleber', p: 50, k: 0, raum: '1. OG Bad', bindung: 'fest gebunden', zustand: ['intakt']}], n: 2, listeObjekt: '99.9002 Musterweg 1',
   kopf: {nr: '99.9002', objekt: 'Musterweg 1', datum: '2026-12-15', auftraggeber: '', probenehmer: 'Abc', labor: 'Testlabor', anlass: [], anlassSonstiges: '', baujahr: '',
     baujahrUnbekannt: false, schutz: [], entnahme: [], entnahmeSonstiges: '', verpackung: [], versiegelt: false, lage: []}};
+const kopfAuf = async p => { const k = p.locator('#vokopfknopf[aria-expanded=false]'); if (await k.isVisible()) await k.click(); };   // 1.32.0: Projekt ist zugeklappt, sobald Proben da sind
 (async () => {
   const root = path.join(__dirname, '..');
   const server = http.createServer((q, r) => {
@@ -120,7 +121,7 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     const d = JSON.parse(g[0].text);
     assert.equal(d.fassung, 1); assert.deepEqual(Object.keys(d), ['format', 'fassung', 'id', 'erstellt', 'app', 'kopf', 'einheiten']); assert.equal(d.id, v.uid);
     assert.deepEqual(Object.keys(d.einheiten[0]), ['id', 'bauteil', 'raum', 'bindung', 'zustand', 'foto', 'analog', 'bemerkung', 'stufe', 'einzelproben', 'mischproben', 'entnommen', 'jeMischprobe']);
-    assert.equal(d.einheiten[0].foto, '1, 3'); assert.equal(d.einheiten[1].foto, '4'); assert.equal(d.app, 'AsbestKit 1.31.0');
+    assert.equal(d.einheiten[0].foto, '1, 3'); assert.equal(d.einheiten[1].foto, '4'); assert.equal(d.app, 'AsbestKit 1.32.0');
     await page.waitForFunction(() => document.querySelector('#voschritte [data-schritt="3"] .kr').textContent === '✓');
     assert.doesNotMatch(await page.locator('#volkinfo').textContent(), /nur auf diesem Gerät/);
     // Codex #15: Foto einer Einheit ohne Stufe geht nicht mit → Erinnerung nennt genau dieses Foto, „Nur Fotos teilen“ nimmt es mit
@@ -138,12 +139,12 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     await blatt.locator('input[data-f="foto"]').fill('IMG 7');
     await page.keyboard.press('Escape');
     // Objektwechsel offen (Codex #15): auch „Nur Fotos teilen“ ist gesperrt
-    await page.fill('#voobjekt', 'Anderer Weg 2'); await page.locator('#voobjekt').dispatchEvent('change');
+    await kopfAuf(page); await page.fill('#voobjekt', 'Anderer Weg 2'); await page.locator('#voobjekt').dispatchEvent('change');
     await page.evaluate(() => { window.__geteilt = null; });
     await page.locator('#vofotos').click();
     assert.match(await page.locator('#vofotos').textContent(), /Erst Objekt klären/);
     assert.equal(await page.evaluate(() => window.__geteilt), null);
-    await page.fill('#voobjekt', 'Musterweg 1'); await page.locator('#voobjekt').dispatchEvent('change');
+    await kopfAuf(page); await page.fill('#voobjekt', 'Musterweg 1'); await page.locator('#voobjekt').dispatchEvent('change');
     await page.waitForTimeout(2700);
     // nur Fotos teilen
     await page.evaluate(() => { window.__geteilt = null; });

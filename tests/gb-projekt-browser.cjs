@@ -18,7 +18,8 @@ const name = process.argv[2] || 'chromium', GK = 'asbestkit-gb-v1';
     await ctx.addInitScript(() => { window.__druck = 0; window.print = () => { window.__druck++; }; });
     const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
     await p.goto(`http://127.0.0.1:${server.address().port}/?ansicht=vorort`);
-    const tippe = async (id, t) => { await p.fill(id, t); await p.locator(id).dispatchEvent('change'); };
+    const kopfAuf = async p => { const k = p.locator('#vokopfknopf[aria-expanded=false]'); if (await k.isVisible()) await k.click(); };   // AsbestKit ab 1.32.0: Projekt ist zugeklappt, sobald Proben da sind
+    const tippe = async (id, t) => { await kopfAuf(p); await p.fill(id, t); await p.locator(id).dispatchEvent('change'); };
     const gb = k => p.locator(`#tab-gb input[data-gb="${k}"]`), kasten = p.locator('#gbfremd'), druck = p.locator('#gbdruck');
     const gedruckt = () => p.evaluate(() => window.__druck), entwurf = () => p.evaluate(k => localStorage.getItem(k), GK);
     const bild = async n => { if (process.env.SHOTS) await p.screenshot({path: path.join(process.env.SHOTS, n)}); };
@@ -38,7 +39,7 @@ const name = process.argv[2] || 'chromium', GK = 'asbestkit-gb-v1';
     const vorher = await entwurf();
 
     // 2) Wechsel zu einem neuen Projekt: ohne Nummer nichts zu vergleichen, mit Nummer kommt der Hinweis
-    await p.click('#tabbtn-vorort'); await p.locator('#voprojekte summary').click();
+    await p.click('#tabbtn-vorort'); await kopfAuf(p); await p.locator('#voprojekte summary').click();
     await Promise.all([p.waitForEvent('load'), p.locator('#voneuprojekt').click()]); await p.locator('#voproben').waitFor();
     await p.click('#tabbtn-gb'); assert.equal(await kasten.isVisible(), false); await p.click('#tabbtn-vorort');
     await tippe('#vonr', '99.9002'); await tippe('#voobjekt', 'Musterweg 2'); await p.click('#tabbtn-gb');
@@ -67,7 +68,7 @@ const name = process.argv[2] || 'chromium', GK = 'asbestkit-gb-v1';
 
     // 6) zurück im ersten Projekt passt dessen Beurteilung wieder
     await gb('projekt').fill('99.9001'); assert.equal(await kasten.isVisible(), true);
-    await p.click('#tabbtn-vorort'); await p.locator('#voprojekte summary').click();
+    await p.click('#tabbtn-vorort'); await kopfAuf(p); await p.locator('#voprojekte summary').click();
     await Promise.all([p.waitForEvent('load'), p.locator('#voprojektliste .auf').first().click()]);
     await p.click('#tabbtn-gb'); assert.equal(await p.evaluate(() => window.asbestkitNr()), '99.9001'); assert.equal(await kasten.isVisible(), false);
 

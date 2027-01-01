@@ -54,9 +54,12 @@ header>.wrap{padding-bottom:0}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:11px 12px;cursor:pointer;white-space:nowrap;color:var(--mute);font-weight:600}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
+/* 1.32.0: Rand blendet aus, wo noch Reiter kommen (Klassen setzt reiterRand) */
+.tabs{--rl:0px;--rr:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--rl),#000 calc(100% - var(--rr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--rl),#000 calc(100% - var(--rr)),transparent)}
+.tabs.mehr-l{--rl:36px}.tabs.mehr-r{--rr:36px}
 </style>
 <header>
-  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.31.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
+  <div class="band"><div class="wrap"><b>AsbestKit</b><span id="bandobjekt">Probenplanung Asbest und Schadstoffe</span><span class="ver"><span class="ver-w">Version </span><span id="bandver">1.32.0</span></span><button type="button" class="neuver" id="neuver" hidden></button></div></div>
   <div class="wrap"><div class="tabs" role="tablist">
     <button role="tab" id="tabbtn-vorort" aria-controls="tab-vorort" data-tab="vorort" aria-selected="false">Vor Ort</button>
     <button role="tab" id="tabbtn-rechner" aria-controls="tab-rechner" data-tab="rechner" aria-selected="false">Probenzahl-Rechner</button>
@@ -111,9 +114,9 @@ header>.wrap{padding-bottom:0}
 .vz-plus:active{background:var(--blue2)}
 .vz-oeffnen{width:52px;height:52px;border-radius:50%;border:1.5px dashed var(--line2);background:none;color:var(--mute);font:inherit;font-size:.78em;font-weight:600;cursor:pointer}
 #voleer{text-align:center;color:var(--mute);padding:18px 6px;background:var(--card);border:1px dashed var(--line2);border-radius:12px}
-.vo-neu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.vo-neu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}   /* 1.32.0: minmax(0,…), sonst schob ein langer Raumname die ganze Seite nach rechts hinaus */
 .vo-neu .btn{min-height:48px;padding:8px 10px;font-size:1em;line-height:1.2}
-.vo-neu .btn small{display:block;font-weight:400;font-size:.8em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vo-neu .btn small{display:block;font-weight:400;font-size:.8em;color:var(--mute);overflow-wrap:anywhere}
 .vo-neu .btn:only-child{grid-column:1/-1}
 /* Protokollkopf (Schritt 2) */
 details.prot2>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;padding:4px 0;min-height:40px}
@@ -318,7 +321,7 @@ html.getan-da .blatt-koerper{padding-bottom:88px}
 @media (prefers-color-scheme:dark){.lp-ep[aria-pressed=true] .cb{color:#0d1620}}
 .lp-ep .pn{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--mute);font-size:.88em;min-width:4.6em;white-space:nowrap}
 .lp-ep .t{flex:1;min-width:0}.lp-ep .t b{font-size:.98em}
-.lp-ep .t small{display:block;color:var(--mute);font-size:.82em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp-ep .t small{display:block;color:var(--mute);font-size:.82em;overflow-wrap:anywhere}.lp-ep .t small span{white-space:nowrap}   /* 1.32.0: umbrechen, sonst fehlte am Handy die Probenzahl */
 .lp-tag{font-size:.8em;font-weight:800;border-radius:8px;padding:3px 7px;background:var(--blue2);color:var(--blue);border:1px solid var(--blue3);white-space:nowrap}
 .lp-tag.auto{background:none;border:1px dashed var(--line2);color:var(--mute);font-weight:600}
 .lp-ep:disabled{opacity:.55;cursor:not-allowed}
@@ -340,6 +343,19 @@ html.getan-da .blatt-koerper{padding-bottom:88px}
 .lp-ziele button{border:1.5px solid var(--line2);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 13px;font:inherit;font-weight:700;font-size:.92em;cursor:pointer;min-height:40px}
 .lp-ziele button:disabled{opacity:.45;cursor:not-allowed}
 .lp-ziele small{font-weight:500;color:var(--mute)}
+/* 1.32.0 (Wahl Dr. S 01.01.2027): Liste weiter oben – Projekt als eine Zeile, „Aufkleber“ und „Laborproben“ nebeneinander */
+.vo-kopfzeile{display:flex;align-items:center;gap:10px;min-height:44px}
+.vo-kopfzeile[hidden]{display:none}
+.vo-kopfzeile .t{flex:1;min-width:0;line-height:1.3;overflow-wrap:anywhere}
+.vo-kopfzeile .t small{display:block;color:var(--mute);font-size:.84em}
+.vo-kopfzeile button{flex:none;border:0;background:none;color:var(--blue);font:inherit;font-weight:600;text-decoration:underline;min-height:44px;min-width:44px;padding:0 2px 0 8px;cursor:pointer}
+#tab-vorort .card.kopf-zu{padding-top:4px;padding-bottom:4px}
+#tab-vorort .card.kopf-zu .kopfz,#tab-vorort .card.kopf-zu #voprojekte{display:none}
+.vo-kopfzeile:not([hidden])+.kopfz{margin-top:4px}
+.vo-zwei{display:flex;gap:8px}
+.vo-zwei>div{flex:1 1 0;min-width:0}
+.vo-zwei .lp-start{height:100%;min-height:52px;line-height:1.25}
+@media (max-width:520px){.vo-zwei .lp-start{padding:6px 8px;gap:7px}.vo-zwei .lp-start .t{font-size:.84em}.vo-zwei .lp-start .cb{width:20px;height:20px;font-size:13px}}
 /* 1.26.0 Projekte: jedes hat seine eigene Liste */
 #voprojekte{margin-top:10px}
 #voprojekte>summary{cursor:pointer;font-weight:700;padding:8px 0;min-height:44px;box-sizing:border-box}
@@ -362,11 +378,21 @@ html.getan-da .blatt-koerper{padding-bottom:88px}
 #vouemeld.ok{color:var(--gruent,#1e7a3c)}#vouemeld.warn{color:var(--gelbt)}
 @media (max-width:520px){.wrap{padding:0 10px calc(40px + env(safe-area-inset-bottom))}#tab-vorort .card{padding:12px}}
 @media (max-width:380px){#tab-vorort .kopfz{grid-template-columns:1fr}}
+/* 1.32.0 Handy quer: Karte über die ganze Breite, Titel und Knöpfe je in einer Zeile – sonst blieb nur die halbe Höhe für den Inhalt */
+@media (max-height:500px) and (max-width:960px){
+  .blatt-in{max-width:none}
+  .blatt-kopf{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}
+  .blatt-kopf>div{display:flex;align-items:baseline;gap:12px}.blatt-kopf b{flex:none}.blatt-kopf small{min-width:0}
+  .blatt-fuss{grid-template-columns:1fr 2fr 1fr;padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  .blatt-fuss .haupt{grid-column:2;grid-row:1;min-height:48px}
+  .blatt-kopf,.blatt-koerper,.blatt-fuss{padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}
+}
 @media print{.vofuss,.blatt,.vo-getan{display:none!important}}
 </style>
 <section id="tab-vorort" role="tabpanel" aria-labelledby="tabbtn-vorort" hidden>
-  <div class="card" style="margin-bottom:10px">
-    <div class="kopfz">
+  <div class="card" id="vokopf" style="margin-bottom:10px">
+    <div class="vo-kopfzeile" id="vokopfzeile" hidden><span class="t"></span><button type="button" id="vokopfknopf" aria-controls="vokopffelder voprojekte"></button></div>
+    <div class="kopfz" id="vokopffelder">
       <label><span class="vo-lbl">Projekt-Nr.</span><input type="text" id="vonr" inputmode="decimal" autocomplete="off" placeholder="z. B. 26.0999"></label>
       <label><span class="vo-lbl">Objekt</span><input type="text" id="voobjekt" autocomplete="off" placeholder="z. B. Musterstraße 1, Aachen"></label>
     </div>
@@ -383,8 +409,10 @@ html.getan-da .blatt-koerper{padding-bottom:88px}
     <h2 class="vo-frage">Welche Proben nimmst du?</h2>
     <div class="vo-kacheln" id="vokacheln" role="group" aria-label="Probenart"></div>
     <div class="vo-verpack" id="voverpack" role="note"><span><b>Jede Einzelprobe einzeln verpacken.</b> Gemischt wird im Labor.</span></div>
-    <div class="vo-etik" id="voetik"></div>
-    <div class="lp-oben" id="volpoben"></div>
+    <div class="vo-zwei">
+      <div class="vo-etik" id="voetik"></div>
+      <div class="lp-oben" id="volpoben"></div>
+    </div>
     <div class="vo-liste" id="voliste"></div>
     <div id="voleer"></div>
     <div class="vo-neu" id="voneu"></div>
@@ -1314,7 +1342,7 @@ zeige();
 })();
 
 /* Vor Ort */
-var VERSION="1.31.0";
+var VERSION="1.32.0";
 (function(){
 var VKEY="asbestkit-vorort-v1";
 /* PN 98: gleiche Staffel und Regeln wie der Probenrechner in LabelKit (LAGA PN 98 / Bayer. LfU Deponie-Info 3).
@@ -1390,9 +1418,25 @@ var L=document.getElementById("voliste"),PN=document.getElementById("vonr"),PO=d
 PN.value=V.kopf.nr||"";PO.value=V.kopf.objekt||"";
 /* 1.16.1: Die Zahlentastatur (inputmode decimal) zeigt auf deutschen Handys nur das Komma – in der Projekt-Nr. wird daraus der Punkt (26,0999 → 26.0999) */
 function nrPunkt(){if(PN.value.indexOf(",")<0)return;var c=PN.selectionStart;PN.value=PN.value.replace(/,/g,".");try{if(c!=null)PN.setSelectionRange(c,c)}catch(e){}}
-function kopfEingabe(){nrPunkt();V.kopf.nr=PN.value;V.kopf.objekt=PO.value;V.projekt=projektText();sichere();lkInfo();schritte()}
+function kopfEingabe(){KOPF_AUF=true;nrPunkt();V.kopf.nr=PN.value;V.kopf.objekt=PO.value;V.projekt=projektText();sichere();lkInfo();schritte()}
 PN.oninput=kopfEingabe;PO.oninput=kopfEingabe;
 PN.onchange=PO.onchange=function(){kopfEingabe();listeObjektPruefen();objektGeaendert()};
+/* 1.32.0 (Wahl Dr. S 01.01.2027): Sobald Projekt-Nr. und Objekt stehen und Proben da sind, ist der Kopf nur noch eine Zeile mit „ändern“, damit die
+   Liste höher beginnt. Offen bleibt er, solange etwas fehlt, die Objekt-Frage ansteht oder darin geschrieben wurde (KOPF_AUF) – nie unter dem Finger
+   zuklappen. „fertig“ oder das Öffnen einer Karte klappt ihn wieder zu. */
+var KOPF_AUF=false;
+function zeigeKopfzeile(){
+  var k=document.getElementById("vokopf"),z=document.getElementById("vokopfzeile"),b=document.getElementById("vokopfknopf"),nr=String(V.kopf.nr||"").trim(),ob=String(V.kopf.objekt||"").trim();
+  var geht=!!(nr&&ob&&V.e.length&&!objektOffen()),n=geht?geparkt().length:0;
+  z.hidden=!geht;k.classList.toggle("kopf-zu",geht&&!KOPF_AUF);if(!geht)return;
+  z.firstElementChild.innerHTML="<b>"+esc(nr)+"</b> "+esc(ob)+(n&&!KOPF_AUF?"<small>"+n+(n===1?" anderes Projekt":" andere Projekte")+"</small>":"");
+  b.textContent=KOPF_AUF?"fertig":"ändern";b.setAttribute("aria-expanded",KOPF_AUF);b.setAttribute("aria-label",KOPF_AUF?"fertig, Projekt zuklappen":"Projekt ändern oder wechseln")}
+document.getElementById("vokopfknopf").onclick=function(){KOPF_AUF=!KOPF_AUF;zeigeKopfzeile()};
+/* beim Öffnen einer Karte: zuklappen, ohne dass die Liste dahinter verrutscht */
+function kopfZu(){if(!KOPF_AUF)return;var w=document.documentElement,a=L.getBoundingClientRect().top;
+  w.style.overflowAnchor="none";KOPF_AUF=false;zeigeKopfzeile();   /* Chrome gleicht sonst selbst noch einmal aus, Safari gar nicht */
+  var d=L.getBoundingClientRect().top-a;if(d&&window.scrollY>0)window.scrollBy(0,d);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){w.style.overflowAnchor=""})})}
 /* Objekt, zu dem Vor-Ort-Liste und Checkliste gehören (1.6.1) */
 window.asbestkitObjekt=function(){return String(V.projekt||"").trim()};
 window.asbestkitNr=function(){return nrVon(V)};
@@ -1427,7 +1471,7 @@ function fremdKnoepfe(){var da=listeZuNr(V.kopf.nr);
   return "<div class='leiste' style='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px'><button type='button' class='btn' data-fo='gleich'>Gleiches Objekt, nur umbenannt</button><button type='button' class='btn ghost' data-fo='neu'>"
     +(da?esc(nrVon(da.v))+" öffnen ("+esc(mengeText(da.v,da.c))+")":"Anderes Objekt: eigene Liste")+"</button></div><div style='margin-top:6px;font-size:.92em'>Bei „"+(da?"öffnen":"Anderes Objekt")+"“ bleibt die bisherige Liste mit Fotos unter „Andere Projekte“ gespeichert.</div>"}
 function zeigeFremd(){
-  zeigeProjekte();
+  zeigeProjekte();zeigeKopfzeile();
   var F=document.getElementById("vofremd"),F2=document.getElementById("vofremd2"),jetzt=window.asbestkitObjekt();
   var F3=document.getElementById("vofremd3");
   if(objektOffen()){
@@ -1813,10 +1857,10 @@ function lpMeldung(t){LP_MELD=t;zeigeLp();setTimeout(function(){if(LP_MELD===t){
 /** Zeile der Liste, solange die Häkchen an sind: ganze Zeile ist das Häkchen, rechts „LP k“ oder „einzeln“ (1.25.0, vorher „auto“) */
 function zeileWahlHtml(x,o){
   var st=stand(x),n=epAnzahl(x),an=LP_SEL.indexOf(x.id)>=0,nm=bauteilVon(x),ohne=!x.p;
-  var info=ohne?"erst Stufe wählen":[String(x.raum||"").trim(),x.matrix?matrixKurz(x.matrix):"Matrix fehlt",epText(n)].filter(Boolean).join(" · ");
+  var ort=[String(x.raum||"").trim(),x.matrix?matrixKurz(x.matrix):"Matrix fehlt"].filter(Boolean).join(" · ")+" · ",info=ohne?"erst Stufe wählen":ort+epText(n);
   return "<div class='vz ve lpz s-"+st.s+(an?" an":"")+"' data-id='"+x.id+"'><button type='button' class='lp-ep' data-lpe='"+x.id+"' aria-pressed='"+an+"'"+(ohne?" disabled":"")
     +" aria-label='"+esc(titel(x)+(nm?", "+nm:"")+", "+info+(o?", Laborprobe "+o.nr:""))+"'>"
-    +"<span class='cb' aria-hidden='true'>"+(an?"✓":"")+"</span><span class='t'><b>"+titel(x)+(nm?" · "+esc(nm):"")+"</b><small>"+esc(info)+"</small></span>"
+    +"<span class='cb' aria-hidden='true'>"+(an?"✓":"")+"</span><span class='t'><b>"+titel(x)+(nm?" · "+esc(nm):"")+"</b><small>"+(ohne?esc(info):esc(ort)+"<span>"+esc(epText(n))+"</span>")+"</small></span>"
     +(ohne?"":o?"<span class='lp-tag'>LP "+o.nr+"</span>":"<span class='lp-tag auto'>einzeln</span>")+"</button></div>";
 }
 function lpListeNeu(){L.innerHTML=vonArt(ART).map(zeileHtml).join("");zeigeLp();zeigeEtik()}
@@ -1832,8 +1876,8 @@ function zeigeLp(){
   if(LP_AN)LPO.innerHTML="<div class='lp-an' role='note'><span><b>Einheiten ankreuzen</b><small>dann unten „→ Laborprobe“ antippen. Nur gleiche Matrix. Ohne Häkchen wird jede Probe der Einheit für sich untersucht („einzeln“).</small></span>"
     +"</div>";
   /* 1.25.0 (Codex #32): auch bei nur einer Einheit, wenn sie mehrere Proben hat – von selbst entsteht keine Mischprobe mehr */
-  else LPO.innerHTML=es.reduce(function(t,x){return t+epAnzahl(x)},0)<2&&!hand?"":"<button type='button' class='lp-start' data-lpakt='auf'><span class='cb' aria-hidden='true'>✓</span><span class='t'><b>Laborproben zusammenstellen</b>"
-    +"<small>"+(hand?lps.length+" Laborprobe"+(lps.length>1?"n":"")+" von Hand – antippen zum Ändern":"Einheiten ankreuzen, die das Labor zusammen als eine Probe untersucht")+"</small></span><span class='pf2' aria-hidden='true'>›</span></button>";
+  else LPO.innerHTML=es.reduce(function(t,x){return t+epAnzahl(x)},0)<2&&!hand?"":"<button type='button' class='lp-start' data-lpakt='auf' title='Einheiten ankreuzen, die das Labor zusammen als eine Probe untersucht'><span class='cb' aria-hidden='true'>✓</span><span class='t'><b>Laborproben zusammenstellen</b>"
+    +(hand?"<small>"+lps.length+" von Hand</small>":"")+"</span></button>";
   /* unten, unter der Liste: die Laborproben hervorgehoben */
   var h="";
   if(hand){var auto=es.filter(function(x){return !zu[x.id]}).length;
@@ -2102,8 +2146,8 @@ NB.id="aknr";NB.hidden=true;NB.setAttribute("role","dialog");NB.setAttribute("ar
 function zeigeEtik(){
   if(!NRW)return;if(ART!=="a"||LP_AN||(!vonArt("a").length&&!nrAn())){NRW.innerHTML="";return}
   var an=nrAn(),of=0;if(an)vonArt("a").forEach(function(x){of+=nrListe(x).filter(function(e){return !e.ok}).length});
-  NRW.innerHTML="<button type='button' class='lp-start"+(an?" an":"")+"' data-nrakt='ein'><span aria-hidden='true' style='font-size:1.3em'>🏷</span><span class='t'><b>"+(an?"Nächster Aufkleber: A"+nrNaechste():"Aufkleber am Beutel benutzen")+"</b>"
-    +"<small>"+(an?(of?of+" noch aufkleben · ":"")+"antippen zum Ändern":"Jede Probe bekommt beim „+“ gleich ihre feste Nummer A1, A2 …")+"</small></span><span class='pf2' aria-hidden='true'>›</span></button>";
+  NRW.innerHTML="<button type='button' class='lp-start"+(an?" an":"")+"' data-nrakt='ein' title='Jede Probe bekommt beim „+“ gleich ihre feste Nummer A1, A2 …'><span aria-hidden='true' style='font-size:1.2em'>🏷</span><span class='t'><b>"+(an?"Nächster Aufkleber: A"+nrNaechste():"Aufkleber am Beutel benutzen")+"</b>"
+    +(an?"<small>"+(of?of+" noch aufkleben":"antippen zum Ändern")+"</small>":"")+"</span></button>";
 }
 /* NR = {art: "nimm" | "andere" | "weg" | "ein", id, n, fehler, wert, sicher} */
 function nrZeigen(){
@@ -2266,6 +2310,7 @@ function blattKopf(){   /* beim Tippen: nur Titelzeile, Status und Liste, Karte 
 }
 var zuletztFokus=null;
 function oeffne(id){
+  kopfZu();   /* vor pushState: „Zurück“ stellt die dort gemerkte Scroll-Stelle wieder her */
   if(BLATT==null){zuletztFokus=document.activeElement;try{history.pushState({akBlatt:1},"")}catch(e){}}
   BLATT=id;MX_OFFEN=0;zeigeBlatt();
   var kn=BI.querySelector(".blatt-koerper");if(kn)kn.scrollTop=0;
@@ -2976,6 +3021,13 @@ zeige();
 })();
 
 /* Tabs */
+/* 1.32.0: der offene Reiter steht immer im Bild (nach dem Neustart war er am Handy oft verdeckt), der Rand zeigt, dass es weitere gibt */
+function reiterRand(){var t=document.querySelector(".tabs"),r=t.scrollWidth-t.clientWidth;t.classList.toggle("mehr-l",t.scrollLeft>2);t.classList.toggle("mehr-r",t.scrollLeft<r-2)}
+function reiterZeigen(sanft){var t=document.querySelector(".tabs"),b=t.querySelector("[aria-selected=true]");if(!b)return;
+  var tr=t.getBoundingClientRect(),br=b.getBoundingClientRect(),z=t.scrollLeft+br.left-tr.left-(tr.width-br.width)/2;
+  if(sanft&&t.scrollTo&&!matchMedia("(prefers-reduced-motion:reduce)").matches)t.scrollTo({left:z,behavior:"smooth"});else t.scrollLeft=z;reiterRand()}
+document.querySelector(".tabs").addEventListener("scroll",reiterRand,{passive:true});
+window.addEventListener("resize",function(){reiterZeigen()});window.addEventListener("load",function(){reiterZeigen()});
 function tab(name){
   TABS.forEach(function(t){
     document.getElementById("tab-"+t).hidden=t!==name;
@@ -2983,6 +3035,7 @@ function tab(name){
   });
   if(name==="gb"){window.asbestkitGbFrisch();window.asbestkitGbPruefen();window.asbestkitGbHoehe()}
   try{localStorage.setItem("asbestkit-tab",name)}catch(e){}
+  reiterZeigen(document.readyState==="complete");
 }
 var TABS=["vorort","rechner","cl","gb","merkblatt","faelle"];   /* Reihenfolge wie die Reiter (Pfeiltasten) */
 document.querySelectorAll(".tabs button").forEach(function(b){

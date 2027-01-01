@@ -32,7 +32,7 @@ const V0 = {projekt: '99.9006 Musterweg 6', listeObjekt: '99.9006 Musterweg 6', 
       await page.locator('#volabelkit').click(); await page.waitForFunction(() => window.__geteilt); return JSON.parse((await page.evaluate(() => window.__geteilt))[0]); };
 
     // 1) Ohne Zuordnung: wie bisher, Übergabe ohne laborproben. Der Einstieg steht sichtbar direkt über der Liste.
-    assert.match(await page.textContent('#volpoben'), /Laborproben zusammenstellen\s*Einheiten ankreuzen/);
+    assert.match(await page.textContent('#volpoben'), /Laborproben zusammenstellen/);
     const oben = await page.evaluate(() => [document.getElementById('volpoben').getBoundingClientRect().bottom, document.getElementById('voliste').getBoundingClientRect().top]);
     assert.ok(oben[0] <= oben[1], 'Knopf über der Liste');
     assert.equal(await page.textContent('#volp'), '');
@@ -70,7 +70,7 @@ const V0 = {projekt: '99.9006 Musterweg 6', listeObjekt: '99.9006 Musterweg 6', 
     await page.click('#volpleiste [data-lpakt=zu]');   // Fertig: Liste wieder mit Zählern, Laborprobe an der Zeile
     assert.equal(await page.locator('#vofussin').isVisible(), true); assert.equal(await page.locator('#voliste .vz-plus').count(), 6);
     assert.match(await page.textContent('#voliste .vz[data-id="1"] .z2'), /^LP 1 /);
-    assert.match(await page.textContent('#volpoben'), /2 Laborproben von Hand – antippen zum Ändern/);
+    assert.match(await page.textContent('#volpoben'), /zusammenstellen\s*2 von Hand/);
 
     // 4) Vorschau „Proben für den Auftrag“: Laborproben am Ende
     const auftrag = await page.$$eval('#voauftragliste li', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
