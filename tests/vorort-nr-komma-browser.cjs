@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
 const playwright = require('playwright');
 const name = process.argv[2] || 'chromium';
+const kopfAuf = async p => { const k = p.locator('#vokopfknopf[aria-expanded=false]'); if (await k.isVisible()) await k.click(); };   // 1.32.0: Projekt ist zugeklappt, sobald Proben da sind
 (async () => {
   const root = path.join(__dirname, '..');
   const server = http.createServer((q, r) => {
@@ -41,7 +42,7 @@ const name = process.argv[2] || 'chromium';
     assert.equal(await page.locator('#neuver').textContent(), 'Neue Version 9.0.0 – laden');
     assert.equal(await page.evaluate(() => [asbestkitVersionNeuer('1.17.10', '1.17.9'), asbestkitVersionNeuer('1.17.1', '1.17.1'), asbestkitVersionNeuer('1.16.9', '1.17.0')].join()), 'true,false,false');
     // Tippen mit Komma bleibt beim Punkt
-    await page.fill('#vonr', ''); await page.locator('#vonr').pressSequentially('99,9005');
+    await kopfAuf(page); await page.fill('#vonr', ''); await page.locator('#vonr').pressSequentially('99,9005');
     assert.equal(await page.inputValue('#vonr'), '99.9005');
     assert.deepEqual(errors, []);
     // gleiche Fassung online → kein Hinweis

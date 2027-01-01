@@ -8,6 +8,7 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
   {id: 2, typ: 'a', name: 'Fliesenkleber', p: 50, k: 0, raum: '1. OG Bad', bindung: 'fest gebunden', zustand: ['intakt']}], n: 2, listeObjekt: '99.9002 Musterweg 1',
   kopf: {nr: '99.9002', objekt: 'Musterweg 1', datum: '2026-12-15', auftraggeber: '', probenehmer: 'Abc', labor: 'Testlabor', anlass: [], anlassSonstiges: '', baujahr: '',
     baujahrUnbekannt: false, schutz: [], entnahme: [], entnahmeSonstiges: '', verpackung: [], versiegelt: false, lage: []}};
+const kopfAuf = async p => { const k = p.locator('#vokopfknopf[aria-expanded=false]'); if (await k.isVisible()) await k.click(); };   // 1.32.0: Projekt ist zugeklappt, sobald Proben da sind
 (async () => {
   const root = path.join(__dirname, '..');
   const server = http.createServer((q, r) => {
@@ -46,11 +47,11 @@ const V0 = {projekt: '99.9002 Musterweg 1', e: [{id: 1, typ: 'a', name: 'Wandput
     await page.keyboard.press('Escape');
     const knopf = page.locator('#vosichern');
     // Objektwechsel offen (Codex #17): keine Sicherung unter fremder Projekt-Nr.
-    await page.fill('#voobjekt', 'Anderer Weg 2'); await page.locator('#voobjekt').dispatchEvent('change');
+    await kopfAuf(page); await page.fill('#voobjekt', 'Anderer Weg 2'); await page.locator('#voobjekt').dispatchEvent('change');
     let dlFremd = false; const merk = () => { dlFremd = true; }; page.on('download', merk);
     await knopf.click(); assert.match(await knopf.textContent(), /Erst Objekt klären/);
     await page.waitForTimeout(500); assert.equal(dlFremd, false); page.off('download', merk);
-    await page.fill('#voobjekt', 'Musterweg 1'); await page.locator('#voobjekt').dispatchEvent('change');
+    await kopfAuf(page); await page.fill('#voobjekt', 'Musterweg 1'); await page.locator('#voobjekt').dispatchEvent('change');
     await page.waitForTimeout(2700);
     assert.equal(await knopf.isVisible(), true);
     const kb = await knopf.boundingBox(); assert.ok(kb.height >= 40, 'Knopf groß genug');

@@ -13,6 +13,7 @@ const V0 = {projekt: '99.9003 Musterweg 3', e: [
   n: 4, listeObjekt: '99.9003 Musterweg 3',
   kopf: {nr: '99.9003', objekt: 'Musterweg 3', datum: '2026-12-16', auftraggeber: '', probenehmer: 'Abc', labor: 'Testlabor', anlass: [], anlassSonstiges: '', baujahr: '',
     baujahrUnbekannt: false, schutz: [], entnahme: [], entnahmeSonstiges: '', verpackung: [], versiegelt: false, lage: []}};
+const kopfAuf = async p => { const k = p.locator('#vokopfknopf[aria-expanded=false]'); if (await k.isVisible()) await k.click(); };   // 1.32.0: Projekt ist zugeklappt, sobald Proben da sind
 (async () => {
   const root = path.join(__dirname, '..');
   const server = http.createServer((q, r) => {
@@ -115,7 +116,7 @@ print(json.dumps({"n":n,"liste":z.read(n[1]).decode(),"hw":z.read(n[3]).decode()
 
     // 3) Objektwechsel offen: keine Probenliste unter fremder Projekt-Nr.
     await page.evaluate(() => { window.__geteilt = null; });
-    await page.fill('#voobjekt', 'Anderer Weg 9'); await page.locator('#voobjekt').dispatchEvent('change');
+    await kopfAuf(page); await page.fill('#voobjekt', 'Anderer Weg 9'); await page.locator('#voobjekt').dispatchEvent('change');
     await page.waitForTimeout(2700);
     await knopf.click(); assert.match(await knopf.textContent(), /Erst Objekt klären/);
     await page.waitForTimeout(300); assert.equal(await page.evaluate(() => window.__geteilt), null);
@@ -137,7 +138,7 @@ print(json.dumps({"n":n,"liste":z.read(n[1]).decode(),"hw":z.read(n[3]).decode()
     assert.equal(await page.evaluate(() => window.__lo), '99.9003 Anderer Weg 9');
 
     // 4) Übergabedatei an LabelKit unverändert (Fassung 1, Einheiten mit Stufe, Mischproben-Angaben bleiben dort)
-    await page.fill('#voobjekt', 'Musterweg 3'); await page.locator('#voobjekt').dispatchEvent('change');
+    await kopfAuf(page); await page.fill('#voobjekt', 'Musterweg 3'); await page.locator('#voobjekt').dispatchEvent('change');
     await page.locator('#vofremd button[data-fo="gleich"]').click();   // zurück umbenannt (3b hat die Liste dem anderen Namen zugeordnet); das Tippen verlässt dabei das Objekt-Feld und darf nicht verloren gehen
     await page.waitForTimeout(2700);
     await page.evaluate(() => { window.__geteilt = null; });
